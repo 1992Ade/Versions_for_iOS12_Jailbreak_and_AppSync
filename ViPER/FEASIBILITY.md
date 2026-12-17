@@ -22,9 +22,9 @@ tweak logic carry over.
 | **Model / logic** (`App/Data`, `App/Effect`, `App/Viper`, `App/Service`, `App/Audio`, `App/Utils`) | Foundation/AVFoundation, plus **Combine** (`@Published`, `sink`, `assign`) in `ViperRepository`, `AudioOutputDetector`, `ViperService`, `MainViewModel` | Combine is iOS 13+ | Small: replace the ~10 Combine subscriptions with closures/`NotificationCenter` (same data flow). `TweakInstaller` uses `connectedScenes` (iOS 13) → key window. |
 | **ViPER interface** (`App/UI/**`, 3 916 lines + `ViperTab.swift` 185 + `MainViewModel` binding) | **SwiftUI** throughout: 75 sliders, sections, dialogs, presets/devices/status, debug log, EQ graph, `fileImporter`, `LazyVStack`, `ScrollViewReader`, `UIHostingController` | **SwiftUI doesn't exist on iOS 12** | **Main cost: rewrite in UIKit**, same screens and every option (as was done for TrollBox's LocSim). SF Symbols (iOS 13) → bundled icons (Material Design Icons, as TrollBox iOS 12): `arrow.left`, `arrowtriangle.down.fill`, `checkmark`, `chevron.right`, `magnifyingglass`, `pencil`, `plus`, `power`, `xmark`. `fileImporter` → `UIDocumentPickerViewController(documentTypes:in:)`. `UIAction` buttons (iOS 14) in the top bar → target/action. |
 | **VLC patches** (`scripts/integrate.rb`: tabs, top bars, colours, About, no donations) | Text substitutions in VLC sources | They still apply; the nav-bar ones sit inside VLC's `@available(iOS 13.0)` block, so on iOS 12 the bar keeps VLC's default hairline/title font (cosmetic only) | Set `DEPLOYMENT_TARGET = '12.2'` for this build |
-| **System-wide tweak** (`jailbreak/Tweak.mm`, 607 lines) | Theos roothide/rootless, `iphone:clang:latest:15.0`, arm64+arm64e, installed in `/usr/lib/TweakInject`, `Depends: firmware (>= 15.0), ellekit \| mobilesubstrate` | Rootful: no jbroot prefix (`JBPath` must return the plain path), Substrate-style loader | Small for the build: rootful scheme, `TARGET := iphone:clang:latest:12.2`, `ARCHS = arm64`, install path `/Library/MobileSubstrate/DynamicLibraries`, `Architecture: iphoneos-arm`, `Depends: firmware (>= 12.2), mobilesubstrate`. **Behaviour must be validated on the device** (§3). |
+| **System-wide tweak** (`jailbreak/Tweak.mm`, 607 lines) | Theos roothide/rootless, `iphone:clang:latest:15.0`, arm64+arm64e, installed in `/usr/lib/TweakInject`, `Depends: firmware (>= 15.0), ellekit \| mobilesubstrate` | Rootful: no jbroot prefix (`JBPath` must return the plain path), Substrate-style loader | Small for the build: rootful scheme, `TARGET := iphone:clang:latest:12.2`, `ARCHS = arm64 arm64e` with the arm64e slice in the **old (iOS 12–13) ABI** (§3), install path `/Library/MobileSubstrate/DynamicLibraries`, `Architecture: iphoneos-arm`, `Depends: firmware (>= 12.2), mobilesubstrate`. **Behaviour must be validated on the device** (§3). |
 | **ViPER4iOS** (standalone manager) | Same `App/` sources, SwiftUI `@main`, target 15.0, roothide/rootless `.deb` | Rootful: app in `/Applications`; `ViperPlatform.jbroot` already returns `""` when the app sits in `/Applications` | Comes with the UIKit UI: a `UIApplicationDelegate` entry point instead of `@main App`. |
-| **Build / CI** | `macos-15`, Xcode 16.4 | Xcode 16 still accepts iOS 12.0+ deployment targets for arm64 | A job in this repository's workflow: build the `.ipa` with target 12.2, the rootful tweak `.deb`, and the rootful ViPER4iOS `.deb`, like TrollBox here. |
+| **Build / CI** | `macos-15`, Xcode 16.4 | Xcode 16 still accepts iOS 12.0+ deployment targets for arm64 | A job in this repository's workflow: build the `.ipa` with target 12.2, the rootful tweak `.deb`, and the rootful ViPER4iOS `.deb`, like TrollBox here. The tweak's arm64e slice needs an old-ABI toolchain next to Xcode 16 (§3). |
 
 Swift runtime: iOS 12.2 and later ship the Swift runtime in the OS, so the
 target is **12.2** (every device that stops at iOS 12 can update to 12.5.x).
@@ -47,7 +47,7 @@ follows the main repo.
   `ViPER4iOS-v<version>_iphoneos-arm.deb`.
 
 Order of work:
-1. **Probe build of the tweak** (rootful, arm64, current UI untouched):
+1. **Probe build of the tweak** (rootful, arm64 + old-ABI arm64e, current UI untouched):
    install on the iPhone 5s and read the audio report / input-peak test.
    This decides whether system-wide ViPER works on iOS 12 before the big
    UI rewrite.
@@ -74,18 +74,33 @@ Order of work:
   kernel, Headphone surround+ quality 4) running in real time in
   `mediaserverd` on an iPhone 5s may be heavy; to be measured. Worst case:
   document which effects to avoid on these devices, without removing any.
-- **arm64e on iOS 12–13 (A12 and later).** Tweaks built by current
-  toolchains use the arm64e ABI of iOS 14+, which iOS 12–13 refuse. All
-  devices that *stop* at iOS 12 are arm64 (A7/A8), so phase 1 builds arm64
-  only; A12+ devices kept on iOS 13 would get the app but not the
-  system-wide tweak, unless an old-ABI toolchain (Xcode 11) is added later.
+- **arm64e on iOS 12–13 (A12 and later) — variant built, not testable
+  here.** On these devices `mediaserverd` and SpringBoard run as arm64e and
+  only load arm64e libraries, and since Xcode 12 the arm64e ABI is the
+  iOS 14 one, which iOS 12–13 refuse. The tweak therefore ships, in the same
+  `.deb` / dylib, an arm64 slice (A7–A11) **and an arm64e slice built in the
+  old ABI** (Xcode 11.7-era toolchain). Old-ABI arm64e also runs natively on
+  iOS 14.0–14.4; from 14.5 it depends on the jailbreak's patches — the
+  TrollStore versions are the answer there anyway.
+  - Build: Xcode 11 does not install on the `macos-15` runners, so the old
+    toolchain is used from Theos without the Xcode app: either an Xcode 11.7
+    `XcodeDefault.xctoolchain` selected with Theos' `PREFIX` variable, or a
+    Linux job with an old-ABI iOS clang toolchain. Which one works with
+    `substrate.h` and the C++17 ViPERDSP sources is settled when the job is
+    written; the arm64e slice is then checked with an old/new-ABI checker
+    (e.g. NightwindDev/oldabichecker) before release.
+  - **Testing: the author has no A12+ device on iOS 12–13.** The release and
+    the README section will say so plainly and ask owners of an iPhone XR,
+    XS, XS Max, 11 (or a recent iPad) still on iOS 12–13 to try the tweak and
+    report back (audio report + input-peak test), until it is confirmed.
 
 ## 4. Limitations to expect in the iOS 12 version (vs main)
 
 - Interface rebuilt in UIKit: same screens and options, small visual
   differences (no SF Symbols, no iOS 13 nav-bar styling, no dark system
   controls).
-- System-wide tweak: rootful only, arm64 only (phase 1).
+- System-wide tweak: rootful only. The arm64e (A12+, iOS 12–13) slice is
+  included but **untested** until someone with such a device confirms it.
 - ViPER4iOS: rootful `.deb` only.
 - Everything else (DSP, all effects, presets, per-device settings, `.vdc` /
   kernel / preset import, Pre-amp, languages) unchanged.
