@@ -1,0 +1,130 @@
+name: FireGecko for iOS 12
+
+# Builds Gecko for iOS 12 (Xcode 16, the last Xcode whose apps still launch on
+# iOS 12) and packages FireGecko-iOS12-Test.ipa for a jailbroken device with
+# AppSync. Gecko is rebuilt only when the engine, its patches or its build
+# scripts change.
+
+on:
+  push:
+    branches: [firegecko]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gecko-key:
+    name: Look up cached Gecko
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.hit }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compute Gecko key
+        id: key
+        run: echo "key=gecko-dist-ios12-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Look up Gecko dist
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          count=$(gh api "repos/${{ github.repository }}/actions/caches?key=$KEY&per_page=100" \
+            --jq "[.actions_caches[] | select(.key == env.KEY and (.ref == \"${{ github.ref }}\" or .ref == \"refs/heads/${{ github.event.repository.default_branch }}\"))] | length")
+          echo "Matching caches: $count"
+          if [ "$count" -gt 0 ]; then echo "hit=true" >> "$GITHUB_OUTPUT"; else echo "hit=false" >> "$GITHUB_OUTPUT"; fi
+
+  gecko-1:
+    name: Gecko iOS 12 (1/3)
+    needs: gecko-key
+    if: ${{ needs.gecko-key.outputs.hit != 'true' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-2:
+    name: Gecko iOS 12 (2/3)
+    needs: [gecko-key, gecko-1]
+    if: ${{ needs.gecko-1.outputs.checkpoint != '' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-1.outputs.checkpoint }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-3:
+    name: Gecko iOS 12 (3/3)
+    needs: [gecko-key, gecko-2]
+    if: ${{ needs.gecko-2.outputs.checkpoint != '' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-2.outputs.checkpoint }}
+      final: true
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  test-app:
+    name: Build FireGecko-iOS12-Test.ipa
+    needs: [gecko-key, gecko-1, gecko-2, gecko-3]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.4'
+
+      - name: Restore iOS 12 Gecko dist
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist.tar
+          key: ${{ needs.gecko-key.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Extract Gecko dist
+        run: tar -xpf "$RUNNER_TEMP/gecko-dist.tar"
+
+      - name: Install tools
+        run: brew install ldid
+
+      - name: Build the test app
+        run: ./tools/firegecko/ios12-test/build-ios12-test.sh
+
+      - name: Upload FireGecko-iOS12-Test.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireGecko-iOS12-Test.ipa
+          path: dist/FireGecko-iOS12-Test.ipa
+          if-no-files-found: error
