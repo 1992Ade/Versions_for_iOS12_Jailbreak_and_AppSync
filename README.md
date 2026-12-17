@@ -11,9 +11,13 @@ jailbroken **iOS 13 or 14** with AppSync, but on those versions we advise
 something else: **update to iOS 15 and use the regular TrollStore versions**
 of the apps. Every iPhone that runs iOS 13 or 14 can get iOS 15 or later,
 TrollStore works there without a jailbreak, and the App Store has far more
-apps that are still compatible. (Check first that the iOS your device will
-update to is supported by TrollStore: for iPhone 6s, 6s Plus, SE 1st
-generation, 7 and 7 Plus, the last update is iOS 15, which it supports.)
+apps that are still compatible.
+
+Devices whose last update is **iOS 15** (TrollStore works there):
+**iPhone 6s, iPhone 6s Plus, iPhone SE (1st generation), iPhone 7,
+iPhone 7 Plus, iPod touch (7th generation), iPad Air 2 and iPad mini 4**.
+Other devices update past iOS 15: check first that TrollStore supports the
+version you will get.
 
 **In short:** this repository is a **gathered duplicate of my other
 repositories**, dedicated only to their **iOS 12–13 versions for jailbroken
