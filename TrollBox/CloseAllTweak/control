@@ -1,0 +1,9 @@
+Package: com.rockylabs.trollbox.closeall
+Name: TrollBox Close All
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Adds a red "Close all" button at the bottom of the app switcher (iOS 12). It closes every app one after the other, like swiping each card up.
+Maintainer: 1992Ade
+Author: 1992Ade
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 12.0)

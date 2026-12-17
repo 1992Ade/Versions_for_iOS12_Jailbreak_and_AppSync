@@ -13,11 +13,6 @@
 #import <errno.h>
 #import <unistd.h>
 
-// NSUserDefaults key for the Siri voice-command toggle (About → App
-// settings → Voice commands). Off by default — donating an
-// NSUserActivity on every launch has a small overhead and surfaces the
-// app in Siri Suggestions, which not everyone wants.
-static NSString * const kTBSiriEnabledKey = @"TBSiriVoiceCommandsEnabled";
 
 @implementation TBURLHandler
 
@@ -26,7 +21,7 @@ static NSString * const kTBSiriEnabledKey = @"TBSiriVoiceCommandsEnabled";
     NSString *host = url.host.lowercaseString;
 
     if ([host isEqualToString:@"killall"]) {
-        // Widget "Kill All" / Siri. Same sequence as Reclaim → Clear All.
+        // trollbox://killall. Same sequence as Reclaim → Clear All.
         dispatch_async(dispatch_get_main_queue(), ^{
             [self killAllAndSuspend];
         });
@@ -164,46 +159,6 @@ static NSString * const kTBSiriEnabledKey = @"TBSiriVoiceCommandsEnabled";
             [self suspendAppAfter:0.3];
         });
     });
-}
-
-#pragma mark - Siri voice commands
-
-+ (BOOL)siriVoiceCommandsEnabled {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:kTBSiriEnabledKey];
-}
-
-+ (void)setSiriVoiceCommandsEnabled:(BOOL)on {
-    [[NSUserDefaults standardUserDefaults] setBool:on forKey:kTBSiriEnabledKey];
-    [[NSUserDefaults standardUserDefaults] synchronize];
-    if (on) [self donateSiriShortcutsIfEnabled];
-}
-
-+ (void)donateSiriShortcutsIfEnabled {
-    if (![self siriVoiceCommandsEnabled]) return;
-    [self donateActivityForURL:@"trollbox://killall"
-                        title:TBL(@"Kill all apps")
-                       phrase:TBL(@"Kill all apps")];
-    [self donateActivityForURL:@"trollbox://reclaim"
-                        title:TBL(@"Clean up")
-                       phrase:TBL(@"Clean up with TrollBox")];
-}
-
-+ (void)donateActivityForURL:(NSString *)url
-                        title:(NSString *)title
-                       phrase:(NSString *)phrase {
-    NSUserActivity *a = [[NSUserActivity alloc]
-                          initWithActivityType:
-                          [NSString stringWithFormat:@"com.rockylabs.trollbox.%@",
-                           [[url pathComponents] lastObject] ?: @"act"]];
-    a.title = title;
-    a.webpageURL = [NSURL URLWithString:url];
-    a.eligibleForSearch = YES;
-    a.eligibleForPrediction = YES;
-    if (@available(iOS 12.0, *)) {
-        a.suggestedInvocationPhrase = phrase;
-    }
-    a.userInfo = @{@"url": url};
-    [a becomeCurrent];
 }
 
 #pragma mark - Suspend

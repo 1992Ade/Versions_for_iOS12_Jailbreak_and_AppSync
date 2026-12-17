@@ -458,8 +458,6 @@
 "• LocSim — Andromeda's LocSim (iOS 15+) with a recenter button and long-press pin\n• Ad Blocking — MYbloXX mechanism, list from GitHub or served locally by TrollBox\n• Reclaim Space — Clear All + delete logs, caches, orphan containers iOS forgets\n• AppRepack — MuffinStore: add an app to your purchases, pick a version, patch an IPA\n• SpringBoard Tweaks — Badge Color, Don't lock; Clear All in the app switcher (jailbreak)\n• ResSetter — haoict's method (reverts at every reboot) + factor slider\n• ClearShot — unprotected screenshots / recordings (jailbreak)\n• Supervise — toggle IsSupervised / OrganizationName\n• Tweaks — dylib / bundle injection (TrollFools engine ported)\n• Saved WiFi — WiFiList: passwords, QR code, share\n• About Device — battery, CPU, RAM, storage, network, diagnostics" = "• LocSim — Andromeda 的 LocSim（iOS 15+），带回到当前位置按钮和长按大头针\n• 广告拦截 — MYbloXX 机制，列表来自 GitHub 或由 TrollBox 本地提供\n• 释放空间 — 全部关闭 + 删除 iOS 遗忘的日志、缓存和孤立容器\n• AppRepack — MuffinStore：把 App 加入已购项目、选择版本、修补 IPA\n• SpringBoard Tweaks — 角标颜色、不锁定；App 切换器中的「全部关闭」（越狱）\n• ResSetter — haoict 的方法（每次重启都会还原）+ 倍率滑块\n• ClearShot — 不受保护的截屏 / 录屏（越狱）\n• 监管 — IsSupervised / OrganizationName\n• Tweaks — 注入 dylib / bundle（移植自 TrollFools 引擎）\n• 已存无线局域网 — WiFiList：密码、二维码、分享\n• 关于本机 — 电池、CPU、内存、存储、网络、诊断";
 "Credits & upstream sources" = "致谢与上游来源";
 "License" = "许可证";
-"When ON, TrollBox donates two NSUserActivity shortcuts at every launch so Siri can offer \"Kill all apps\" and \"Clean up\" as voice commands or surface them in Siri Suggestions. The underlying URLs are trollbox://killall and trollbox://reclaim." = "开启后，TrollBox 每次启动都会提供两个 NSUserActivity 快捷指令，让 Siri 可以把「关闭所有 App」和「清理」作为语音指令或显示在 Siri 建议中。对应的 URL 是 trollbox://killall 和 trollbox://reclaim。";
-"Voice commands" = "语音指令";
 "Simulated GPS location" = "模拟 GPS 位置";
 "MYbloXX-style global HTTP proxy blocker" = "MYbloXX 风格的全局 HTTP 代理拦截器";
 "Delete analytics/crash/cache iOS forgot" = "删除 iOS 遗忘的分析/崩溃/缓存";
@@ -680,7 +678,6 @@
 "Readback mismatch: wrote %d × %d, read %d × %d" = "回读不一致：写入 %d × %d，读取 %d × %d";
 "Kill all apps" = "关闭所有应用";
 "Clean up" = "清理";
-"Clean up with TrollBox" = "用 TrollBox 清理";
 "ldid not found. Install it via sbreload / Procursus, or copy the one bundled with TrollFools to /usr/local/bin/ldid." = "未找到 ldid。请通过 sbreload / Procursus 安装，或将 TrollFools 自带的 ldid 复制到 /usr/local/bin/ldid。";
 "ct_bypass not found in TweakTools. Without it a modified app can't relaunch: CoreTrust rejects the signature." = "TweakTools 中未找到 ct_bypass。没有它，修改过的应用无法重新启动：CoreTrust 会拒绝签名。";
 "Eject" = "移除";

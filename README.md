@@ -172,9 +172,14 @@ Main repository (full documentation of every section):
   - to choose which apps get which tweaks: **Choicy** (opa334) — or
     **libhooker-configurator** if your jailbreak uses libhooker.
 - **Kill All**: no Home Screen widget (iOS 14+) and no *Close all apps*
-  button. On a jailbroken iOS 12, install **XSwitcher** (CUNSTUCK, free,
-  BigBoss repo, iOS 11–12): swipe down on a card in the app switcher →
-  *Kill All*. (CloseAll, used on iOS 15, doesn't work on iOS 12.)
+  button in the app. The kill-all tweaks we tried on iOS 12 (KillApps,
+  CloseAll, XSwitcher, KillX) don't work or crash SpringBoard, so this
+  repository ships its own: **TrollBox Close All**
+  (`com.rockylabs.trollbox.closeall`, [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak)),
+  a red *Close all* button centred at the bottom of the app switcher that
+  closes every app one after the other, like swiping each card up. Install
+  it from Reclaim → *Kill All in the app switcher*, or with its `.deb` from
+  the [release](../../releases/latest), then respring.
 - **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
   remembered pin and spoof), rebuilt in UIKit — SwiftUI doesn't exist on
   iOS 12.
@@ -235,6 +240,7 @@ third-party files are fetched, so that everything is in one place:
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `trollbox-pacd_<version>_iphoneos-arm.deb` | [`TrollBox/`](TrollBox) (built here) | ours |
+| `com.rockylabs.trollbox.closeall_<version>_iphoneos-arm.deb` (TrollBox Close All) | [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak) (built here) | ours |
 | `MYbloXX.pac`, `MYbloXXMax.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
@@ -242,7 +248,7 @@ third-party files are fetched, so that everything is in one place:
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only:
-**ReProvision Reborn** (Packix), **XSwitcher** (BigBoss), **Filza**,
+**ReProvision Reborn** (Packix), **Filza**,
 **Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
 
 ## Credits
@@ -253,5 +259,5 @@ Install from their repos when you can: they bring updates. Linked only:
 ReProvision Reborn (Soh Satoh, from Matt Clarke's ReProvision) ·
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
-XSwitcher (CUNSTUCK) · Filza (TIGI Software).
+Filza (TIGI Software).
 Each app's own credits are in its main repository.

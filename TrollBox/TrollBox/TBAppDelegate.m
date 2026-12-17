@@ -27,18 +27,12 @@
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(rebuildUI)
                                                  name:TBL10nDidChangeNotification object:nil];
 
-    // Widget / Siri commands (trollbox://killall, trollbox://reclaim).
+    // trollbox:// commands (trollbox://killall, trollbox://reclaim).
     NSURL *launchURL = options[UIApplicationLaunchOptionsURLKey];
     if (launchURL) {
         [TBURLHandler handleURL:launchURL earlyLaunch:YES];
     }
 
-    // 2.0.7 — Siri donation. When the "Voice commands" toggle in
-    // About → App settings is on, we donate the three shortcut
-    // NSUserActivity records at every launch so Siri surfaces them
-    // in Suggestions and accepts the invocation phrases. No-op when
-    // the toggle is off.
-    [TBURLHandler donateSiriShortcutsIfEnabled];
 
     // 2.1.0 — ResSetter: re-apply the chosen resolution after a reboot
     // (it is only ever written to /var/tmp, which iOS wipes at boot).
@@ -74,7 +68,7 @@
     });
 }
 
-// Scheme handler for when the app is already running (widget / Siri).
+// Scheme handler for when the app is already running (trollbox://).
 - (BOOL)application:(UIApplication *)application
             openURL:(NSURL *)url
             options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options {

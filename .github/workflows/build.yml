@@ -146,6 +146,12 @@ jobs:
           mkdir -p MYbloXX/Service
           cp -f dist/service/*.deb MYbloXX/Service/
 
+      - name: Build the Close All tweak (iOS 12)
+        run: |
+          cd CloseAllTweak
+          make package FINALPACKAGE=1
+          ls -la packages/
+
       - name: Build
         run: |
           export THEOS="$THEOS"
@@ -226,6 +232,7 @@ jobs:
           path: |
             TrollBox/dist/TrollBox*.ipa
             TrollBox/dist/service/*.deb
+            TrollBox/CloseAllTweak/packages/*.deb
             TrollBox/Resources/AdBlock/PAC/*.pac
             TrollBox/dist/mobileconfigs/*-github.mobileconfig
             TrollBox/build-number.txt
@@ -329,7 +336,7 @@ jobs:
             echo
             echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when its repo answers, **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
             echo
-            echo "**Linked only:** ReProvision Reborn (Packix, keeps Amethyst signed) · XSwitcher (BigBoss) · Filza · Choicy · Plume Impactor (desktop)."
+            echo "**Linked only:** ReProvision Reborn (Packix, keeps Amethyst signed) · Filza · Choicy · Plume Impactor (desktop)."
             echo
             echo "### Contents of this build"
             cat /tmp/report.md

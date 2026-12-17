@@ -76,7 +76,7 @@
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
 
-    <!-- trollbox:// URL scheme, used by the Home Screen widget and Siri:
+    <!-- trollbox:// URL scheme:
          trollbox://killall (Clear All) and trollbox://reclaim (cleanup). -->
     <!-- LocSim (Andromeda) starts background location updates; iOS throws
          NSInternalInconsistencyException at launch without this key. -->

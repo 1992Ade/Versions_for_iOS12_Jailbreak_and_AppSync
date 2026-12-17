@@ -204,7 +204,7 @@
 
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
 #if TB_LEGACY
-    if (s == 0) return 1;   // ios12: XSwitcher guide only (jailbreak tweak does it)
+    if (s == 0) return 1;   // ios12: TrollBox Close All tweak (install from here)
 #else
     if (s == 0) return 2;                              // Add widget + Clear All
 #endif
@@ -222,7 +222,7 @@
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (s == 0) {
 #if TB_LEGACY
-        return TBL(@"iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the XSwitcher tweak, right in the app switcher.");
+        return TBL(@"iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the TrollBox Close All tweak, right in the app switcher.");
 #else
         return TBL(@"The widget puts Kill All and Clean up on your Home Screen. Clear All closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched.");
 #endif
@@ -328,18 +328,48 @@
 #pragma mark - Kill All tweak (ios12 build)
 
 #if TB_LEGACY
-// iOS 12 has no WidgetKit: point to a free jailbreak tweak that adds a
-// kill-all action to the native app switcher instead.
+// iOS 12 has no WidgetKit, and the kill-all tweaks we tried (KillApps,
+// CloseAll, XSwitcher, KillX) don't work there or crash SpringBoard. So the
+// iOS 12 build ships its own: "TrollBox Close All" (CloseAllTweak/), a red
+// "Close all" button at the bottom of the app switcher. Handed off as a .deb.
 - (void)showKillAllTweakHelp {
     UIAlertController *ac = [UIAlertController
         alertControllerWithTitle:TBL(@"Kill All in the app switcher")
-                         message:TBL(@"iOS 12 has no widgets. To close every app from the app switcher, install the free jailbreak tweak XSwitcher (CUNSTUCK, BigBoss repo, iOS 11–12):\n\n1. Open Sileo, Zebra or Cydia.\n2. Search for XSwitcher and install it (BigBoss is a default repo).\n3. Open the app switcher and swipe down on any card: tap Kill All.")
+                         message:TBL(@"iOS 12 has no widgets. Install TrollBox's own jailbreak tweak, TrollBox Close All: it adds a red Close all button at the bottom of the app switcher, which closes every app one after the other, like swiping each card up.\n\nInstall opens the package with Sileo, Zebra or Filza; respring afterwards.")
                   preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Open the package manager")
+    [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Install")
                                            style:UIAlertActionStyleDefault
-                                         handler:^(UIAlertAction *a) {
-        [self openFirstPackageManager:@[ @"sileo://", @"zbra://", @"cydia://" ]];
-    }]];
+                                         handler:^(UIAlertAction *a) { [self handOffCloseAllDeb]; }]];
+    [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:ac animated:YES completion:nil];
+}
+
+static UIDocumentInteractionController *gTBCloseAllHandoff;
+
+- (void)handOffCloseAllDeb {
+    NSString *dir = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"CloseAll"];
+    NSString *name = nil;
+    for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
+        if ([n hasSuffix:@".deb"]) { name = n; break; }
+    if (!name) {
+        [self tbAlert:TBL(@"Package missing")
+              message:TBL(@"This build doesn't contain the tweak. Download it from the iOS 12 versions release instead.")];
+        return;
+    }
+    // Copy out of the bundle so the receiving app gets a plain, readable file.
+    NSString *dst = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
+    [[NSFileManager defaultManager] removeItemAtPath:dst error:nil];
+    [[NSFileManager defaultManager] copyItemAtPath:[dir stringByAppendingPathComponent:name] toPath:dst error:nil];
+    gTBCloseAllHandoff = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:dst]];
+    if (![gTBCloseAllHandoff presentOpenInMenuFromRect:self.view.bounds inView:self.view animated:YES]) {
+        [self tbAlert:TBL(@"No package manager")
+              message:TBL(@"No app can open .deb files. Install Sileo or Zebra from your jailbreak first.")];
+    }
+}
+
+- (void)tbAlert:(NSString *)title message:(NSString *)msg {
+    UIAlertController *ac = [UIAlertController alertControllerWithTitle:title message:msg
+                                                         preferredStyle:UIAlertControllerStyleAlert];
     [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:ac animated:YES completion:nil];
 }
@@ -501,13 +531,35 @@
 - (NSSet *)installedBundleIDs {
     NSMutableSet *s = [NSMutableSet set];
     Class wsClass = NSClassFromString(@"LSApplicationWorkspace");
-    if (!wsClass) return s;
-    id ws = [wsClass performSelector:@selector(defaultWorkspace)];
-    NSArray *apps = [ws performSelector:@selector(allApplications)];
-    for (id app in apps) {
-        NSString *bid = [app performSelector:@selector(bundleIdentifier)];
-        if (bid) [s addObject:bid];
+    if (wsClass) {
+        id ws = [wsClass performSelector:@selector(defaultWorkspace)];
+        NSArray *apps = [ws performSelector:@selector(allApplications)];
+        for (id app in apps) {
+            NSString *bid = [app performSelector:@selector(bundleIdentifier)];
+            if (bid) [s addObject:bid];
+        }
     }
+#if TB_LEGACY
+    // iOS 12 (tested, 5s 12.5.8): as root, LaunchServices left out user
+    // apps — LocalSend's data was wiped as an "orphan". Also read what is
+    // really installed on disk: system / jailbreak apps in /Applications
+    // and App Store / AppSync apps in /var/containers/Bundle/Application.
+    NSFileManager *fm = [NSFileManager defaultManager];
+    void (^addApp)(NSString *) = ^(NSString *appPath) {
+        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
+                              [appPath stringByAppendingPathComponent:@"Info.plist"]];
+        NSString *bid = info[@"CFBundleIdentifier"];
+        if ([bid isKindOfClass:[NSString class]]) [s addObject:bid];
+    };
+    for (NSString *n in [fm contentsOfDirectoryAtPath:@"/Applications" error:nil])
+        if ([n hasSuffix:@".app"]) addApp([@"/Applications" stringByAppendingPathComponent:n]);
+    NSString *bundles = @"/var/containers/Bundle/Application";
+    for (NSString *guid in [fm contentsOfDirectoryAtPath:bundles error:nil]) {
+        NSString *dir = [bundles stringByAppendingPathComponent:guid];
+        for (NSString *n in [fm contentsOfDirectoryAtPath:dir error:nil])
+            if ([n hasSuffix:@".app"]) addApp([dir stringByAppendingPathComponent:n]);
+    }
+#endif
     return s;
 }
 

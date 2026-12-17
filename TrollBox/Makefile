@@ -93,6 +93,10 @@ after-stage::
 	@# (PACDaemon/build-debs.sh) and handed to Sileo/Zebra from Ad Blocking.
 	@mkdir -p $(APP_BUNDLE)/AdBlock/Service
 	@cp -f MYbloXX/Service/*.deb $(APP_BUNDLE)/AdBlock/Service/ 2>/dev/null || echo "WARN: MYbloXX/Service/ missing (CI builds the service .debs)"
+	@# iOS 12 — "TrollBox Close All" tweak (CloseAllTweak/, built first by CI),
+	@# handed to Sileo / Zebra / Filza from Reclaim.
+	@mkdir -p $(APP_BUNDLE)/CloseAll
+	@cp -f CloseAllTweak/packages/*.deb $(APP_BUNDLE)/CloseAll/ 2>/dev/null || echo "WARN: CloseAllTweak/packages/ missing (CI builds the tweak)"
 	@# --- 4b) Embed the localisation bundles (8 languages, pre-generated).
 	@# TBL10n reads these at runtime: <App>/TBLocalizationBundles/<lang>.lproj/
 	@# TrollBox.strings. Keeping them under TBLocalizationBundles rather than

@@ -458,8 +458,6 @@
 "• LocSim — Andromeda's LocSim (iOS 15+) with a recenter button and long-press pin\n• Ad Blocking — MYbloXX mechanism, list from GitHub or served locally by TrollBox\n• Reclaim Space — Clear All + delete logs, caches, orphan containers iOS forgets\n• AppRepack — MuffinStore: add an app to your purchases, pick a version, patch an IPA\n• SpringBoard Tweaks — Badge Color, Don't lock; Clear All in the app switcher (jailbreak)\n• ResSetter — haoict's method (reverts at every reboot) + factor slider\n• ClearShot — unprotected screenshots / recordings (jailbreak)\n• Supervise — toggle IsSupervised / OrganizationName\n• Tweaks — dylib / bundle injection (TrollFools engine ported)\n• Saved WiFi — WiFiList: passwords, QR code, share\n• About Device — battery, CPU, RAM, storage, network, diagnostics" = "• LocSim — der LocSim von Andromeda (iOS 15+) mit Zentrieren-Taste und Stecknadel per langem Drücken\n• Werbeblocker — MYbloXX-Mechanismus, Liste von GitHub oder lokal von TrollBox bereitgestellt\n• Speicher freigeben — Alles schließen + Löschen von Protokollen, Caches und verwaisten Containern, die iOS vergisst\n• AppRepack — MuffinStore: App zu den Käufen hinzufügen, Version wählen, IPA patchen\n• SpringBoard Tweaks — Badge-Farbe, Nicht sperren; Alles schließen im App-Umschalter (Jailbreak)\n• ResSetter — haoicts Methode (bei jedem Neustart zurückgesetzt) + Faktor-Regler\n• ClearShot — ungeschützte Bildschirmfotos / -aufnahmen (Jailbreak)\n• Überwachung — IsSupervised / OrganizationName\n• Tweaks — Injektion von Dylibs / Bundles (portierte TrollFools-Engine)\n• Gespeicherte WLANs — WiFiList: Passwörter, QR-Code, Teilen\n• Über das Gerät — Batterie, CPU, RAM, Speicher, Netzwerk, Diagnose";
 "Credits & upstream sources" = "Danksagungen & Ursprungsquellen";
 "License" = "Lizenz";
-"When ON, TrollBox donates two NSUserActivity shortcuts at every launch so Siri can offer \"Kill all apps\" and \"Clean up\" as voice commands or surface them in Siri Suggestions. The underlying URLs are trollbox://killall and trollbox://reclaim." = "Wenn EIN, stellt TrollBox bei jedem Start zwei NSUserActivity-Kurzbefehle bereit, damit Siri „Alle Apps beenden“ und „Aufräumen“ als Sprachbefehle oder in den Siri-Vorschlägen anbieten kann. Die URLs sind trollbox://killall und trollbox://reclaim.";
-"Voice commands" = "Sprachbefehle";
 "Simulated GPS location" = "Simulierter GPS-Standort";
 "MYbloXX-style global HTTP proxy blocker" = "Globaler HTTP-Proxy-Blocker im MYbloXX-Stil";
 "Delete analytics/crash/cache iOS forgot" = "Von iOS vergessene Analysen/Abstürze/Caches löschen";
@@ -680,7 +678,6 @@
 "Readback mismatch: wrote %d × %d, read %d × %d" = "Rücklesen stimmt nicht: geschrieben %d × %d, gelesen %d × %d";
 "Kill all apps" = "Alle Apps schließen";
 "Clean up" = "Aufräumen";
-"Clean up with TrollBox" = "Mit TrollBox aufräumen";
 "ldid not found. Install it via sbreload / Procursus, or copy the one bundled with TrollFools to /usr/local/bin/ldid." = "ldid nicht gefunden. Über sbreload / Procursus installieren oder das mit TrollFools gelieferte nach /usr/local/bin/ldid kopieren.";
 "ct_bypass not found in TweakTools. Without it a modified app can't relaunch: CoreTrust rejects the signature." = "ct_bypass in TweakTools nicht gefunden. Ohne ihn startet eine veränderte App nicht mehr: CoreTrust lehnt die Signatur ab.";
 "Eject" = "Auswerfen";

@@ -3,8 +3,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// URL scheme dispatch (trollbox://), used by the Home Screen widget and
-// Siri voice commands:
+// URL scheme dispatch (trollbox://):
 //   trollbox://killall  — Clear All (kill apps, empty the app switcher,
 //                         restart SpringBoard)
 //   trollbox://reclaim  — Reclaim Space cleanup, then suspend
@@ -18,7 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // trollbox://killall — Clear All: kills every app except TrollBox,
 // empties the app switcher and restarts SpringBoard. Shared by the
-// widget, Siri and Reclaim Space's Clear All button.
+// URL scheme and Reclaim Space's Clear All button.
 + (void)killAllAndSuspend;
 
 // trollbox://reclaim — runs the Reclaim Space cleanup over the default
@@ -27,14 +26,6 @@ NS_ASSUME_NONNULL_BEGIN
 // Used by the widget's "Clean up" tile.
 + (void)reclaimAndSuspend;
 
-// Siri voice-command donation (About → App settings toggle). Donates
-// an NSUserActivity for each shortcut phrase so Siri can offer "Kill
-// all apps" and "Clean up" as voice commands, or appear in Siri
-// Suggestions. Called at every launch of the main app when the setting
-// is on; no-op when off.
-+ (void)donateSiriShortcutsIfEnabled;
-+ (BOOL)siriVoiceCommandsEnabled;
-+ (void)setSiriVoiceCommandsEnabled:(BOOL)on;
 
 @end
 
