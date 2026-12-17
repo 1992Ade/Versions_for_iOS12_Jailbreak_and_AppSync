@@ -1,0 +1,37 @@
+#import <Foundation/Foundation.h>
+
+// Ad Blocking — local blocklist (PAC) source.
+//
+// iOS only accepts http(s) PAC URLs, so the "local" profiles point at
+// http://127.0.0.1:47321/<name>.pac. Since v2.3 that address is served ONLY
+// by the jailbreak service trollbox-pacd (PACDaemon/, iOS 15+): a launchd
+// daemon that stays up when TrollBox is closed and restarts by itself.
+//
+// The in-app server of v2.1–v2.2 is gone: in pure TrollStore it was a child
+// of TrollBox and iOS killed it as soon as the user switched apps (tested on
+// 15.8.8, even with TrollSpeed's jetsam sequence). Without a jailbreak the
+// GitHub source is the only one.
+//
+// TrollBox only writes the refreshed lists (updatedPACDirectory) — the
+// service reads them from there — and talks to the service over /ping.
+
+extern const uint16_t kABLocalPACPort;   // 47321 — keep in sync with generate-mobileconfigs.py and PACDaemon
+
+@interface TBPACServer : NSObject
+
+// YES when the jailbreak service (trollbox-pacd) answers /ping.
++ (BOOL)isServiceRunning;
+
+// YES on iOS 15+ (the service packages target rootless / RootHide jailbreaks).
++ (BOOL)serviceSupported;
+
+// Path of the embedded service package (rootless or RootHide flavour).
++ (NSString *)serviceDebPathForRoothide:(BOOL)roothide;
+
+// Where refreshed PACs are written (Updated_<name>.pac) — read by the service:
+// /var/mobile/Documents/AdBlockPACs (TrollBox is no-container).
++ (NSString *)updatedPACDirectory;
+// The PACs bundled in the .app (fallback / build date).
++ (NSString *)bundledPACDirectory;
+
+@end

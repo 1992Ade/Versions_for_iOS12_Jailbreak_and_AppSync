@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Mirrors the MYbloXX payload format verified to install on
+         15.8.8. Keys (alphabetical, exactly as MYbloXX lays them out)
+         plus ProxyPACURL rewritten to point at TrollBox's own list —
+         either the GitHub release asset or the local server on
+         127.0.0.1 — so we never depend on MYbloXX's server. -->
+    <key>PayloadDisplayName</key>
+    <string>Global HTTP Proxy</string>
+    <key>PayloadIdentifier</key>
+    <string>com.apple.proxy.http.global</string>
+    <key>PayloadType</key>
+    <string>com.apple.proxy.http.global</string>
+    <key>PayloadUUID</key>
+    <string>REPLACED_AT_RUNTIME</string>
+    <key>PayloadVersion</key>
+    <integer>1</integer>
+    <key>ProxyCaptiveLoginAllowed</key>
+    <true/>
+    <!-- 2.1.0: if the PAC can't be fetched (TrollBox local server not
+         running, GitHub unreachable) iOS connects DIRECT instead of
+         blocking all traffic. -->
+    <key>ProxyPACFallbackAllowed</key>
+    <true/>
+    <key>ProxyPACURL</key>
+    <string>REPLACED_AT_RUNTIME</string>
+    <key>ProxyType</key>
+    <string>Auto</string>
+</dict>
+</plist>

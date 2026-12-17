@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleDisplayName</key>
+    <string>TrollBox</string>
+    <key>CFBundleExecutable</key>
+    <string>TrollBox</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.rockylabs.trollbox</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>TrollBox</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <!-- TrollStore-specific: declares the binaries in the bundle that must
+         receive CS_PLATFORM_BINARY at install time. Without this key,
+         TrollStore may leave the main binary un-platformized on recent
+         versions, which is what the 2.0.4/2.0.5 diagnostic showed:
+         setuid(0)=EPERM and rootSpawn exit=-1.
+         - "TrollBox" = the main app binary (at the .app root).
+         - "killall" = haoict's helper shipped in Resources/ and copied
+           to the .app root by the Makefile after-stage step. The main
+           app calls it via posix_spawn to respring. -->
+    <key>TSRootBinaries</key>
+    <array>
+        <string>TrollBox</string>
+        <string>killall</string>
+    </array>
+    <key>CFBundleShortVersionString</key>
+    <string>2.3.0</string>
+    <key>CFBundleVersion</key>
+    <string>14</string>
+    <key>CFBundleSupportedPlatforms</key>
+    <array>
+        <string>iPhoneOS</string>
+    </array>
+    <key>MinimumOSVersion</key>
+    <string>12.0</string>
+    <key>UIDeviceFamily</key>
+    <array>
+        <integer>1</integer>
+        <integer>2</integer>
+    </array>
+    <key>UILaunchStoryboardName</key>
+    <string></string>
+    <key>UIRequiredDeviceCapabilities</key>
+    <array>
+        <string>arm64</string>
+    </array>
+    <key>UIStatusBarStyle</key>
+    <string>UIStatusBarStyleLightContent</string>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>TrollBox saves images you choose to export (such as a Wi-Fi QR code) to your Photos library.</string>
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>TrollBox's LocSim section uses this ONLY to re-center the map on your real current position when you tap the location button. Your position is never saved or sent anywhere. CLSimulationManager (what LocSim drives) runs from your pins; it doesn't need your real location to work.</string>
+    <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+    <string>TrollBox's LocSim section uses this ONLY to re-center the map on your real current position when you tap the location button.</string>
+
+    <!-- Files-app visibility: when the Ad Blocking install fallback drops a
+         .mobileconfig into Documents/, these two flags make it visible under
+         "On my iPhone → TrollBox" in Files. Without them, the user looked in
+         Files after the fallback and found nothing. -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+
+    <!-- trollbox:// URL scheme, used by the Home Screen widget and Siri:
+         trollbox://killall (Clear All) and trollbox://reclaim (cleanup). -->
+    <!-- LocSim (Andromeda) starts background location updates; iOS throws
+         NSInternalInconsistencyException at launch without this key. -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>location</string>
+        <string>processing</string>
+    </array>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.rockylabs.trollbox.url</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>trollbox</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- App icons at the root of the .app bundle (dropped there by after-stage). -->
+    <key>CFBundleIcons</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array>
+                <string>icon-60</string>
+                <string>icon-40</string>
+                <string>icon-29</string>
+            </array>
+            <key>CFBundleIconName</key>
+            <string>AppIcon</string>
+        </dict>
+    </dict>
+    <key>CFBundleIcons~ipad</key>
+    <dict>
+        <key>CFBundlePrimaryIcon</key>
+        <dict>
+            <key>CFBundleIconFiles</key>
+            <array>
+                <string>icon-60</string>
+                <string>icon-76</string>
+                <string>icon-83.5</string>
+            </array>
+        </dict>
+    </dict>
+</dict>
+</plist>

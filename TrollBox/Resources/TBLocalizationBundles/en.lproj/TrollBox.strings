@@ -1,0 +1,202 @@
+/* ====================================================================
+   TrollBox localisation source — English (base). 2.0.7.
+
+   Keys are dot-namespaced by section:
+     Nav.*      — navigation bar titles and tab labels
+     Common.*   — buttons and words used in several sections
+     Home.*     — home grid
+     CS.*       — ClearShot (FLAG_SECURE bypass)
+     AB.*       — Ad Blocking
+     RM.*       — Reclaim Space
+     AR.*       — AppRepack
+     ST.*       — SpringBoard Tweaks
+     BC.*       — Badge Color
+     RS.*       — ResSetter
+     LS.*       — LocSim
+     SV.*       — Supervise
+     TW.*       — Tweaks
+     WF.*       — Saved WiFi
+     About.*    — About + Settings
+     Diag.*     — Diagnostics
+
+   The pre-generator (scripts/generate-translations.py) treats each line
+   here as one translation unit. Add a new key here, run the generator,
+   commit the eight output .strings files.
+   ==================================================================== */
+
+/* -- Nav / common -- */
+"Common.OK"            = "OK";
+"Common.Cancel"        = "Cancel";
+"Common.Apply"         = "Apply";
+"Common.Reset"         = "Reset";
+"Common.Save"          = "Save";
+"Common.Close"         = "Close";
+"Common.Copy"          = "Copy";
+"Common.Install"       = "Install";
+"Common.Remove"        = "Remove";
+"Common.RespringNow"   = "Respring now";
+"Common.Later"         = "Later";
+"Common.On"            = "On";
+"Common.Off"           = "Off";
+"Common.Done"          = "Done";
+"Common.Settings"      = "Settings";
+
+"Nav.Home"             = "TrollBox";
+
+/* -- Home grid -- */
+"Home.LocSim"          = "LocSim";
+"Home.AdBlock"         = "Ad Blocking";
+"Home.Reclaim"         = "Reclaim Space";
+"Home.AppRepack"       = "AppRepack";
+"Home.SBTweaks"        = "SpringBoard Tweaks";
+"Home.ResSetter"       = "ResSetter";
+"Home.ClearShot"       = "ClearShot";
+"Home.Supervise"       = "Supervise";
+"Home.Tweaks"          = "Tweaks";
+"Home.SavedWiFi"       = "Saved WiFi";
+"Home.AboutDevice"     = "About Device";
+"Home.About"           = "About";
+
+/* -- ClearShot -- */
+"CS.Title"             = "ClearShot";
+"CS.Subtitle"          = "Control Center screenshot that bypasses FLAG_SECURE / protected-content.";
+"CS.Install"           = "1 · Install Control Center module";
+"CS.OpenSettings"      = "3 · Open Control Center settings";
+"CS.TestCapture"       = "Test · Capture current screen";
+"CS.RecordSettings"    = "Record settings…";
+"CS.NativeBypass"      = "Native gesture bypass (via Tweaks)";
+"CS.NativeBypassNoBS"  = "Native bypass — requires Bootstrap";
+"CS.BackTapTitle"      = "Back Tap bridge";
+"CS.BackTapBody"       = "Settings → Accessibility → Touch → Back Tap:\n  • Double Tap → Open URL — trollbox://capture\n  • Triple Tap → Open URL — trollbox://killall";
+
+/* -- Ad Blocking -- */
+"AB.Title"             = "Ad Blocking";
+"AB.OpenInSafari"      = "Open in Safari";
+"AB.SaveToFiles"       = "Save to Files + guide";
+"AB.NextTitle"         = "Next: install from Files";
+"AB.OpenSettingsBtn"   = "Open Settings";
+
+/* -- Reclaim Space -- */
+"RM.Title"             = "Reclaim Space";
+"RM.KillAllApps"       = "Kill All Apps";
+"RM.KillAllSubtitle"   = "Close every background app in one tap.";
+"RM.Scan"              = "Scan";
+"RM.Rescan"            = "Rescan";
+"RM.ScanFirst"         = "Scan first";
+"RM.QuickActions"      = "Quick actions";
+"RM.Targets"           = "Targets";
+
+/* -- AppRepack -- */
+"AR.Title"             = "AppRepack";
+"AR.PatchFromFiles"    = "Patch an IPA from Files";
+"AR.NotCompatible"     = "Not directly compatible";
+
+/* -- SpringBoard Tweaks -- */
+"ST.Title"             = "SpringBoard Tweaks";
+"ST.QuickRespring"     = "Respring";
+"ST.UninjectAll"       = "Uninject all SB hooks + respring";
+
+/* -- Badge Color -- */
+"BC.Title"             = "Badge Color";
+"BC.CornerRadius"      = "Corner radius";
+"BC.ChooseColor"       = "Badge colour";
+"BC.ApplyPrompt"       = "Respring now to see the new badge?";
+
+/* -- ResSetter -- */
+"RS.Title"             = "ResSetter";
+"RS.ThisDevice"        = "This device";
+"RS.Multiplier"        = "Multiplier";
+"RS.Native"            = "Native hardware panel";
+"RS.Current"           = "Current";
+"RS.Target"            = "Target";
+"RS.FactorLabel"       = "Factor (both axes)";
+"RS.ResetToNative"     = "Reset to native";
+
+/* -- LocSim -- */
+"LS.Title"             = "LocSim";
+"LS.StartSim"          = "Start simulation";
+"LS.StopSim"           = "Stop simulation";
+"LS.AddFavorite"       = "Save as favourite";
+"LS.Favorites"         = "Favorites";
+"LS.Recenter"          = "Centre on my location";
+"LS.Joystick"          = "Joystick";
+"LS.Altitude"          = "Altitude";
+"LS.Timer"             = "Timer";
+"LS.Route"             = "Route";
+"LS.GPX"               = "Import GPX";
+"LS.AppProfiles"       = "App profiles";
+"LS.Bookmarks"         = "Bookmarks";
+
+/* -- Supervise -- */
+"SV.Title"             = "Supervise";
+"SV.OrgPlaceholder"    = "Organisation name (optional)";
+"SV.Supervise"         = "Spoof supervision";
+"SV.Unsupervise"       = "Remove spoof";
+
+/* -- Tweaks -- */
+"TW.Title"             = "Tweaks";
+"TW.OnlyInjectedApps"  = "Only injected apps";
+
+/* -- Saved WiFi -- */
+"WF.Title"             = "Saved WiFi";
+
+/* -- About -- */
+"About.Title"          = "About";
+"About.AppSettings"    = "App settings";
+"About.Theme"          = "Theme";
+"About.ThemeAuto"      = "Auto";
+"About.ThemeLight"     = "Light";
+"About.ThemeDark"      = "Dark";
+"About.Language"       = "Language";
+"About.Version"        = "Version";
+"About.Repo"           = "Repository";
+"About.Diagnostics"    = "Diagnostics";
+
+/* -- Diagnostics -- */
+"Diag.Title"           = "Diagnostics";
+"Diag.Copy"            = "Copy report";
+"Diag.ShareReport"     = "Share report";
+"Files – Recently Deleted" = "Files – Recently Deleted";
+"Items deleted in the Files app under On My iPhone (and in apps' own folders) — iOS keeps them for 30 days. The iCloud Drive trash is not touched." = "Items deleted in the Files app under On My iPhone (and in apps' own folders) — iOS keeps them for 30 days. The iCloud Drive trash is not touched.";
+"Local list: jailbreak service running (always on)" = "Local list: jailbreak service running (always on)";
+"Install the jailbreak service (Sileo / Zebra)" = "Install the jailbreak service (Sileo / Zebra)";
+"iOS 15 or later required." = "iOS 15 or later required.";
+"Jailbreak service" = "Jailbreak service";
+"Which kind of jailbreak? (iOS 15 or later)" = "Which kind of jailbreak? (iOS 15 or later)";
+"Rootless (Dopamine, palera1n…)" = "Rootless (Dopamine, palera1n…)";
+"RootHide (Dopamine-RootHide…)" = "RootHide (Dopamine-RootHide…)";
+"Package missing" = "Package missing";
+"This build doesn't contain the service package. Download it from the TrollBox GitHub release instead." = "This build doesn't contain the service package. Download it from the TrollBox GitHub release instead.";
+"No package manager" = "No package manager";
+"No app can open .deb files. Install Sileo or Zebra from your jailbreak first." = "No app can open .deb files. Install Sileo or Zebra from your jailbreak first.";
+"The profile only stores the address of the blocklist (a PAC — a small proxy auto-config script iOS re-reads periodically); the list itself lives at that address.\n\nOFF — GitHub (default): iOS reads the PAC straight from TrollBox's GitHub release. Works without a jailbreak, whether TrollBox is open or not; the list is as fresh as the last release. GitHub only sees your IP when iOS fetches the list, never the sites you visit.\n\nON — Local: the list is served from this iPhone (127.0.0.1); you keep it current with Refresh below and can add your own allowed / blocked domains. To keep working when TrollBox is closed, local needs a jailbreak (iOS 15 or later): install the jailbreak service above with Sileo or Zebra. Local can't be turned on without it — without a jailbreak, use GitHub.\n\nChanging the source (or the level) re-reads a different address, so it requires reinstalling the profile." = "The profile only stores the address of the blocklist (a PAC — a small proxy auto-config script iOS re-reads periodically); the list itself lives at that address.\n\nOFF — GitHub (default): iOS reads the PAC straight from TrollBox's GitHub release. Works without a jailbreak, whether TrollBox is open or not; the list is as fresh as the last release. GitHub only sees your IP when iOS fetches the list, never the sites you visit.\n\nON — Local: the list is served from this iPhone (127.0.0.1); you keep it current with Refresh below and can add your own allowed / blocked domains. To keep working when TrollBox is closed, local needs a jailbreak (iOS 15 or later): install the jailbreak service above with Sileo or Zebra. Local can't be turned on without it — without a jailbreak, use GitHub.\n\nChanging the source (or the level) re-reads a different address, so it requires reinstalling the profile.";
+"Installing or removing the profile only takes effect after you restart your iPhone (same as MYbloXX). In local mode, the jailbreak service starts again on its own once you re-jailbreak after the restart." = "Installing or removing the profile only takes effect after you restart your iPhone (same as MYbloXX). In local mode, the jailbreak service starts again on its own once you re-jailbreak after the restart.";
+"⚠️ Local list inactive: the jailbreak service isn't running. Install it below (iOS 15+ jailbreak) or switch to GitHub." = "⚠️ Local list inactive: the jailbreak service isn't running. Install it below (iOS 15+ jailbreak) or switch to GitHub.";
+"✅ Installed and running." = "✅ Installed and running.";
+"Required for the local list: keeps it running when TrollBox is closed." = "Required for the local list: keeps it running when TrollBox is closed.";
+"Jailbreak service required" = "Jailbreak service required";
+"The local list only works with TrollBox's jailbreak service (iOS 15 or later), which keeps it running when TrollBox is closed. Install the service, then turn Local on. Without a jailbreak, use GitHub." = "The local list only works with TrollBox's jailbreak service (iOS 15 or later), which keeps it running when TrollBox is closed. Install the service, then turn Local on. Without a jailbreak, use GitHub.";
+"Install the service" = "Install the service";
+"The list on GitHub can't be reached right now. Check your connection and try again." = "The list on GitHub can't be reached right now. Check your connection and try again.";
+"TrollBox is a re-bundle of various TrollStore utilities that work on iOS 14 to 16 and that I use daily on an iPhone SE 1st-gen. Other similar tools exist; these are the ones I use and judge useful and functional. Everything runs with TrollStore alone, with one optional exception: Ad Blocking's local list needs a jailbreak (iOS 15 or later) and TrollBox's jailbreak service — without a jailbreak, Ad Blocking uses the GitHub list." = "TrollBox is a re-bundle of various TrollStore utilities that work on iOS 14 to 16 and that I use daily on an iPhone SE 1st-gen. Other similar tools exist; these are the ones I use and judge useful and functional. Everything runs with TrollStore alone, with one optional exception: Ad Blocking's local list needs a jailbreak (iOS 15 or later) and TrollBox's jailbreak service — without a jailbreak, Ad Blocking uses the GitHub list.";
+"Service is installed — continue" = "Service is installed — continue";
+
+/* ios12 build */
+"Colour" = "Colour";
+"Tweaks on iOS 12" = "Tweaks on iOS 12";
+"Load a .dylib yourself" = "Load a .dylib yourself";
+"Choose which apps get which tweaks" = "Choose which apps get which tweaks";
+"On a jailbroken iOS 12 device, tweaks are loaded by Cydia Substrate (or the injector your jailbreak ships: Substitute, libhooker). TrollBox's TrollStore injector is therefore not needed and is not included in this build: install your tweaks from your package manager." = "On a jailbroken iOS 12 device, tweaks are loaded by Cydia Substrate (or the injector your jailbreak ships: Substitute, libhooker). TrollBox's TrollStore injector is therefore not needed and is not included in this build: install your tweaks from your package manager.";
+"Copy the .dylib and its .plist filter (same name) into /Library/MobileSubstrate/DynamicLibraries, then respring. The .plist lists the bundle IDs of the apps to inject." = "Copy the .dylib and its .plist filter (same name) into /Library/MobileSubstrate/DynamicLibraries, then respring. The .plist lists the bundle IDs of the apps to inject.";
+"Choicy (opa334, free, BigBoss repo) enables or disables each tweak app by app. If your jailbreak uses libhooker, use libhooker-configurator instead." = "Choicy (opa334, free, BigBoss repo) enables or disables each tweak app by app. If your jailbreak uses libhooker, use libhooker-configurator instead.";
+"Open the package manager" = "Open the package manager";
+"Sileo, Zebra or Cydia wasn't found. Install one from your jailbreak app." = "Sileo, Zebra or Cydia wasn't found. Install one from your jailbreak app.";
+"Kill All in the app switcher" = "Kill All in the app switcher";
+"Jailbreak tweak to install (iOS 12)." = "Jailbreak tweak to install (iOS 12).";
+"The local list only works with TrollBox's jailbreak service, which keeps it running when TrollBox is closed. Install the service, then turn Local on. Otherwise, use GitHub." = "The local list only works with TrollBox's jailbreak service, which keeps it running when TrollBox is closed. Install the service, then turn Local on. Otherwise, use GitHub.";
+"⚠️ Local list inactive: the jailbreak service isn't running. Install it below or switch to GitHub." = "⚠️ Local list inactive: the jailbreak service isn't running. Install it below or switch to GitHub.";
+"It takes effect after a restart of the device (a respring isn't enough)." = "It takes effect after a restart of the device (a respring isn't enough).";
+"Supervision spoofed. Restart the device to apply it (a respring isn't enough)." = "Supervision spoofed. Restart the device to apply it (a respring isn't enough).";
+"Spoof removed. Restart the device to apply it (a respring isn't enough)." = "Spoof removed. Restart the device to apply it (a respring isn't enough).";
+"iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the XSwitcher tweak, right in the app switcher." = "iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the XSwitcher tweak, right in the app switcher.";
+"iOS 12 has no widgets. To close every app from the app switcher, install the free jailbreak tweak XSwitcher (CUNSTUCK, BigBoss repo, iOS 11–12):\n\n1. Open Sileo, Zebra or Cydia.\n2. Search for XSwitcher and install it (BigBoss is a default repo).\n3. Open the app switcher and swipe down on any card: tap Kill All." = "iOS 12 has no widgets. To close every app from the app switcher, install the free jailbreak tweak XSwitcher (CUNSTUCK, BigBoss repo, iOS 11–12):\n\n1. Open Sileo, Zebra or Cydia.\n2. Search for XSwitcher and install it (BigBoss is a default repo).\n3. Open the app switcher and swipe down on any card: tap Kill All.";

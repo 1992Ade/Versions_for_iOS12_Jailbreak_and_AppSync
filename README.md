@@ -154,8 +154,8 @@ Main repository (full documentation of every section):
   installs on a jailbroken iOS 13–14 with AppSync (not tested) — but on
   iOS 14, or if your device can update to iOS 15, prefer the TrollStore
   version (see the table in the introduction).
-- **Built from**: branch [`ios12`](https://github.com/1992Ade/TrollBox/tree/ios12)
-  of the main repository.
+- **Built from**: the [`TrollBox/`](TrollBox) folder of this repository
+  (same code as the TrollStore version, with the iOS 12 changes).
 
 **Limitations compared with the TrollStore version**
 - **Tweaks — on iOS 12 we switch to Substrate.** A jailbroken iOS 12 device
@@ -211,13 +211,14 @@ version would be published here, with its limitations, if it is ported.
 
 ## Files in the release
 
-The [release](../../releases/latest) is rebuilt by GitHub Actions
-(on every push, every day, or by hand) so that everything is in one place:
+The [release](../../releases/latest) is rebuilt by GitHub Actions (on every
+push, or by hand): the apps are built from their folders here, and the
+third-party files are fetched, so that everything is in one place:
 
 | File | From | Licence |
 |---|---|---|
-| `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [TrollBox `ios12`](https://github.com/1992Ade/TrollBox/releases/tag/ios12-test) | ours |
-| `trollbox-pacd_<version>_iphoneos-arm.deb` | [TrollBox `ios12`](https://github.com/1992Ade/TrollBox/releases/tag/ios12-test) | ours |
+| `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
+| `trollbox-pacd_<version>_iphoneos-arm.deb` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
