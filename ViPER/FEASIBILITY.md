@@ -79,9 +79,10 @@ Order of work:
   only load arm64e libraries, and since Xcode 12 the arm64e ABI is the
   iOS 14 one, which iOS 12–13 refuse. The tweak therefore ships, in the same
   `.deb` / dylib, an arm64 slice (A7–A11) **and an arm64e slice built in the
-  old ABI** (Xcode 11.7-era toolchain). Old-ABI arm64e also runs natively on
-  iOS 14.0–14.4; from 14.5 it depends on the jailbreak's patches — the
-  TrollStore versions are the answer there anyway.
+  old ABI** (Xcode 11.7-era toolchain), plus an **arm64e slice in the new
+  ABI** for iOS 14 (§3b). dyld picks the slice that matches the running iOS;
+  standard `lipo` refuses two arm64e slices, so they are joined with a
+  patched lipo / fat-Mach-O script, as Theos' dual-ABI work and Frida do.
   - Build: Xcode 11 does not install on the `macos-15` runners, so the old
     toolchain is used from Theos without the Xcode app: either an Xcode 11.7
     `XcodeDefault.xctoolchain` selected with Theos' `PREFIX` variable, or a
@@ -94,13 +95,50 @@ Order of work:
     XS, XS Max, 11 (or a recent iPad) still on iOS 12–13 to try the tweak and
     report back (audio report + input-peak test), until it is confirmed.
 
+## 3b. iOS 14: same rootful tweak, not the 15+ one
+
+Every jailbreak for iOS 14 is **rootful** (checkra1n, unc0ver, Taurine,
+Fugu14-based). The rootless / roothide jailbreaks (Dopamine, palera1n
+rootless) start at iOS 15. So the main repository's tweak packages
+(`iphoneos-arm64`, `/var/jb`, `firmware >= 15.0`) **cannot** install on a
+jailbroken iOS 14: falling back to the 15+ version is not an option for the
+tweak. The rootful tweak built here covers iOS 14 instead.
+
+| iOS 14 setup | App | System-wide tweak |
+|---|---|---|
+| TrollStore or sideload, no jailbreak | main ViPER Player `.ipa` (iOS 14+) | — |
+| Jailbroken, A7–A11 (checkra1n, 14.0–14.8.1) | main ViPER Player, or ViPER4iOS rootful from here | rootful `.deb` from here, arm64 slice — no ABI question |
+| Jailbroken, A12–A14 (unc0ver / Taurine / Fugu14, up to 14.5.1) | same | rootful `.deb` from here, **new-ABI arm64e slice** |
+
+So the tweak dylib carries three slices: `arm64`, `arm64e` old ABI
+(iOS 12–13) and `arm64e` new ABI (iOS 14). `Depends: firmware (>= 12.2)`
+and no upper bound below 15.
+
+The main ViPER Player only offers *roothide* / *rootless* in its
+system-audio dialog. On iOS 14 its user installs the rootful `.deb` from this
+repository by hand; the app ↔ tweak contract (`Shared/ViperLinkProtocol.h`)
+is the same, so it should then detect it. A third *rootful* choice in the
+main app would need a change in `1992Ade/viper-ios` — **to be decided, not
+planned here.**
+
+How it is checked without the devices:
+- In CI: `lipo -detailed_info` must list the three slices, the
+  old/new-ABI checker must report the expected ABI for each arm64e slice,
+  and `vtool` must show minimum OS 12.2.
+- On the iPhone 5s (iOS 12, arm64): the arm64 slice, the full behaviour.
+- **Untested until someone reports:** iOS 13 (any device), iOS 14 (any
+  device), and every arm64e slice. The README section and the release notes
+  list these combinations as untested and ask for reports (audio report +
+  input-peak test).
+
 ## 4. Limitations to expect in the iOS 12 version (vs main)
 
 - Interface rebuilt in UIKit: same screens and options, small visual
   differences (no SF Symbols, no iOS 13 nav-bar styling, no dark system
   controls).
-- System-wide tweak: rootful only. The arm64e (A12+, iOS 12–13) slice is
-  included but **untested** until someone with such a device confirms it.
+- System-wide tweak: rootful only, for iOS 12.2–14.x. Tested on iOS 12
+  (arm64) only; iOS 13, iOS 14 and both arm64e slices are included but
+  **untested** until someone with such a device confirms them.
 - ViPER4iOS: rootful `.deb` only.
 - Everything else (DSP, all effects, presets, per-device settings, `.vdc` /
   kernel / preset import, Pre-amp, languages) unchanged.
