@@ -48,8 +48,8 @@
     [TBTheme applyToTableCell:cell];
     NSDictionary *it = self.items[ip.row];
     cell.textLabel.text = it[@"title"];
-    // iOS 12: +[UIImage systemImageNamed:] is provided by TBCompat (PNGs).
-    cell.imageView.image = [UIImage systemImageNamed:it[@"symbol"]];
+    // iOS 12: TBSystemImage loads the bundled PNG (TBCompat).
+    cell.imageView.image = TBSystemImage(it[@"symbol"]);
     cell.imageView.tintColor = it[@"tint"];
     cell.showsReorderControl = YES;
     return cell;

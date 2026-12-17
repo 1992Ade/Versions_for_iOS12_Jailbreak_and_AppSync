@@ -1,3 +1,4 @@
+#import <unistd.h>
 #import "TBL10n.h"
 
 NSString * const TBL10nDidChangeNotification = @"TBL10nDidChangeNotification";
@@ -39,6 +40,18 @@ static NSString * const kFallbackLang = @"en";
     // No choice saved yet: try the system preferred language, clamped
     // to the supported set.
     NSString *systemPref = [[NSLocale preferredLanguages] firstObject] ?: kFallbackLang;
+#if TB_LEGACY
+    // iOS 12 build: TrollBox runs as root (jailbreakd setuid fix), so
+    // NSLocale reads root's preferences, which say "en". The user's choice
+    // lives in mobile's global preferences.
+    if (geteuid() == 0) {
+        NSDictionary *g = [NSDictionary dictionaryWithContentsOfFile:
+            @"/var/mobile/Library/Preferences/.GlobalPreferences.plist"];
+        NSArray *langs = g[@"AppleLanguages"];
+        if ([langs isKindOfClass:[NSArray class]] && [langs.firstObject isKindOfClass:[NSString class]])
+            systemPref = langs.firstObject;
+    }
+#endif
     // Strip region: "fr-FR" → "fr", "zh-Hans-CN" → "zh-Hans".
     if ([systemPref hasPrefix:@"zh-Hans"] || [systemPref hasPrefix:@"zh-Hant"]) {
         NSString *script = [systemPref hasPrefix:@"zh-Hans"] ? @"zh-Hans" : @"zh-Hant";

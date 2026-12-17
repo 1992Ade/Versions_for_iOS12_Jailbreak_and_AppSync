@@ -27,6 +27,11 @@ static UIImage *TBCompatSystemImageNamed(id self, SEL _cmd, NSString *name) {
     return img;
 }
 
+UIImage *TBSystemImage(NSString *name) {
+    if (@available(iOS 13.0, *)) return [UIImage systemImageNamed:name];
+    return TBCompatSystemImageNamed([UIImage class], @selector(systemImageNamed:), name);
+}
+
 static UIColor *TBCompatBrown(id self, SEL _cmd) { return [UIColor colorWithRed:0.635 green:0.518 blue:0.369 alpha:1]; }
 static UIColor *TBCompatMint(id self, SEL _cmd)  { return [UIColor colorWithRed:0.000 green:0.780 blue:0.745 alpha:1]; }
 static UIColor *TBCompatCyan(id self, SEL _cmd)  { return [UIColor colorWithRed:0.196 green:0.678 blue:0.902 alpha:1]; }

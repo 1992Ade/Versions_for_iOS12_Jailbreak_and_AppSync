@@ -160,7 +160,7 @@ static UIImage *LSSymbol(NSString *name, CGFloat pointSize, UIFontWeight weight)
         UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:pointSize weight:w];
         return [UIImage systemImageNamed:name withConfiguration:cfg];
     }
-    return [UIImage systemImageNamed:name];
+    return TBSystemImage(name);
 }
 
 // UIImageView showing a symbol, centred in a box; iOS 12's PNGs are scaled

@@ -19,6 +19,11 @@
 #define TB_LEGACY 0
 #endif
 
+// SF Symbol on iOS 13+, bundled PNG template (SFCompat/<name>.png) on
+// iOS 12. Called directly — not through +[UIImage systemImageNamed:], whose
+// runtime replacement didn't reach the screens on iOS 12.5.8.
+UIImage *TBSystemImage(NSString *name);
+
 static inline UITableViewStyle TBInsetGroupedStyle(void) {
     if (@available(iOS 13.0, *)) return UITableViewStyleInsetGrouped;
     return UITableViewStyleGrouped;

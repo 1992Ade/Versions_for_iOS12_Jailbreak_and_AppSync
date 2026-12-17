@@ -1,3 +1,5 @@
+#import "TBL10n.h"
+#import "TBCompat.h"
 #import "TBDiagnosticsManager.h"
 #import <UIKit/UIKit.h>
 #import <sys/sysctl.h>
@@ -80,6 +82,9 @@ extern int kTBSetgidErrno;
 #if TB_LEGACY
     [s appendFormat:@"jailbreakd setuid fix (libjailbreak): %@\n",
      kTBJailbreakdFix ? @"called" : @"libjailbreak.dylib not found"];
+    [s appendFormat:@"icons (SFCompat PNG): %@\n", TBSystemImage(@"wifi") ? @"ok" : @"MISSING"];
+    [s appendFormat:@"language: %@ (system list: %@)\n", [TBL10n currentLanguage],
+     [[NSLocale preferredLanguages] componentsJoinedByString:@","]];
 #endif
     return s;
 }

@@ -35,7 +35,8 @@ static NSString * const kTBThemeModeKey = @"TBThemeMode";
         if (w.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) return YES;
         return NO;
     }
-    return YES;
+    // iOS 12 has no system dark mode: Auto follows its light look.
+    return NO;
 }
 
 + (UIColor *)background {

@@ -1,3 +1,4 @@
+#import "TBCompat.h"
 #import "TBAboutViewController.h"
 #import "TBAppSettingsViewController.h"
 #import "TBTheme.h"
@@ -175,9 +176,9 @@
     row.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
     row.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 40);
     {
-        // iOS 12: +[UIImage systemImageNamed:] is provided by TBCompat (PNGs).
+        // iOS 12: TBSystemImage loads the bundled PNG (TBCompat).
         UIImageView *chev = [[UIImageView alloc] initWithImage:
-            [UIImage systemImageNamed:@"chevron.right"]];
+            TBSystemImage(@"chevron.right")];
         if (@available(iOS 13.0, *)) chev.tintColor = [UIColor tertiaryLabelColor];
         else chev.tintColor = [TBTheme secondaryText];
         chev.frame = CGRectMake(w - 32 - 28, 17, 10, 16);

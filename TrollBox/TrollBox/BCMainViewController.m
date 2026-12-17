@@ -308,6 +308,7 @@ static UIColor *BCHexToColor(NSString *hex) {
     // TBSpringBoardPrefs talks to the same SBDontLockAfterCrash key that
     // ResSetter, ClearShot and SpringBoard Tweaks hit — all four stay in
     // sync automatically.
+#if !TB_LEGACY   // iOS 12: never asks for the passcode after a respring
     UILabel *dlLabel = [[UILabel alloc] initWithFrame:
                          CGRectMake(20, y, w - 40 - 60, 32)];
     dlLabel.text = TBL(@"Don't lock after respring");
@@ -322,11 +323,17 @@ static UIColor *BCHexToColor(NSString *hex) {
                     forControlEvents:UIControlEventValueChanged];
     [self.contentView addSubview:self.dontLockSwitch];
     y += 42;
+#endif
 
     UILabel *footer = [[UILabel alloc] initWithFrame:CGRectMake(20, y, w - 40, 80)];
+#if TB_LEGACY
+    footer.text = TBL(@"Apply writes the new bitmap, then prompts for a respring. "
+                  @"Reset deletes the file so iOS falls back to the default red.");
+#else
     footer.text = TBL(@"Apply writes the new bitmap, then prompts for a respring. "
                   @"Reset deletes the file so iOS falls back to the default red. "
                   @"Don't-lock toggle is mirrored from SpringBoard Tweaks.");
+#endif
     footer.textColor = [TBTheme secondaryText];
     footer.font = [UIFont systemFontOfSize:12];
     footer.numberOfLines = 0;
