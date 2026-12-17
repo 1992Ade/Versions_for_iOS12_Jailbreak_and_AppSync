@@ -90,8 +90,8 @@ after a reboot).
 In Sileo (or Zebra / Cydia):
 1. Add Karen's repo **`https://cydia.akemi.ai/`** and install
    **AppSync Unified** (akemin-dayo, GPLv3). Prefer this official repo,
-   which brings updates; a copy of the `.deb` is also in the
-   [release](../../releases/latest) if the repo is unreachable.
+   which brings updates. When the release workflow can reach it, a copy of
+   the `.deb` is also put in the [release](../../releases/latest).
 2. Install **Filza File Manager** (default repos).
 
 ## 3. Install our apps
@@ -198,7 +198,7 @@ The [release](../../releases/latest) is rebuilt by GitHub Actions
 | `trollbox-pacd_<version>_iphoneos-arm.deb` | [TrollBox `ios12`](https://github.com/1992Ade/TrollBox/releases/tag/ios12-test) | ours |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
-| `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
+| `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only:

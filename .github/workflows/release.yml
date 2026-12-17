@@ -106,7 +106,7 @@ jobs:
             echo "Every file for the **iOS 12–13 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12–13) are included; install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12–13) and, when its repo answers, **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
             echo
             echo "**Linked only:** ReProvision Reborn (Packix, keeps Amethyst signed) · XSwitcher (BigBoss) · Filza · Choicy · Plume Impactor (desktop)."
             echo
