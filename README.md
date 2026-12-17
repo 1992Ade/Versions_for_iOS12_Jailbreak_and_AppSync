@@ -92,20 +92,35 @@ installed stays, but you can't re-jailbreak after a reboot).
 ## 2. Install AppSync Unified and Filza
 
 In Sileo (or Zebra / Cydia):
-1. Add Karen's repo **`https://cydia.akemi.ai/`** and install
+1. Install **Filza File Manager** (default repos).
+2. Add Karen's repo **`https://cydia.akemi.ai/`** and install
    **AppSync Unified** (akemin-dayo, GPLv3). Prefer this official repo,
-   which brings updates. When the release workflow can reach it, a copy of
-   the `.deb` is also put in the [release](../../releases/latest).
-2. Install **Filza File Manager** (default repos).
+   which brings updates.
+
+**If Karen's repo doesn't load** (it is sometimes unreachable), install
+AppSync by hand:
+1. On the computer, download the AppSync Unified `.deb`
+   (`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
+   [the release](../../releases/latest) when it's there, or from Karen's repo
+   in a browser.
+2. Send it to the iPhone (AirDrop → **Filza**, see below), tap it in Filza →
+   **Install**, then respring.
 
 ## 3. Install our apps
 
 1. Download the app's `.ipa` (and its `.deb`, if any) from the
    [release](../../releases/latest).
-2. Send the files to the iPhone with **AirDrop** and choose **Filza**:
-   Filza keeps received files in `/var/mobile/Documents/Inbox/`.
-3. In Filza, open `/var/mobile/Documents/Inbox/`, tap the `.ipa` →
-   **Install**. For a `.deb`: tap it → **Install**.
+2. Send the files to the iPhone:
+   - **LocalSend (easiest, once installed):** install
+     [LocalSend](https://localsend.org/) on the computer and on the iPhone
+     (from the App Store, once the App Store works again: see
+     [step 4](#4-app-store-on-ios-12)). Send the files from the computer;
+     on the iPhone they land in LocalSend's folder, easy to find and open
+     with Filza. Works on Windows, macOS and Linux, on the same Wi-Fi.
+   - **AirDrop** (from a Mac): choose **Filza**; Filza keeps received files
+     in `/var/mobile/Documents/Inbox/`.
+3. In Filza, tap the `.ipa` → **Install**. For a `.deb`: tap it →
+   **Install**, then respring if asked.
 
 ## 4. App Store on iOS 12
 
@@ -117,6 +132,9 @@ the jailbreak tweak
 sends the sign-in to Apple's current address, and you can sign in again.
 Its `.deb` is also in the [release](../../releases/latest): tap it in Filza →
 *Install*, then respring.
+
+Then install **LocalSend** from the App Store: sending files to the iPhone
+becomes much easier (see [step 3](#3-install-our-apps)).
 
 The App Store then offers, for each app, the **last version compatible with
 iOS 12** when the current one needs a newer iOS (for apps already bought or
