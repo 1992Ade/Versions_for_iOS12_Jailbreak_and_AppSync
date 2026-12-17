@@ -7,17 +7,21 @@ the apps' own signature and entitlements: the same rights TrollStore gives.
 This repository is where those versions live.
 
 **Made for iOS 12 first.** The `.ipa` files here also install on a
-jailbroken **iOS 13 or 14** with AppSync, but on those versions we advise
-something else: **update to iOS 15 and use the regular TrollStore versions**
-of the apps. Every iPhone that runs iOS 13 or 14 can get iOS 15 or later,
-TrollStore works there without a jailbreak, and the App Store has far more
-apps that are still compatible.
+jailbroken **iOS 13 or 14** with AppSync, but on those versions the regular
+**TrollStore versions** of the apps are the better choice: TrollStore works
+without a jailbreak and the App Store has far more apps that are still
+compatible. TrollStore installs natively on **iOS 14.0 – 16.6.1, 16.7 RC and
+17.0** — not on iOS 13, not on 16.7.x, not on 17.0.1 and later. Since Apple
+only lets you update to the **last** iOS of your device, it depends on the
+model:
 
-Devices whose last update is **iOS 15** (TrollStore works there):
-**iPhone 6s, iPhone 6s Plus, iPhone SE (1st generation), iPhone 7,
-iPhone 7 Plus, iPod touch (7th generation), iPad Air 2 and iPad mini 4**.
-Other devices update past iOS 15: check first that TrollStore supports the
-version you will get.
+| You are on | Device | What to do |
+|---|---|---|
+| **iOS 14** | any | Don't update: install TrollStore now and use the TrollStore versions. |
+| **iOS 13** | iPhone 6s, 6s Plus, SE (1st generation), 7, 7 Plus, iPod touch (7th generation), iPad Air 2, iPad mini 4 | Update: their last iOS is **15**, where TrollStore works. |
+| **iOS 13** | iPhone 8, 8 Plus, X | ⚠️ Don't update: their last iOS is **16.7.x**, where TrollStore doesn't install without a jailbreak. Stay on iOS 13 and use the versions here. |
+| **iOS 13** | iPhone XR, XS, XS Max, 11 and later | ⚠️ Don't update: their last iOS is 17 or later, where TrollStore doesn't install without a jailbreak. Stay on iOS 13 and use the versions here. |
+| **iOS 13** | iPad | Check your iPad's last iPadOS against the TrollStore versions above before updating. |
 
 **In short:** this repository is a **gathered duplicate of my other
 repositories**, dedicated only to their **iOS 12–13 versions for jailbroken
@@ -122,8 +126,9 @@ Main repository (full documentation of every section):
 
 - **File**: `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa`.
 - **iOS**: 12 (tested on iPhone 5s, iOS 12.5.8, Amethyst). It also
-  installs on a jailbroken iOS 13–14 with AppSync (not tested) — but there,
-  prefer iOS 15 and the TrollStore version (see the introduction).
+  installs on a jailbroken iOS 13–14 with AppSync (not tested) — but on
+  iOS 14, or if your device can update to iOS 15, prefer the TrollStore
+  version (see the table in the introduction).
 - **Built from**: branch [`ios12`](https://github.com/1992Ade/TrollBox/tree/ios12)
   of the main repository.
 
