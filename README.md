@@ -1,4 +1,4 @@
-# Versions for iOS 12 (Jailbreak + AppSync)
+# Versions for iOS 12+ (Jailbreak + AppSync)
 
 My apps are built for **TrollStore** (iOS 14+ / 15+). Devices that stop at
 iOS 12 — iPhone 5s, 6, 6 Plus, iPad Air, iPad mini 2/3, iPod touch 6 — can't
@@ -27,7 +27,7 @@ model:
 | **iPadOS 13** | iPad (7th generation), iPad Air (3rd generation), iPad mini (5th generation), iPad Pro 11-inch (1st generation), iPad Pro 12.9-inch (3rd generation) and later | ⚠️ Don't update: their last iPadOS is 18 or later. Stay on iPadOS 13 and use the versions here. |
 
 **In short:** this repository is a **gathered duplicate of my other
-repositories**, dedicated only to their **iOS 12 versions for jailbroken
+repositories**, dedicated only to their **iOS 12+ versions for jailbroken
 devices with AppSync** (not the regular TrollStore versions). It brings
 together, in one place:
 - a jailbreak tutorial (Amethyst) and how to install AppSync Unified;
@@ -40,7 +40,7 @@ together, in one place:
 
 ## Apps
 
-| | App | What it is | iOS 12 version | Main repository |
+| | App | What it is | iOS 12+ version | Main repository |
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Test build — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
@@ -153,7 +153,7 @@ Main repository (full documentation of every section):
 **[1992Ade/TrollBox](https://github.com/1992Ade/TrollBox)**.
 
 - **File**: `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa`.
-- **iOS**: 12 (tested on iPhone 5s, iOS 12.5.8, Amethyst). It also
+- **iOS**: 12+ (tested on iPhone 5s, iOS 12.5.8, Amethyst). It also
   installs on a jailbroken iOS 13–14 with AppSync (not tested) — but on
   iOS 14, or if your device can update to iOS 15, prefer the TrollStore
   version (see the table in the introduction).
