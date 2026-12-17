@@ -6,6 +6,15 @@ run TrollStore, but once **jailbroken** with **AppSync Unified** they accept
 the apps' own signature and entitlements: the same rights TrollStore gives.
 This repository is where those versions live.
 
+**Made for iOS 12 first.** The `.ipa` files here also install on a
+jailbroken **iOS 13 or 14** with AppSync, but on those versions we advise
+something else: **update to iOS 15 and use the regular TrollStore versions**
+of the apps. Every iPhone that runs iOS 13 or 14 can get iOS 15 or later,
+TrollStore works there without a jailbreak, and the App Store has far more
+apps that are still compatible. (Check first that the iOS your device will
+update to is supported by TrollStore: for iPhone 6s, 6s Plus, SE 1st
+generation, 7 and 7 Plus, the last update is iOS 15, which it supports.)
+
 **In short:** this repository is a **gathered duplicate of my other
 repositories**, dedicated only to their **iOS 12–13 versions for jailbroken
 devices with AppSync** (not the regular TrollStore versions). It brings
@@ -108,8 +117,9 @@ Main repository (full documentation of every section):
 **[1992Ade/TrollBox](https://github.com/1992Ade/TrollBox)**.
 
 - **File**: `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa`.
-- **iOS**: 12 (tested on iPhone 5s, iOS 12.5.8, Amethyst). iOS 13 is not
-  tested.
+- **iOS**: 12 (tested on iPhone 5s, iOS 12.5.8, Amethyst). It also
+  installs on a jailbroken iOS 13–14 with AppSync (not tested) — but there,
+  prefer iOS 15 and the TrollStore version (see the introduction).
 - **Built from**: branch [`ios12`](https://github.com/1992Ade/TrollBox/tree/ios12)
   of the main repository.
 
