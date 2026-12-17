@@ -23,10 +23,9 @@ concurrency:
 jobs:
   trollbox:
     name: Build TrollBox (iOS 12)
-    # Intel macOS runner: GitHub's arm64 macOS pool (macos-latest) left the
-    # job unassigned ("not acquired by Runner … even after multiple
-    # attempts", capacity constraints). Theos builds the same on Intel.
-    runs-on: macos-15-intel
+    # macOS 15 arm64, like FireGecko's builds (the Intel runner spent 25 min
+    # installing the build tools with Homebrew).
+    runs-on: macos-15
     env:
       THEOS: ${{ github.workspace }}/theos
     defaults:
