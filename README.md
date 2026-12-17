@@ -24,6 +24,7 @@ together, in one place:
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Test build — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
+| <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player / ViPER4iOS** | ViPER4Android's audio effects on iOS | 💭 Considered, not started — [details](#viper-player--viper4ios) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -43,15 +44,34 @@ each reboot, open the Amethyst app and jailbreak again.
 5. Open **Amethyst** → *Jailbreak*. After the respring, the package manager
    (Sileo / Zebra) is on the Home Screen.
 
-> With a free Apple ID, the Amethyst app expires after 7 days: reinstall it
-> with Plume Impactor when needed (the jailbreak itself stays installed).
+### Keeping the Amethyst app signed
+
+Amethyst is semi-untethered, so you need its app after **every reboot**. With
+a free Apple ID its signature lasts **7 days**; past that the app no longer
+opens (the jailbreak already installed stays, but you can't re-jailbreak
+after a reboot).
+
+- **Don't install Amethyst through AppSync/Filza.** After a reboot the device
+  isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
+  Amethyst can't open: you would be stuck until you sideload it again from a
+  computer. Amethyst must keep an Apple signature.
+- **On the iPhone (recommended):** install **ReProvision Reborn**
+  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`). While the
+  device is jailbroken it re-signs Amethyst with your Apple ID before the 7
+  days run out, and reminds you otherwise. Sign in with your Apple ID (an
+  app-specific password if two-factor authentication is on).
+- **From the computer:** Plume Impactor can refresh apps it installed,
+  automatically on macOS and Windows; on Linux only while the iPhone is
+  plugged in. Otherwise, reinstall `Amethyst.ipa` with it before the 7 days.
+- A paid Apple developer account signs for one year.
 
 ## 2. Install AppSync Unified and Filza
 
 In Sileo (or Zebra / Cydia):
 1. Add Karen's repo **`https://cydia.akemi.ai/`** and install
-   **AppSync Unified** (akemin-dayo, GPLv3). Prefer this official repo:
-   its author warns against unofficial copies.
+   **AppSync Unified** (akemin-dayo, GPLv3). Prefer this official repo,
+   which brings updates; a copy of the `.deb` is also in the
+   [release](../../releases/latest) if the repo is unreachable.
 2. Install **Filza File Manager** (default repos).
 
 ## 3. Install our apps
@@ -71,6 +91,12 @@ the jailbreak tweak
 **[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)**
 (computershik, iOS 8–13, repo `https://computershik73.github.io/repo/`): it
 sends the sign-in to Apple's current address, and you can sign in again.
+Its `.deb` is also in the [release](../../releases/latest): tap it in Filza →
+*Install*, then respring.
+
+The App Store then offers, for each app, the **last version compatible with
+iOS 12** when the current one needs a newer iOS (for apps already bought or
+downloaded once with your Apple ID).
 
 ---
 
@@ -128,6 +154,15 @@ as `FireGecko-Jailbreak-AppSync.ipa`, with its limitations compared with the
 TrollStore version (iOS 15+). On these old phones, Home Screen web apps are
 the main point of the browser.
 
+## ViPER Player / ViPER4iOS
+
+<img src="docs/icons/viper.png" width="96" align="right" alt="ViPER">
+
+Main repository: **[1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)**.
+
+💭 **Considered, not started.** The main version needs iOS 14. An iOS 12
+version would be published here, with its limitations, if it is ported.
+
 ---
 
 ## Files in the release
@@ -139,20 +174,21 @@ The [release](../../releases/latest) is rebuilt by GitHub Actions
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [TrollBox `ios12`](https://github.com/1992Ade/TrollBox/releases/tag/ios12-test) | ours |
 | `trollbox-pacd_<version>_iphoneos-arm.deb` | [TrollBox `ios12`](https://github.com/1992Ade/TrollBox/releases/tag/ios12-test) | ours |
+| `FireGecko-Jailbreak-AppSync.ipa` (once published) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
+| `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
+| `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
-Linked only — no licence allowing redistribution, or their authors ask to
-use the official source: **AppSync Unified** (`https://cydia.akemi.ai/`),
-**StoreAuthFix** (`https://computershik73.github.io/repo/`), **XSwitcher**
-(BigBoss), **Filza**, **Plume Impactor** (desktop app). **Choicy** (MIT) is
-linked too: it has no packaged build on GitHub, install it from your package
-manager.
+Install from their repos when you can: they bring updates. Linked only:
+**ReProvision Reborn** (Packix), **XSwitcher** (BigBoss), **Filza**,
+**Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
 
 ## Credits
 
 [Amethyst](https://github.com/staturnzz/amethyst) (staturnzz) ·
 [Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
+ReProvision Reborn (Soh Satoh, from Matt Clarke's ReProvision) ·
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 XSwitcher (CUNSTUCK) · Filza (TIGI Software).

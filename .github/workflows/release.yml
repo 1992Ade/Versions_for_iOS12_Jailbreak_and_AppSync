@@ -45,6 +45,43 @@ jobs:
             echo "- 🚧 FireGecko for iOS 12: not published yet" >> /tmp/report.md
           fi
 
+          # Debian packages from a Cydia-style repo: $1 repo URL, $2 package id
+          fetch_deb() {
+            repo="${1%/}"; pkg="$2"; idx=""
+            for f in Packages.bz2 Packages.gz Packages; do
+              if curl -fsSL -m 60 -A "Telesphoreo APT-HTTP/1.0.592" -o "/tmp/idx" "$repo/$f"; then
+                case "$f" in
+                  *.bz2) bzip2 -dc /tmp/idx > /tmp/Packages || continue ;;
+                  *.gz)  gzip -dc /tmp/idx > /tmp/Packages || continue ;;
+                  *)     mv /tmp/idx /tmp/Packages ;;
+                esac
+                idx=1; break
+              fi
+            done
+            [ -n "$idx" ] || return 1
+            file="$(awk -v p="$pkg" '
+              /^Package: /{cur=$2} /^Version: /{ver=$2}
+              /^Filename: /{ if (cur==p) { f=$2; v=ver } }
+              END{ print f }' /tmp/Packages)"
+            [ -n "$file" ] || return 1
+            out="dist/$(basename "$file")"
+            curl -fsSL -m 120 -A "Telesphoreo APT-HTTP/1.0.592" -o "$out" "$repo/$file" && echo "$(basename "$file")"
+          }
+
+          # AppSync Unified (akemin-dayo, GPLv3) — official repo
+          if name="$(fetch_deb https://cydia.akemi.ai ai.akemi.appsyncunified)"; then
+            ok "AppSync Unified: $name"
+          else
+            miss "AppSync Unified: not found on https://cydia.akemi.ai/"
+          fi
+
+          # StoreAuthFix (computershik) — App Store sign-in on iOS 8–13
+          if name="$(fetch_deb https://computershik73.github.io/repo ru.computershik.storeauthfix)"; then
+            ok "StoreAuthFix: $name"
+          else
+            miss "StoreAuthFix: not found on https://computershik73.github.io/repo/"
+          fi
+
           # Amethyst (staturnzz, MIT)
           if gh release download --repo staturnzz/amethyst --pattern '*.ipa' --dir dist --clobber; then
             ok "Amethyst: $(cd dist && ls -1 | grep -i amethyst | tr '\n' ' ')"
@@ -66,7 +103,9 @@ jobs:
             echo "Every file for the **iOS 12–13 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "**Linked only** (install from their official repos): AppSync Unified \`https://cydia.akemi.ai/\` · StoreAuthFix \`https://computershik73.github.io/repo/\` (App Store sign-in on iOS 12) · XSwitcher (BigBoss) · Filza · Choicy · Plume Impactor (desktop)."
+            echo "Copies of **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12–13) are included; install from those repos when you can, for updates."
+            echo
+            echo "**Linked only:** ReProvision Reborn (Packix, keeps Amethyst signed) · XSwitcher (BigBoss) · Filza · Choicy · Plume Impactor (desktop)."
             echo
             echo "### Contents of this build"
             cat /tmp/report.md
