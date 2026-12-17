@@ -303,7 +303,7 @@ jobs:
         run: |
           set -e
           {
-            echo "Every file for the **iOS 12+ (jailbreak + AppSync)** versions, in one place."
+            echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
             echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when its repo answers, **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
@@ -318,5 +318,5 @@ jobs:
           gh release delete latest --yes --cleanup-tag --repo "$REPO" 2>/dev/null || true
           gh release create latest dist/* \
             --repo "$REPO" --target "$SHA" \
-            --title "iOS 12+ versions (jailbreak + AppSync)" \
+            --title "iOS 12 versions (jailbreak + AppSync)" \
             --notes-file /tmp/notes.md --latest
