@@ -8,6 +8,7 @@ the ABI version in bits 24-27), so dyld picks the right one.
 
   fatmacho.py create OUT IN...     (each IN must be a thin Mach-O)
   fatmacho.py info FILE...
+  fatmacho.py thin FILE KIND OUT   (KIND: arm64, arm64e-old, arm64e-new)
 """
 import struct
 import sys
@@ -81,10 +82,34 @@ def info(paths):
             print("  %-40s cpusubtype 0x%08x  %d bytes" % (describe(ct, st), st, size))
 
 
+def kind(ct, st):
+    if ct != CPU_TYPE_ARM64:
+        return None
+    base = st & 0x00FFFFFF
+    if base == 0:
+        return "arm64"
+    if base == 2:
+        return "arm64e-new" if st & PTRAUTH_ABI else "arm64e-old"
+    return None
+
+
+def thin(path, want, out):
+    data = open(path, "rb").read()
+    for ct, st, off, size in slices(data):
+        if kind(ct, st) == want:
+            with open(out, "wb") as f:
+                f.write(data[off:off + size])
+            return
+    raise SystemExit("%s: no %s slice" % (path, want))
+
+
 if __name__ == "__main__":
     if len(sys.argv) >= 4 and sys.argv[1] == "create":
         create(sys.argv[2], sys.argv[3:])
         info([sys.argv[2]])
+    elif len(sys.argv) == 5 and sys.argv[1] == "thin":
+        thin(sys.argv[2], sys.argv[3], sys.argv[4])
+        info([sys.argv[4]])
     elif len(sys.argv) >= 3 and sys.argv[1] == "info":
         info(sys.argv[2:])
     else:

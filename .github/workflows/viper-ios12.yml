@@ -2,9 +2,10 @@ name: ViPER iOS 12 (test build)
 
 # Rootful tweak for iOS 12-14 built from 1992Ade/viper-ios (pinned in
 # ViPER/UPSTREAM, patched with ViPER/patches/tweak-ios12.patch). One dylib,
-# three slices: arm64 and arm64e new ABI (Xcode, iOS 14) from macOS, arm64e
-# old ABI (iOS 12-13) from an old clang on Linux. Published as the
-# `viper-ios12-test` pre-release.
+# three slices: arm64 and arm64e old ABI (iOS 12-13) from an old clang on
+# Linux, arm64e new ABI (iOS 14) from Xcode on macOS. The macOS slice is
+# optional: when no macOS runner is available the package is made without it
+# (and says so). Published as the `viper-ios12-test` pre-release.
 on:
   push:
     branches: [viper-ios12]
@@ -48,8 +49,9 @@ jobs:
           /tmp/cmd_test /tmp/cmds 2>/dev/null | grep -v '^\[ViPER\]'
 
   tweak-macos:
-    name: Tweak arm64 + arm64e new ABI (Xcode)
+    name: Tweak arm64e new ABI (Xcode, iOS 14)
     runs-on: macos-latest
+    timeout-minutes: 30
     env:
       THEOS: ${{ github.workspace }}/theos
     steps:
@@ -71,22 +73,20 @@ jobs:
       - name: Build
         working-directory: ViPER/jailbreak
         run: |
-          gmake -j3 FINALPACKAGE=1 TARGET=iphone:clang:16.5:12.2 ARCHS="arm64 arm64e" \
+          gmake -j3 FINALPACKAGE=1 TARGET=iphone:clang:16.5:12.2 ARCHS=arm64e \
             VIPER_EXTRA_CFLAGS=-DVIPER_IOS12_TEST > build.log 2>&1 || { grep -E "error|Error" build.log | head -60; tail -40 build.log; exit 1; }
           grep -i warning build.log | grep -iv "Wno\|deprecated" | head -10 || true
           D=$(find .theos/obj -name ViPERPlayerSystem.dylib -not -path "*/arm64*/*" | head -1)
           mkdir -p ../../out
-          lipo "$D" -thin arm64 -output ../../out/arm64.dylib
-          lipo "$D" -thin arm64e -output ../../out/arm64e-new.dylib
-          python3 ../scripts/fatmacho.py info ../../out/*.dylib
-          for f in ../../out/*.dylib; do echo "$f"; vtool -show-build "$f" | grep -E "platform|minos"; done
+          python3 ../scripts/fatmacho.py thin "$D" arm64e-new ../../out/arm64e-new.dylib
+          vtool -show-build ../../out/arm64e-new.dylib | grep -E "platform|minos"
       - uses: actions/upload-artifact@v4
         with:
           name: slices-macos
           path: out/*.dylib
 
   tweak-linux-oldabi:
-    name: Tweak arm64e old ABI (clang 10, Linux)
+    name: Tweak arm64 + arm64e old ABI (clang 10, Linux)
     runs-on: ubuntu-22.04
     env:
       THEOS: ${{ github.workspace }}/theos
@@ -102,6 +102,8 @@ jobs:
           mkdir -p /tmp/tc "$THEOS/toolchain/linux/iphone"
           tar --lzma -xf /tmp/tc.tar.lzma -C /tmp/tc
           cp -a /tmp/tc/ios-arm64e-clang-toolchain/. "$THEOS/toolchain/linux/iphone/"
+          sudo curl -sSLf -o /usr/local/bin/ldid https://github.com/ProcursusTeam/ldid/releases/latest/download/ldid_linux_x86_64
+          sudo chmod 755 /usr/local/bin/ldid
           "$THEOS/toolchain/linux/iphone/bin/clang" --version | head -1
           ls "$THEOS/toolchain/linux/iphone/bin" | grep -E "ld|lipo|strip" | head
           cd "$THEOS" && rm -rf sdks
@@ -117,13 +119,13 @@ jobs:
       - name: Build
         working-directory: ViPER/jailbreak
         run: |
-          # Signed on macOS before joining the slices (no ldid needed here).
-          make -j3 FINALPACKAGE=1 TARGET=iphone:clang:13.7:12.2 ARCHS=arm64e TARGET_CODESIGN=true \
+          make -j3 FINALPACKAGE=1 TARGET=iphone:clang:13.7:12.2 ARCHS="arm64 arm64e" \
             VIPER_EXTRA_CFLAGS=-DVIPER_IOS12_TEST > build.log 2>&1 || { grep -E "error|Error" build.log | head -60; tail -40 build.log; exit 1; }
-          D=$(find .theos/obj -name ViPERPlayerSystem.dylib -path "*arm64e*" | head -1)
-          [ -n "$D" ] || D=$(find .theos/obj -name ViPERPlayerSystem.dylib | head -1)
-          mkdir -p ../../out && cp "$D" ../../out/arm64e-old.dylib
-          python3 ../scripts/fatmacho.py info ../../out/arm64e-old.dylib
+          D=$(find .theos/obj -name ViPERPlayerSystem.dylib -not -path "*/arm64*/*" | head -1)
+          python3 ../scripts/fatmacho.py info "$D"
+          mkdir -p ../../out
+          python3 ../scripts/fatmacho.py thin "$D" arm64 ../../out/arm64.dylib
+          python3 ../scripts/fatmacho.py thin "$D" arm64e-old ../../out/arm64e-old.dylib
       - uses: actions/upload-artifact@v4
         with:
           name: slices-oldabi
@@ -131,8 +133,9 @@ jobs:
 
   package:
     name: Join slices and package
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     needs: [cmd-test, tweak-macos, tweak-linux-oldabi]
+    if: ${{ !cancelled() && needs.cmd-test.result == 'success' && needs.tweak-linux-oldabi.result == 'success' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -141,22 +144,14 @@ jobs:
           merge-multiple: true
       - name: Join and check
         run: |
-          brew install ldid dpkg >/dev/null
           cd slices
-          # The old-ABI slice may come out of Theos as a one-slice fat file.
-          if [ "$(xxd -p -l 4 arm64e-old.dylib)" = "cafebabe" ]; then
-            python3 - <<'PY'
-          import struct
-          d = open("arm64e-old.dylib", "rb").read()
-          ct, st, off, size, al = struct.unpack_from(">IIIII", d, 8)
-          open("arm64e-old.dylib", "wb").write(d[off:off + size])
-          PY
-          fi
-          ldid -S arm64e-old.dylib
-          python3 ../ViPER/scripts/fatmacho.py create ViPERPlayerSystem.dylib arm64.dylib arm64e-old.dylib arm64e-new.dylib | tee info.txt
+          IN="arm64.dylib arm64e-old.dylib"
+          if [ -f arm64e-new.dylib ]; then IN="$IN arm64e-new.dylib"; NEW=yes; else NEW=no; fi
+          echo "NEWABI=$NEW" >> "$GITHUB_ENV"
+          python3 ../ViPER/scripts/fatmacho.py create ViPERPlayerSystem.dylib $IN | tee info.txt
           grep -q "arm64 " info.txt
           grep -q "old ABI" info.txt
-          grep -q "new ABI" info.txt
+          [ $NEW = no ] || grep -q "new ABI" info.txt
       - name: Package
         run: |
           V=$(sed -n 's/^Version: //p' ViPER/jailbreak/control)
@@ -182,9 +177,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           T=viper-ios12-test
+          if [ "$NEWABI" = yes ]; then SL="arm64, arm64e old ABI (iOS 12-13), arm64e new ABI (iOS 14)"; else SL="arm64, arm64e old ABI (iOS 12-13) — the iOS 14 arm64e slice is missing from this build (no macOS runner)"; fi
           if gh release view $T >/dev/null 2>&1; then
             gh release upload $T "$DEB" --clobber
+            gh release edit $T --notes "$(gh release view $T --json body -q .body | sed '/^Slices:/d')
+          Slices: $SL"
           else
             gh release create $T "$DEB" --prerelease --target "$GITHUB_SHA" --title "ViPER iOS 12 — test build" \
-              --notes "Test build of the ViPER system-wide tweak for rootful iOS 12-14 jailbreaks (no app yet). Tested so far: nothing. Instructions: /var/mobile/Library/ViPERPlayer/tests/README.txt after installing. The arm64e slices (iPhone XS/XR and later on iOS 12-14) cannot be tested by the author: reports welcome."
+              --notes "Test build of the ViPER system-wide tweak for rootful iOS 12-14 jailbreaks (no app yet). Tested so far: nothing. Instructions: /var/mobile/Library/ViPERPlayer/tests/README.txt after installing. The arm64e slices (iPhone XS/XR and later on iOS 12-14) cannot be tested by the author: reports welcome.
+          Slices: $SL"
           fi
