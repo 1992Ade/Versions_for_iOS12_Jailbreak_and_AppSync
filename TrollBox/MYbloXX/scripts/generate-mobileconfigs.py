@@ -29,7 +29,7 @@ from pathlib import Path
 #   local  — TrollBox's own server on the device (127.0.0.1). Must match
 #            kABLocalPACPort in TrollBox/TBPACServer.h.
 PAC_SOURCES = {
-    "github": "https://github.com/1992Ade/TrollBox/releases/latest/download",
+    "github": "https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/releases/latest/download",
     "local":  "http://127.0.0.1:47321",
 }
 

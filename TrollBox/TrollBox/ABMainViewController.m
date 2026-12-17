@@ -631,7 +631,7 @@ enum { ABSecStatus = 0, ABSecMode, ABSecAllow, ABSecBlock, ABSecSource,
 - (NSURL *)pickedReleaseMobileconfigURL {
     NSString *name = [self pickedReleaseMobileconfigName];
     NSString *urlStr = [NSString stringWithFormat:
-        @"https://github.com/1992Ade/TrollBox/releases/latest/download/%@", name];
+        @"https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/releases/latest/download/%@", name];
     return [NSURL URLWithString:urlStr];
 }
 
@@ -789,7 +789,7 @@ enum { ABSecStatus = 0, ABSecMode, ABSecAllow, ABSecBlock, ABSecSource,
 // it isn't, offer the local source with the built-in list.
 - (void)prepareGitHubThenInstall {
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:
-        @"https://github.com/1992Ade/TrollBox/releases/latest/download/%@", [self pickedPACBaseName]]];
+        @"https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/releases/latest/download/%@", [self pickedPACBaseName]]];
     NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
     req.HTTPMethod = @"HEAD";
     req.timeoutInterval = 15;
@@ -930,7 +930,7 @@ enum { ABSecStatus = 0, ABSecMode, ABSecAllow, ABSecBlock, ABSecSource,
     NSString *pacName = [self pickedPACBaseName];   // e.g. MYbloXX.pac
     NSString *pacURL = [self isLocalSource]
         ? [NSString stringWithFormat:@"http://127.0.0.1:%u/%@", kABLocalPACPort, pacName]
-        : [NSString stringWithFormat:@"https://github.com/1992Ade/TrollBox/releases/latest/download/%@", pacName];
+        : [NSString stringWithFormat:@"https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/releases/latest/download/%@", pacName];
 
     NSString *proxyTplPath = [self templatePath:@"proxy-payload.plist"];
     NSMutableDictionary *proxyPayload = [[NSMutableDictionary alloc]
