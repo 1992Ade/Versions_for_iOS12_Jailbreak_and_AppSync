@@ -1,0 +1,7 @@
+#!/bin/sh
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  rm -rf /var/mobile/Library/ViPERPlayer/tests
+  rm -f /var/mobile/Library/ViPERPlayer/standalone/d_.cmd /var/mobile/Library/ViPERPlayer/standalone/sync.json
+  killall -9 mediaserverd 2>/dev/null
+fi
+exit 0

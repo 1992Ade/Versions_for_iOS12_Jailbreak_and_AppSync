@@ -1,0 +1,31 @@
+diff --git a/jailbreak/Tweak.mm b/jailbreak/Tweak.mm
+index c4c2e2d..37768c4 100644
+--- a/jailbreak/Tweak.mm
++++ b/jailbreak/Tweak.mm
+@@ -32,6 +32,9 @@
+ #if __has_include(<roothide.h>)
+ #include <roothide.h>
+ static NSString *JBPath(const char *path) { return [NSString stringWithUTF8String:jbroot(path)]; }
++#elif defined(VIPER_ROOTFUL)
++// iOS 12–14 rootful jailbreaks: the jailbreak root is the real root.
++static NSString *JBPath(const char *path) { return @(path); }
+ #else
+ static NSString *JBPath(const char *path) { return [@"/var/jb" stringByAppendingString:@(path)]; }
+ #endif
+@@ -360,10 +363,16 @@ void CheckStillInstalled() {
+     VLOG(@"tweak removed, standing down");
+ }
+ 
++void WriteProbe();
++
+ void PublishStatus() {
+     static unsigned tick = 0;
+     if (++tick % 8 == 0) CheckStillInstalled();
+     if (gUninstalled) return;
++#ifdef VIPER_IOS12_TEST
++    // iOS 12 test build (no ViPER app yet): write the audio report every 5 s.
++    if (tick % 20 == 0) WriteProbe();
++#endif
+     if (gStatusToken < 0) notify_register_check(VIPER_KEY_STATUS, &gStatusToken);
+     uint32_t flags = gHooked.load() ? VIPER_STATUS_HOOKED : 0;
+     uint32_t sr = 0;

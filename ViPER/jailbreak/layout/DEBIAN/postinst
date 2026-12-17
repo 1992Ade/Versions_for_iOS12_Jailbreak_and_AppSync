@@ -1,0 +1,7 @@
+#!/bin/sh
+# mediaserverd and SpringBoard run as mobile: they must be able to write here.
+chown -R mobile:mobile /var/mobile/Library/ViPERPlayer 2>/dev/null
+# Restart the audio server so it loads the tweak right away (SpringBoard
+# loads it at the next respring).
+killall -9 mediaserverd 2>/dev/null
+exit 0

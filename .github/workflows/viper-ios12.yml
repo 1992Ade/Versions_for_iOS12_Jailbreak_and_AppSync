@@ -1,0 +1,190 @@
+name: ViPER iOS 12 (test build)
+
+# Rootful tweak for iOS 12-14 built from 1992Ade/viper-ios (pinned in
+# ViPER/UPSTREAM, patched with ViPER/patches/tweak-ios12.patch). One dylib,
+# three slices: arm64 and arm64e new ABI (Xcode, iOS 14) from macOS, arm64e
+# old ABI (iOS 12-13) from an old clang on Linux. Published as the
+# `viper-ios12-test` pre-release.
+on:
+  push:
+    branches: [viper-ios12]
+    paths: ["ViPER/**", ".github/workflows/viper-ios12.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: viper-ios12
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_URL: https://github.com/1992Ade/viper-ios.git
+
+jobs:
+  cmd-test:
+    name: Test command files (host)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upstream sources
+        run: |
+          git init -q ViPER/upstream && cd ViPER/upstream
+          git remote add origin "$UPSTREAM_URL"
+          git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ViPERDSP
+          git apply ../patches/tweak-ios12.patch
+      - name: Build and run
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld >/dev/null
+          python3 ViPER/scripts/make_test_cmds.py /tmp/cmds
+          cd ViPER/upstream
+          FI="-include cstdint -include cstring -include cstddef -include cmath -include cstdlib"
+          mkdir -p /tmp/o
+          for f in $(sed -n '/set(VIPERDSP_SOURCES/,/)/p' ViPERDSP/CMakeLists.txt | grep -E '\.(c|cpp)$' | sed 's|^ *|ViPERDSP/|') Engine/ViperBridge.cpp ../tests/cmd_test.cpp; do
+            case $f in *.c) clang -O2 -c $f -o /tmp/o/$(basename $f).o ;; *) clang++ -std=c++17 -O2 $FI -IViPERDSP -IViPERDSP/include -IEngine -c $f -o /tmp/o/$(basename $f).o ;; esac &
+          done; wait
+          clang++ -fuse-ld=lld /tmp/o/*.o -o /tmp/cmd_test
+          /tmp/cmd_test /tmp/cmds 2>/dev/null | grep -v '^\[ViPER\]'
+
+  tweak-macos:
+    name: Tweak arm64 + arm64e new ABI (Xcode)
+    runs-on: macos-latest
+    env:
+      THEOS: ${{ github.workspace }}/theos
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and Theos
+        run: |
+          brew install ldid dpkg make xz >/dev/null
+          git clone -q --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          cd "$THEOS" && rm -rf sdks
+          git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/theos/sdks.git && cd sdks
+          git sparse-checkout init --cone && git sparse-checkout set iPhoneOS16.5.sdk && git checkout -q
+      - name: Upstream sources
+        run: |
+          git init -q ViPER/upstream && cd ViPER/upstream
+          git remote add origin "$UPSTREAM_URL"
+          git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ViPERDSP
+          git apply ../patches/tweak-ios12.patch
+      - name: Build
+        working-directory: ViPER/jailbreak
+        run: |
+          gmake -j3 FINALPACKAGE=1 TARGET=iphone:clang:16.5:12.2 ARCHS="arm64 arm64e" \
+            VIPER_EXTRA_CFLAGS=-DVIPER_IOS12_TEST > build.log 2>&1 || { grep -E "error|Error" build.log | head -60; tail -40 build.log; exit 1; }
+          grep -i warning build.log | grep -iv "Wno\|deprecated" | head -10 || true
+          D=$(find .theos/obj -name ViPERPlayerSystem.dylib -not -path "*/arm64*/*" | head -1)
+          mkdir -p ../../out
+          lipo "$D" -thin arm64 -output ../../out/arm64.dylib
+          lipo "$D" -thin arm64e -output ../../out/arm64e-new.dylib
+          python3 ../scripts/fatmacho.py info ../../out/*.dylib
+          for f in ../../out/*.dylib; do echo "$f"; vtool -show-build "$f" | grep -E "platform|minos"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slices-macos
+          path: out/*.dylib
+
+  tweak-linux-oldabi:
+    name: Tweak arm64e old ABI (clang 10, Linux)
+    runs-on: ubuntu-22.04
+    env:
+      THEOS: ${{ github.workspace }}/theos
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools and Theos
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq build-essential fakeroot rsync perl unzip libtinfo5 libncurses5 >/dev/null
+          git clone -q --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          # Old-ABI iOS toolchain (clang 10 + ld64), as used for iOS 12-13 arm64e tweaks.
+          curl -sSLf -o /tmp/tc.tar.lzma https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma
+          mkdir -p /tmp/tc "$THEOS/toolchain/linux/iphone"
+          tar --lzma -xf /tmp/tc.tar.lzma -C /tmp/tc
+          cp -a /tmp/tc/ios-arm64e-clang-toolchain/. "$THEOS/toolchain/linux/iphone/"
+          "$THEOS/toolchain/linux/iphone/bin/clang" --version | head -1
+          ls "$THEOS/toolchain/linux/iphone/bin" | grep -E "ld|lipo|strip" | head
+          cd "$THEOS" && rm -rf sdks
+          git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/theos/sdks.git && cd sdks
+          git sparse-checkout init --cone && git sparse-checkout set iPhoneOS13.7.sdk && git checkout -q
+      - name: Upstream sources
+        run: |
+          git init -q ViPER/upstream && cd ViPER/upstream
+          git remote add origin "$UPSTREAM_URL"
+          git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ViPERDSP
+          git apply ../patches/tweak-ios12.patch
+      - name: Build
+        working-directory: ViPER/jailbreak
+        run: |
+          # Signed on macOS before joining the slices (no ldid needed here).
+          make -j3 FINALPACKAGE=1 TARGET=iphone:clang:13.7:12.2 ARCHS=arm64e TARGET_CODESIGN=true \
+            VIPER_EXTRA_CFLAGS=-DVIPER_IOS12_TEST > build.log 2>&1 || { grep -E "error|Error" build.log | head -60; tail -40 build.log; exit 1; }
+          D=$(find .theos/obj -name ViPERPlayerSystem.dylib -path "*arm64e*" | head -1)
+          [ -n "$D" ] || D=$(find .theos/obj -name ViPERPlayerSystem.dylib | head -1)
+          mkdir -p ../../out && cp "$D" ../../out/arm64e-old.dylib
+          python3 ../scripts/fatmacho.py info ../../out/arm64e-old.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slices-oldabi
+          path: out/*.dylib
+
+  package:
+    name: Join slices and package
+    runs-on: macos-latest
+    needs: [cmd-test, tweak-macos, tweak-linux-oldabi]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: slices
+          merge-multiple: true
+      - name: Join and check
+        run: |
+          brew install ldid dpkg >/dev/null
+          cd slices
+          # The old-ABI slice may come out of Theos as a one-slice fat file.
+          if [ "$(xxd -p -l 4 arm64e-old.dylib)" = "cafebabe" ]; then
+            python3 - <<'PY'
+          import struct
+          d = open("arm64e-old.dylib", "rb").read()
+          ct, st, off, size, al = struct.unpack_from(">IIIII", d, 8)
+          open("arm64e-old.dylib", "wb").write(d[off:off + size])
+          PY
+          fi
+          ldid -S arm64e-old.dylib
+          python3 ../ViPER/scripts/fatmacho.py create ViPERPlayerSystem.dylib arm64.dylib arm64e-old.dylib arm64e-new.dylib | tee info.txt
+          grep -q "arm64 " info.txt
+          grep -q "old ABI" info.txt
+          grep -q "new ABI" info.txt
+      - name: Package
+        run: |
+          V=$(sed -n 's/^Version: //p' ViPER/jailbreak/control)
+          R=pkg
+          mkdir -p $R/DEBIAN $R/Library/MobileSubstrate/DynamicLibraries $R/var/mobile/Library/ViPERPlayer/tests $R/var/mobile/Library/ViPERPlayer/standalone
+          cp slices/ViPERPlayerSystem.dylib ViPER/jailbreak/ViPERPlayerSystem.plist $R/Library/MobileSubstrate/DynamicLibraries/
+          python3 ViPER/scripts/make_test_cmds.py $R/var/mobile/Library/ViPERPlayer/tests
+          cp ViPER/jailbreak/TEST-README.txt $R/var/mobile/Library/ViPERPlayer/tests/README.txt
+          cp $R/var/mobile/Library/ViPERPlayer/tests/0-probe-only.cmd $R/var/mobile/Library/ViPERPlayer/standalone/d_.cmd
+          echo '{"test":"ios12"}' > $R/var/mobile/Library/ViPERPlayer/standalone/sync.json
+          cp ViPER/jailbreak/control ViPER/jailbreak/layout/DEBIAN/postinst ViPER/jailbreak/layout/DEBIAN/postrm $R/DEBIAN/
+          chmod 755 $R/DEBIAN/postinst $R/DEBIAN/postrm
+          OUT="ViPER-Player-System-v${V}_iphoneos-arm.deb"
+          dpkg-deb -Zgzip --root-owner-group -b $R "$OUT"
+          dpkg-deb -I "$OUT" | head -20 && dpkg-deb -c "$OUT"
+          echo "DEB=$OUT" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ViPER-Player-System-ios12-test
+          path: ${{ env.DEB }}
+      - name: Pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          T=viper-ios12-test
+          if gh release view $T >/dev/null 2>&1; then
+            gh release upload $T "$DEB" --clobber
+          else
+            gh release create $T "$DEB" --prerelease --target "$GITHUB_SHA" --title "ViPER iOS 12 — test build" \
+              --notes "Test build of the ViPER system-wide tweak for rootful iOS 12-14 jailbreaks (no app yet). Tested so far: nothing. Instructions: /var/mobile/Library/ViPERPlayer/tests/README.txt after installing. The arm64e slices (iPhone XS/XR and later on iOS 12-14) cannot be tested by the author: reports welcome."
+          fi
