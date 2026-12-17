@@ -1,18 +1,19 @@
 diff --git a/jailbreak/Tweak.mm b/jailbreak/Tweak.mm
-index c4c2e2d..5f5991b 100644
+index c4c2e2d..8762f9d 100644
 --- a/jailbreak/Tweak.mm
 +++ b/jailbreak/Tweak.mm
-@@ -21,6 +21,9 @@
+@@ -21,6 +21,10 @@
  #include <exception>
  #include <dlfcn.h>
  #include <unistd.h>
 +#ifdef VIPER_IOS12_TEST
 +#include <os/lock.h>
++#include "fishhook.h"
 +#endif
  #include <cmath>
  #include <cstring>
  #include <string>
-@@ -32,6 +35,9 @@
+@@ -32,6 +36,9 @@
  #if __has_include(<roothide.h>)
  #include <roothide.h>
  static NSString *JBPath(const char *path) { return [NSString stringWithUTF8String:jbroot(path)]; }
@@ -22,7 +23,7 @@ index c4c2e2d..5f5991b 100644
  #else
  static NSString *JBPath(const char *path) { return [@"/var/jb" stringByAppendingString:@(path)]; }
  #endif
-@@ -44,6 +50,21 @@ static NSString *LinkDir(void) {
+@@ -44,6 +51,21 @@ static NSString *LinkDir(void) {
      return dir;
  }
  
@@ -36,7 +37,7 @@ index c4c2e2d..5f5991b 100644
 +#define VIPER_KEY_DIAG "com.1992ade.viperplayer.tweak.ios12diag"
 +enum : uint64_t {
 +    D_LOADED = 1 << 0, D_HOOKED = 1 << 1, D_LINK_WRITE = 1 << 2, D_STATE_LINK = 1 << 3,
-+    D_STATE_ALT = 1 << 4, D_PROBE_LINK = 1 << 5, D_PROBE_ALT = 1 << 6,
++    D_STATE_ALT = 1 << 4, D_PROBE_LINK = 1 << 5, D_PROBE_ALT = 1 << 6, D_SURVEY = 1 << 7, D_DISABLED = 1 << 16,
 +    // 1 << (8 + i): AltDirs()[i] writable; 1 << (12 + i): settings read from it.
 +};
 +#endif
@@ -44,7 +45,7 @@ index c4c2e2d..5f5991b 100644
  // MARK: - Command files
  
  struct Command {
-@@ -123,6 +144,9 @@ NSTimeInterval gStartUptime;
+@@ -123,6 +145,9 @@ NSTimeInterval gStartUptime;
  bool gUninstalled = false;
  std::string gDylibPath;
  uint8_t gCounter = 0;
@@ -54,7 +55,7 @@ index c4c2e2d..5f5991b 100644
  
  OSStatus (*orig_AudioUnitRender)(AudioUnit, AudioUnitRenderActionFlags *, const AudioTimeStamp *, UInt32, UInt32,
                                   AudioBufferList *);
-@@ -143,13 +167,32 @@ void PublishAlive() {
+@@ -143,13 +168,32 @@ void PublishAlive() {
      notify_set_state(gAliveToken, v);
  }
  
@@ -88,7 +89,7 @@ index c4c2e2d..5f5991b 100644
      if (kernel && ParseCommands(kernel, &gen, &cmds) && gen != gKernelGen) {
          gKernelCmds.swap(cmds);
          gKernelGen = gen;
-@@ -157,7 +200,7 @@ void LoadFiles() {
+@@ -157,7 +201,7 @@ void LoadFiles() {
              if (ViperBridge *b = s.bridge.load()) Replay(b, gKernelCmds);
          }
      }
@@ -97,7 +98,7 @@ index c4c2e2d..5f5991b 100644
      if (state && ParseCommands(state, &gen, &cmds)) {
          gStateCmds.swap(cmds);
          gStateGen = gen;
-@@ -360,10 +403,16 @@ void CheckStillInstalled() {
+@@ -360,10 +404,16 @@ void CheckStillInstalled() {
      VLOG(@"tweak removed, standing down");
  }
  
@@ -114,7 +115,7 @@ index c4c2e2d..5f5991b 100644
      if (gStatusToken < 0) notify_register_check(VIPER_KEY_STATUS, &gStatusToken);
      uint32_t flags = gHooked.load() ? VIPER_STATUS_HOOKED : 0;
      uint32_t sr = 0;
-@@ -382,6 +431,18 @@ void PublishStatus() {
+@@ -382,6 +432,18 @@ void PublishStatus() {
      uint64_t v = (uint64_t(sr) << 32) | (uint64_t(flags & 0xFF) << 24) | (uint64_t(gCounter) << 16) |
                   (uint64_t(viper_link_peak_code(in)) << 8) | viper_link_peak_code(out);
      notify_set_state(gStatusToken, v);
@@ -133,18 +134,21 @@ index c4c2e2d..5f5991b 100644
  }
  
  NSString *FourCC(OSType t) {
-@@ -390,6 +451,116 @@ NSString *FourCC(OSType t) {
+@@ -390,6 +452,257 @@ NSString *FourCC(OSType t) {
      return [NSString stringWithUTF8String:c];
  }
  
 +#ifdef VIPER_IOS12_TEST
-+// iOS 12 test build: survey of the audio functions mediaserverd calls, to find
-+// where the mix goes through when AudioUnitRender is not used. One entry per
-+// (function, object); printed at the end of probe.txt.
-+enum SurveyFn : uint32_t { SV_PROCESS, SV_PROCESS_MULTI, SV_CONV_FILL, SV_CONV_COMPLEX, SV_SET_CALLBACK, SV_OUTPUT_START };
++// iOS 12 test build: survey of the audio functions mediaserverd and its
++// libraries call, to find where the mix goes when AudioUnitRender is not used.
++// Only when the file "survey" exists in the link folder. No function code is
++// patched: calls are redirected through the callers' import tables (fishhook),
++// and render callbacks set on audio units are wrapped to count their calls.
++enum SurveyFn : uint32_t { SV_PROCESS, SV_PROCESS_MULTI, SV_CONV_FILL, SV_CONV_COMPLEX, SV_SET_CALLBACK, SV_OUTPUT_START,
++                           SV_CALLBACK_RUN };
 +const char *const kSurveyNames[] = { "AudioUnitProcess", "AudioUnitProcessMultiple", "AudioConverterFillComplexBuffer",
 +                                     "AudioConverterConvertComplexBuffer", "AudioUnitSetProperty(callback)",
-+                                     "AudioOutputUnitStart" };
++                                     "AudioOutputUnitStart", "  render callback runs" };
 +struct SurveyEntry {
 +    std::atomic<bool> used{false};
 +    uint32_t fn = 0;
@@ -153,104 +157,242 @@ index c4c2e2d..5f5991b 100644
 +    uint32_t extra = 0;
 +    std::atomic<uint64_t> calls{0};
 +    std::atomic<uint32_t> frames{0};
++    std::atomic<uint32_t> bytes{0};
++    std::atomic<uint32_t> buffers{0};
++    std::atomic<float> peak{0};
 +};
 +SurveyEntry gSurvey[48];
 +os_unfair_lock gSurveyLock = OS_UNFAIR_LOCK_INIT;
 +
-+void Survey(uint32_t fn, const void *object, bool isUnit, uint32_t frames, uint32_t extra = 0) {
++// type/subtype only from non-real-time callers (SetProperty, OutputUnitStart).
++SurveyEntry *Survey(uint32_t fn, const void *object, uint32_t frames, uint32_t extra = 0, OSType type = 0,
++                    OSType subtype = 0) {
 +    for (auto &e : gSurvey) {
 +        if (!e.used.load(std::memory_order_acquire)) break;
 +        if (e.fn == fn && e.object == object && e.extra == extra) {
 +            e.calls.fetch_add(1, std::memory_order_relaxed);
 +            if (frames) e.frames.store(frames, std::memory_order_relaxed);
-+            return;
++            return &e;
 +        }
 +    }
++    SurveyEntry *found = nullptr;
 +    os_unfair_lock_lock(&gSurveyLock);
 +    for (auto &e : gSurvey) {
 +        if (e.used.load(std::memory_order_acquire)) {
-+            if (e.fn == fn && e.object == object && e.extra == extra) break;
++            if (e.fn == fn && e.object == object && e.extra == extra) {
++                found = &e;
++                break;
++            }
 +            continue;
 +        }
 +        e.fn = fn;
 +        e.object = object;
 +        e.extra = extra;
-+        if (isUnit && object) {
-+            AudioComponentDescription d = {};
-+            if (AudioComponent c = AudioComponentInstanceGetComponent((AudioComponentInstance)object))
-+                AudioComponentGetDescription(c, &d);
-+            e.type = d.componentType;
-+            e.subtype = d.componentSubType;
-+        }
++        e.type = type;
++        e.subtype = subtype;
 +        e.calls.store(1, std::memory_order_relaxed);
 +        e.frames.store(frames, std::memory_order_relaxed);
 +        e.used.store(true, std::memory_order_release);
++        found = &e;
 +        break;
 +    }
 +    os_unfair_lock_unlock(&gSurveyLock);
++    return found;
++}
++
++void UnitDescription(AudioUnit u, OSType *type, OSType *subtype) {
++    AudioComponentDescription d = {};
++    if (u) {
++        if (AudioComponent c = AudioComponentInstanceGetComponent(u)) AudioComponentGetDescription(c, &d);
++    }
++    *type = d.componentType;
++    *subtype = d.componentSubType;
 +}
 +
 +OSStatus (*orig_AudioUnitProcess)(AudioUnit, AudioUnitRenderActionFlags *, const AudioTimeStamp *, UInt32, AudioBufferList *);
-+OSStatus hook_AudioUnitProcess(AudioUnit u, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 n, AudioBufferList *io) {
-+    Survey(SV_PROCESS, u, true, n);
++OSStatus sv_AudioUnitProcess(AudioUnit u, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 n, AudioBufferList *io) {
++    Survey(SV_PROCESS, u, n);
 +    return orig_AudioUnitProcess(u, f, t, n, io);
 +}
 +OSStatus (*orig_AudioUnitProcessMultiple)(AudioUnit, AudioUnitRenderActionFlags *, const AudioTimeStamp *, UInt32, UInt32,
 +                                          const AudioBufferList **, UInt32, AudioBufferList **);
-+OSStatus hook_AudioUnitProcessMultiple(AudioUnit u, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 n,
-+                                       UInt32 ni, const AudioBufferList **in, UInt32 no, AudioBufferList **out) {
-+    Survey(SV_PROCESS_MULTI, u, true, n);
++OSStatus sv_AudioUnitProcessMultiple(AudioUnit u, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 n,
++                                     UInt32 ni, const AudioBufferList **in, UInt32 no, AudioBufferList **out) {
++    Survey(SV_PROCESS_MULTI, u, n);
 +    return orig_AudioUnitProcessMultiple(u, f, t, n, ni, in, no, out);
 +}
 +OSStatus (*orig_AudioConverterFillComplexBuffer)(AudioConverterRef, AudioConverterComplexInputDataProc, void *, UInt32 *,
 +                                                 AudioBufferList *, AudioStreamPacketDescription *);
-+OSStatus hook_AudioConverterFillComplexBuffer(AudioConverterRef c, AudioConverterComplexInputDataProc p, void *ud,
-+                                              UInt32 *packets, AudioBufferList *out, AudioStreamPacketDescription *d) {
++OSStatus sv_AudioConverterFillComplexBuffer(AudioConverterRef c, AudioConverterComplexInputDataProc p, void *ud,
++                                            UInt32 *packets, AudioBufferList *out, AudioStreamPacketDescription *d) {
 +    OSStatus r = orig_AudioConverterFillComplexBuffer(c, p, ud, packets, out, d);
-+    Survey(SV_CONV_FILL, c, false, packets ? *packets : 0);
++    Survey(SV_CONV_FILL, c, packets ? *packets : 0);
 +    return r;
 +}
 +OSStatus (*orig_AudioConverterConvertComplexBuffer)(AudioConverterRef, UInt32, const AudioBufferList *, AudioBufferList *);
-+OSStatus hook_AudioConverterConvertComplexBuffer(AudioConverterRef c, UInt32 n, const AudioBufferList *in, AudioBufferList *out) {
-+    Survey(SV_CONV_COMPLEX, c, false, n);
++OSStatus sv_AudioConverterConvertComplexBuffer(AudioConverterRef c, UInt32 n, const AudioBufferList *in, AudioBufferList *out) {
++    Survey(SV_CONV_COMPLEX, c, n);
 +    return orig_AudioConverterConvertComplexBuffer(c, n, in, out);
 +}
++
++// Wrapped render callbacks: count calls, frames, buffers and the peak of what
++// the callback produced (float or 16-bit guessed from the byte size).
++struct CallbackWrap {
++    AURenderCallback proc;
++    void *refCon;
++    SurveyEntry *entry;
++};
++CallbackWrap gWraps[32];
++std::atomic<int> gWrapCount{0};
++
++OSStatus WrappedCallback(void *ref, AudioUnitRenderActionFlags *f, const AudioTimeStamp *t, UInt32 bus, UInt32 n,
++                         AudioBufferList *io) {
++    CallbackWrap *w = static_cast<CallbackWrap *>(ref);
++    OSStatus r = w->proc(w->refCon, f, t, bus, n, io);
++    if (SurveyEntry *e = w->entry) {
++        e->calls.fetch_add(1, std::memory_order_relaxed);
++        e->frames.store(n, std::memory_order_relaxed);
++        if (io && io->mNumberBuffers) {
++            e->buffers.store(io->mNumberBuffers, std::memory_order_relaxed);
++            const AudioBuffer &b = io->mBuffers[0];
++            e->bytes.store(b.mDataByteSize, std::memory_order_relaxed);
++            float pk = 0;
++            if (b.mData && n && b.mDataByteSize >= n * 4 * b.mNumberChannels && b.mDataByteSize % 4 == 0) {
++                const float *p = static_cast<const float *>(b.mData);
++                for (UInt32 i = 0; i < b.mDataByteSize / 4; i++) pk = std::fmax(pk, std::fabs(p[i]));
++                if (pk > 8.0f) pk = 0; // not float samples
++            } else if (b.mData && b.mDataByteSize % 2 == 0) {
++                const int16_t *p = static_cast<const int16_t *>(b.mData);
++                for (UInt32 i = 0; i < b.mDataByteSize / 2; i++) pk = std::fmax(pk, std::fabs(p[i] / 32768.0f));
++            }
++            float old = e->peak.load(std::memory_order_relaxed);
++            while (pk > old && !e->peak.compare_exchange_weak(old, pk)) {}
++        }
++    }
++    return r;
++}
++
 +OSStatus (*orig_AudioUnitSetProperty)(AudioUnit, AudioUnitPropertyID, AudioUnitScope, AudioUnitElement, const void *, UInt32);
-+OSStatus hook_AudioUnitSetProperty(AudioUnit u, AudioUnitPropertyID id, AudioUnitScope sc, AudioUnitElement el,
-+                                   const void *data, UInt32 size) {
-+    if (id == kAudioUnitProperty_SetRenderCallback || id == kAudioOutputUnitProperty_SetInputCallback)
-+        Survey(SV_SET_CALLBACK, u, true, 0, (id << 8) | (el & 0xFF));
++OSStatus sv_AudioUnitSetProperty(AudioUnit u, AudioUnitPropertyID id, AudioUnitScope sc, AudioUnitElement el,
++                                 const void *data, UInt32 size) {
++    if ((id == kAudioUnitProperty_SetRenderCallback || id == kAudioOutputUnitProperty_SetInputCallback) && data &&
++        size >= sizeof(AURenderCallbackStruct)) {
++        OSType type, subtype;
++        UnitDescription(u, &type, &subtype);
++        Survey(SV_SET_CALLBACK, u, 0, (id << 8) | (el & 0xFF), type, subtype);
++        const AURenderCallbackStruct *cb = static_cast<const AURenderCallbackStruct *>(data);
++        if (id == kAudioUnitProperty_SetRenderCallback && cb->inputProc && cb->inputProc != &WrappedCallback) {
++            const int i = gWrapCount.fetch_add(1);
++            if (i < 32) {
++                CallbackWrap &w = gWraps[i];
++                w.proc = cb->inputProc;
++                w.refCon = cb->inputProcRefCon;
++                w.entry = Survey(SV_CALLBACK_RUN, u, 0, el & 0xFF, type, subtype);
++                if (w.entry) w.entry->calls.store(0);
++                AURenderCallbackStruct wrapped = { &WrappedCallback, &w };
++                return orig_AudioUnitSetProperty(u, id, sc, el, &wrapped, sizeof(wrapped));
++            }
++        }
++    }
 +    return orig_AudioUnitSetProperty(u, id, sc, el, data, size);
 +}
 +OSStatus (*orig_AudioOutputUnitStart)(AudioUnit);
-+OSStatus hook_AudioOutputUnitStart(AudioUnit u) {
-+    Survey(SV_OUTPUT_START, u, true, 0);
++OSStatus sv_AudioOutputUnitStart(AudioUnit u) {
++    OSType type, subtype;
++    UnitDescription(u, &type, &subtype);
++    Survey(SV_OUTPUT_START, u, 0, 0, type, subtype);
 +    return orig_AudioOutputUnitStart(u);
 +}
 +
-+void SurveyHook(const char *name, void *hook, void **orig) {
-+    if (void *sym = dlsym(RTLD_DEFAULT, name)) MSHookFunction(sym, hook, orig);
++void StartSurvey() {
++    struct rebinding r[] = {
++        { "AudioUnitProcess", (void *)&sv_AudioUnitProcess, (void **)&orig_AudioUnitProcess },
++        { "AudioUnitProcessMultiple", (void *)&sv_AudioUnitProcessMultiple, (void **)&orig_AudioUnitProcessMultiple },
++        { "AudioConverterFillComplexBuffer", (void *)&sv_AudioConverterFillComplexBuffer,
++          (void **)&orig_AudioConverterFillComplexBuffer },
++        { "AudioConverterConvertComplexBuffer", (void *)&sv_AudioConverterConvertComplexBuffer,
++          (void **)&orig_AudioConverterConvertComplexBuffer },
++        { "AudioUnitSetProperty", (void *)&sv_AudioUnitSetProperty, (void **)&orig_AudioUnitSetProperty },
++        { "AudioOutputUnitStart", (void *)&sv_AudioOutputUnitStart, (void **)&orig_AudioOutputUnitStart },
++    };
++    // fishhook only fills orig_* when it finds the symbol; never call a null.
++    orig_AudioUnitProcess = (decltype(orig_AudioUnitProcess))dlsym(RTLD_DEFAULT, "AudioUnitProcess");
++    orig_AudioUnitProcessMultiple = (decltype(orig_AudioUnitProcessMultiple))dlsym(RTLD_DEFAULT, "AudioUnitProcessMultiple");
++    orig_AudioConverterFillComplexBuffer =
++        (decltype(orig_AudioConverterFillComplexBuffer))dlsym(RTLD_DEFAULT, "AudioConverterFillComplexBuffer");
++    orig_AudioConverterConvertComplexBuffer =
++        (decltype(orig_AudioConverterConvertComplexBuffer))dlsym(RTLD_DEFAULT, "AudioConverterConvertComplexBuffer");
++    orig_AudioUnitSetProperty = (decltype(orig_AudioUnitSetProperty))dlsym(RTLD_DEFAULT, "AudioUnitSetProperty");
++    orig_AudioOutputUnitStart = (decltype(orig_AudioOutputUnitStart))dlsym(RTLD_DEFAULT, "AudioOutputUnitStart");
++    if (!orig_AudioUnitProcess || !orig_AudioUnitProcessMultiple || !orig_AudioConverterFillComplexBuffer ||
++        !orig_AudioConverterConvertComplexBuffer || !orig_AudioUnitSetProperty || !orig_AudioOutputUnitStart) {
++        VLOG(@"survey: a symbol is missing, survey off");
++        return;
++    }
++    rebind_symbols(r, sizeof(r) / sizeof(r[0]));
++    gDiag |= D_SURVEY;
 +}
 +
 +void AppendSurvey(NSMutableString *r) {
-+    [r appendString:@"\nSurvey (iOS 12 test): function, object, unit type/sub, calls, last frames\n"];
++    if (!(gDiag.load() & D_SURVEY)) {
++        [r appendString:@"\nSurvey: off (create the file \"survey\" in this folder, then respring)\n"];
++        return;
++    }
++    [r appendString:@"\nSurvey (iOS 12 test): function, object, unit type/sub, calls, last frames [buffers, bytes, peak]\n"];
 +    unsigned n = 0;
 +    for (auto &e : gSurvey) {
 +        if (!e.used.load(std::memory_order_acquire)) break;
 +        n++;
 +        NSString *unit = e.type ? [NSString stringWithFormat:@"%@/%@", FourCC(e.type), FourCC(e.subtype)] : @"-";
-+        NSString *extra = e.fn == SV_SET_CALLBACK
-+            ? [NSString stringWithFormat:@" prop %u bus %u", e.extra >> 8, e.extra & 0xFF] : @"";
++        NSString *extra = @"";
++        if (e.fn == SV_SET_CALLBACK) extra = [NSString stringWithFormat:@" prop %u bus %u", e.extra >> 8, e.extra & 0xFF];
++        if (e.fn == SV_CALLBACK_RUN) {
++            const float pk = e.peak.exchange(0);
++            extra = [NSString stringWithFormat:@" bus %u [%u bufs, %u bytes, peak %.1f dB]", e.extra, e.buffers.load(),
++                                               e.bytes.load(), pk > 0 ? 20 * log10f(pk) : -999.0f];
++        }
 +        [r appendFormat:@"%-36s %p %@%@ %llu %u\n", kSurveyNames[e.fn], e.object, unit, extra, e.calls.load(), e.frames.load()];
 +    }
 +    if (!n) [r appendString:@"(none of the surveyed functions was called)\n"];
++}
++
++// Crash-loop guard: if mediaserverd started 3 times within 90 s with the
++// tweak, or the file "disable" exists, the tweak stays off in mediaserverd.
++bool GuardAllowsStart() {
++    NSString *dir = LinkDir();
++    NSFileManager *fm = [NSFileManager defaultManager];
++    if ([fm fileExistsAtPath:[dir stringByAppendingPathComponent:@"disable"]]) {
++        gDiag |= D_DISABLED;
++        return false;
++    }
++    NSString *path = [dir stringByAppendingPathComponent:@"ms-starts"];
++    const double now = [[NSDate date] timeIntervalSince1970];
++    NSMutableArray<NSNumber *> *recent = [NSMutableArray array];
++    for (NSString *line in [[NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil] ?: @""
++                               componentsSeparatedByString:@"\n"]) {
++        const double t = line.doubleValue;
++        if (t > 0 && now - t < 90) [recent addObject:@(t)];
++    }
++    [recent addObject:@(now)];
++    [[recent componentsJoinedByString:@"\n"] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
++    if (recent.count >= 3) {
++        [@"mediaserverd restarted 3 times within 90 s with the tweak: disabled. Delete this file to try again.\n"
++            writeToFile:[dir stringByAppendingPathComponent:@"disable"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
++        gDiag |= D_DISABLED;
++        return false;
++    }
++    // Running for 60 s counts as a clean start.
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 60 * NSEC_PER_SEC), dispatch_get_global_queue(0, 0), ^{
++        [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
++    });
++    return true;
 +}
 +#endif
 +
  void WriteProbe() {
      NSMutableString *r = [NSMutableString string];
      [r appendFormat:@"ViPER Player System %d — %@\n", VIPER_TWEAK_VERSION, [NSDate date]];
-@@ -411,8 +582,26 @@ void WriteProbe() {
+@@ -411,12 +724,49 @@ void WriteProbe() {
                          WantsProcessing(s) ? (s.processed.load() ? @"yes" : @"pending") : @"-",
                          stages[st >= 0 && st <= 5 ? st : 0], s.processedCalls.load()];
      }
@@ -279,20 +421,36 @@ index c4c2e2d..5f5991b 100644
      notify_post(VIPER_NOTE_PROBE_READY);
  }
  
-@@ -426,6 +615,29 @@ void InitMediaserverd() {
+ void InitMediaserverd() {
++#ifdef VIPER_IOS12_TEST
++    gDiag |= D_LOADED;
++    if (!GuardAllowsStart()) {
++        // Still report, so diag.txt says why ViPER is off.
++        static dispatch_source_t t;
++        t = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_global_queue(0, 0));
++        dispatch_source_set_timer(t, DISPATCH_TIME_NOW, NSEC_PER_SEC, NSEC_PER_SEC / 2);
++        dispatch_source_set_event_handler(t, ^{
++            int token;
++            if (notify_register_check(VIPER_KEY_DIAG, &token) == NOTIFY_STATUS_OK) {
++                notify_set_state(token, gDiag.load() & 0xFFFFFF);
++                notify_cancel(token);
++            }
++        });
++        dispatch_resume(t);
++        VLOG(@"disabled (crash guard or disable file)");
++        return;
++    }
++#endif
+     gStartUptime = [[NSProcessInfo processInfo] systemUptime];
+     Dl_info info;
+     if (dladdr(reinterpret_cast<void *>(&InitMediaserverd), &info) && info.dli_fname) gDylibPath = info.dli_fname;
+@@ -426,6 +776,22 @@ void InitMediaserverd() {
      MSHookFunction(reinterpret_cast<void *>(&AudioComponentInstanceDispose),
                     reinterpret_cast<void *>(&hook_AudioComponentInstanceDispose),
                     reinterpret_cast<void **>(&orig_AudioComponentInstanceDispose));
 +#ifdef VIPER_IOS12_TEST
-+    gDiag |= D_LOADED;
-+    SurveyHook("AudioUnitProcess", (void *)&hook_AudioUnitProcess, (void **)&orig_AudioUnitProcess);
-+    SurveyHook("AudioUnitProcessMultiple", (void *)&hook_AudioUnitProcessMultiple, (void **)&orig_AudioUnitProcessMultiple);
-+    SurveyHook("AudioConverterFillComplexBuffer", (void *)&hook_AudioConverterFillComplexBuffer,
-+               (void **)&orig_AudioConverterFillComplexBuffer);
-+    SurveyHook("AudioConverterConvertComplexBuffer", (void *)&hook_AudioConverterConvertComplexBuffer,
-+               (void **)&orig_AudioConverterConvertComplexBuffer);
-+    SurveyHook("AudioUnitSetProperty", (void *)&hook_AudioUnitSetProperty, (void **)&orig_AudioUnitSetProperty);
-+    SurveyHook("AudioOutputUnitStart", (void *)&hook_AudioOutputUnitStart, (void **)&orig_AudioOutputUnitStart);
++    if ([[NSFileManager defaultManager] fileExistsAtPath:[LinkDir() stringByAppendingPathComponent:@"survey"]])
++        StartSurvey();
 +    if (orig_AudioUnitRender) gDiag |= D_HOOKED;
 +    if ([@"ok" writeToFile:[LinkDir() stringByAppendingPathComponent:@"ms-write-test"] atomically:NO
 +                  encoding:NSUTF8StringEncoding error:nil])
@@ -309,7 +467,7 @@ index c4c2e2d..5f5991b 100644
      dispatch_async(gQueue, ^{ LoadFiles(); });
      int token;
      notify_register_dispatch(VIPER_NOTE_RELOAD, &token, gQueue, ^(int) { LoadFiles(); });
-@@ -553,6 +765,12 @@ static void RelayToMediaserverd(void) {
+@@ -553,6 +919,12 @@ static void RelayToMediaserverd(void) {
      }
      gLastKernel = kernel;
      CopyReplacing(file, [dst stringByAppendingPathComponent:@VIPER_STATE_FILE]);
@@ -322,7 +480,7 @@ index c4c2e2d..5f5991b 100644
      gLastDevice = device;
      VLOG(@"relayed settings for %@ (gen %u)", device, gen);
      notify_post(VIPER_NOTE_RELOAD);
-@@ -572,6 +790,71 @@ static void PublishProvider(void) {
+@@ -572,6 +944,74 @@ static void PublishProvider(void) {
      notify_set_state(token, standalone ? VIPER_PROVIDER_STANDALONE : VIPER_PROVIDER_PLAYER);
  }
  
@@ -356,7 +514,10 @@ index c4c2e2d..5f5991b 100644
 +    [r appendFormat:@"ViPER iOS 12 diagnostics - %@\n", [NSDate date]];
 +    [r appendString:@"SpringBoard part: loaded\n"];
 +    [r appendFormat:@"mediaserverd part: %@\n", (bits & D_LOADED) ? @"loaded" : @"NOT LOADED (no report from mediaserverd)"];
-+    if (bits & D_LOADED) {
++    if (bits & D_DISABLED)
++        [r appendString:@"  DISABLED: file \"disable\" present (created by you, or by the crash guard)\n"];
++    if ((bits & D_LOADED) && !(bits & D_DISABLED)) {
++        [r appendFormat:@"  survey: %@\n", (bits & D_SURVEY) ? @"on (see probe.txt)" : @"off"];
 +        [r appendFormat:@"  AudioUnitRender hook: %@\n", (bits & D_HOOKED) ? @"installed" : @"FAILED"];
 +        [r appendFormat:@"  audio units seen: %u, render calls: %llu\n", unsigned((d >> 24) & 0xFF),
 +                        (unsigned long long)(d >> 32)];
@@ -394,7 +555,7 @@ index c4c2e2d..5f5991b 100644
  static void InitSpringBoard(void) {
      PublishProvider();
      dispatch_queue_t q = dispatch_queue_create("com.1992ade.viperplayer.relay", DISPATCH_QUEUE_SERIAL);
-@@ -591,6 +874,9 @@ static void InitSpringBoard(void) {
+@@ -591,6 +1031,9 @@ static void InitSpringBoard(void) {
      dispatch_source_set_event_handler(poll, ^{
          NSString *device = CurrentDeviceId();
          if (![device isEqualToString:gLastDevice]) RelayToMediaserverd();

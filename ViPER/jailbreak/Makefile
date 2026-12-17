@@ -19,7 +19,7 @@ TWEAK_NAME = ViPERPlayerSystem
 UP := ../upstream
 DSP_SOURCES := $(addprefix $(UP)/ViPERDSP/,$(shell sed -n '/set(VIPERDSP_SOURCES/,/)/p' $(UP)/ViPERDSP/CMakeLists.txt | sed 's/\#.*//' | tr ' ' '\n' | grep -E '\.(c|cpp)$$'))
 
-ViPERPlayerSystem_FILES = $(UP)/jailbreak/Tweak.mm $(UP)/Engine/ViperBridge.cpp $(DSP_SOURCES)
+ViPERPlayerSystem_FILES = $(UP)/jailbreak/Tweak.mm $(UP)/Engine/ViperBridge.cpp $(UP)/Engine/fishhook.c $(DSP_SOURCES)
 ViPERPlayerSystem_CFLAGS = -O3 -DVIPER_ROOTFUL $(VIPER_EXTRA_CFLAGS) -I$(UP)/Engine -I$(UP)/ViPERDSP -I$(UP)/ViPERDSP/include -I$(UP)/Shared -Wno-unused-function -Wno-unused-variable -Wno-error
 ViPERPlayerSystem_CCFLAGS = -std=c++17 -include cstdint -include cstring -include cstddef -include cmath -include cstdlib
 ViPERPlayerSystem_FRAMEWORKS = AudioToolbox AVFoundation Foundation

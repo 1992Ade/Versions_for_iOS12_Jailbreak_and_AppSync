@@ -11,10 +11,19 @@ diag.txt        Written every 2 s by SpringBoard: whether the tweak is loaded
                 (respring; check that your other tweaks work).
 last-mediaserverd-crash.txt   Copy of the newest mediaserverd crash report.
 
+disable         If this file exists, the tweak stays off in mediaserverd.
+                Create it (any content) with Filza if the audio misbehaves.
+                The tweak also creates it by itself if mediaserverd restarts
+                3 times within 90 s (crash guard). Delete it and respring to
+                turn the tweak back on.
+survey          If this file exists (any content), mediaserverd also records
+                the other audio functions it calls and wraps the render
+                callbacks of its audio units, listed at the end of probe.txt.
+                Off by default.
+
 probe.txt       Audio report, rewritten every 5 s by mediaserverd: every audio
                 unit the tweak sees, its format, calls, peak level, and whether
-                ViPER processes it, then a survey of the other audio functions
-                mediaserverd calls (to find where the mix goes on iOS 12).
+                ViPER processes it, then the survey (see "survey" below).
 
 standalone/d_.cmd   The settings in use (all outputs). Installed as
                     "0-probe-only": observe only, the sound is not changed.
@@ -28,7 +37,8 @@ tests/          Settings to try. Copy one over standalone/d_.cmd (Filza:
   4-off.cmd          ViPER off
 
 Test, with headphones and music playing:
-  1. After installing: respring, play music ~10 s, open probe.txt.
+  0. Create the file "survey" in this folder, then respring.
+  1. Play music ~20 s, open diag.txt and probe.txt.
   2. Try 1-bass-mixer: respring, listen (bass should be much stronger),
      then open probe.txt again ("proc yes", "viper ready").
   3. If nothing changes, try 2-bass-output, then 3-bass-both.
