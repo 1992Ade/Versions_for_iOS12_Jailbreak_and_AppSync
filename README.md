@@ -212,7 +212,7 @@ version would be published here, with its limitations, if it is ported.
 ## Files in the release
 
 The [release](../../releases/latest) is rebuilt by GitHub Actions (on every
-push, or by hand): the apps are built from their folders here, and the
+push, every day, or by hand): the apps are built from their folders here, and the
 third-party files are fetched, so that everything is in one place:
 
 | File | From | Licence |
