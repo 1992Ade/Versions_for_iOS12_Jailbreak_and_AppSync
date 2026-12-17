@@ -30,8 +30,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Upstream sources
         run: |
-          git init -q ViPER/upstream && cd ViPER/upstream
-          git remote add origin "$UPSTREAM_URL"
+          rm -rf ViPER/upstream && mkdir -p ViPER/upstream && cd ViPER/upstream
+          git init -q . && git remote add origin "$UPSTREAM_URL"
           git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
           git submodule update -q --init --depth 1 ViPERDSP
           git apply ../patches/tweak-ios12.patch
@@ -65,8 +65,8 @@ jobs:
           git sparse-checkout init --cone && git sparse-checkout set iPhoneOS16.5.sdk && git checkout -q
       - name: Upstream sources
         run: |
-          git init -q ViPER/upstream && cd ViPER/upstream
-          git remote add origin "$UPSTREAM_URL"
+          rm -rf ViPER/upstream && mkdir -p ViPER/upstream && cd ViPER/upstream
+          git init -q . && git remote add origin "$UPSTREAM_URL"
           git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
           git submodule update -q --init --depth 1 ViPERDSP
           git apply ../patches/tweak-ios12.patch
@@ -111,8 +111,8 @@ jobs:
           git sparse-checkout init --cone && git sparse-checkout set iPhoneOS13.7.sdk && git checkout -q
       - name: Upstream sources
         run: |
-          git init -q ViPER/upstream && cd ViPER/upstream
-          git remote add origin "$UPSTREAM_URL"
+          rm -rf ViPER/upstream && mkdir -p ViPER/upstream && cd ViPER/upstream
+          git init -q . && git remote add origin "$UPSTREAM_URL"
           git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
           git submodule update -q --init --depth 1 ViPERDSP
           git apply ../patches/tweak-ios12.patch
@@ -177,7 +177,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           T=viper-ios12-test
-          if [ "$NEWABI" = yes ]; then SL="arm64, arm64e old ABI (iOS 12-13), arm64e new ABI (iOS 14)"; else SL="arm64, arm64e old ABI (iOS 12-13) — the iOS 14 arm64e slice is missing from this build (no macOS runner)"; fi
+          if [ "$NEWABI" = yes ]; then SL="arm64, arm64e old ABI (iOS 12-13), arm64e new ABI (iOS 14)"; else SL="arm64, arm64e old ABI (iOS 12-13) — the iOS 14 arm64e slice is missing from this build (macOS build failed or unavailable)"; fi
           if gh release view $T >/dev/null 2>&1; then
             gh release upload $T "$DEB" --clobber
             gh release edit $T --notes "$(gh release view $T --json body -q .body | sed '/^Slices:/d')
