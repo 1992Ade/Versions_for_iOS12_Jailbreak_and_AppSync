@@ -1,6 +1,10 @@
 #!/bin/sh
 # mediaserverd and SpringBoard run as mobile: they must be able to write here.
-chown -R mobile:mobile /var/mobile/Library/ViPERPlayer 2>/dev/null
+# The test build also tries fallback folders in case mediaserverd's sandbox
+# refuses /var/mobile/Library/ViPERPlayer.
+for d in /var/mobile/Library/ViPERPlayer /var/tmp/ViPERPlayer /Library/ViPERPlayer /var/mobile/Media/ViPERPlayer; do
+  mkdir -p "$d" && chown -R mobile:mobile "$d" && chmod 777 "$d"
+done
 # Restart the audio server so it loads the tweak right away (SpringBoard
 # loads it at the next respring).
 killall -9 mediaserverd 2>/dev/null

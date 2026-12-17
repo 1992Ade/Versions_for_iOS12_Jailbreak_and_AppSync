@@ -1,5 +1,5 @@
 diff --git a/jailbreak/Tweak.mm b/jailbreak/Tweak.mm
-index c4c2e2d..37768c4 100644
+index c4c2e2d..7a05be1 100644
 --- a/jailbreak/Tweak.mm
 +++ b/jailbreak/Tweak.mm
 @@ -32,6 +32,9 @@
@@ -12,7 +12,82 @@ index c4c2e2d..37768c4 100644
  #else
  static NSString *JBPath(const char *path) { return [@"/var/jb" stringByAppendingString:@(path)]; }
  #endif
-@@ -360,10 +363,16 @@ void CheckStillInstalled() {
+@@ -44,6 +47,21 @@ static NSString *LinkDir(void) {
+     return dir;
+ }
+ 
++#ifdef VIPER_IOS12_TEST
++// iOS 12 test build: folders mediaserverd may be allowed to use if its sandbox
++// refuses the link folder. SpringBoard mirrors the settings there and brings a
++// probe written there back to the link folder.
++static NSArray<NSString *> *AltDirs(void) {
++    return @[ @"/var/tmp/ViPERPlayer", @"/Library/ViPERPlayer", @"/var/mobile/Media/ViPERPlayer" ];
++}
++#define VIPER_KEY_DIAG "com.1992ade.viperplayer.tweak.ios12diag"
++enum : uint64_t {
++    D_LOADED = 1 << 0, D_HOOKED = 1 << 1, D_LINK_WRITE = 1 << 2, D_STATE_LINK = 1 << 3,
++    D_STATE_ALT = 1 << 4, D_PROBE_LINK = 1 << 5, D_PROBE_ALT = 1 << 6,
++    // 1 << (8 + i): AltDirs()[i] writable; 1 << (12 + i): settings read from it.
++};
++#endif
++
+ // MARK: - Command files
+ 
+ struct Command {
+@@ -123,6 +141,9 @@ NSTimeInterval gStartUptime;
+ bool gUninstalled = false;
+ std::string gDylibPath;
+ uint8_t gCounter = 0;
++#ifdef VIPER_IOS12_TEST
++std::atomic<uint64_t> gDiag{0};
++#endif
+ 
+ OSStatus (*orig_AudioUnitRender)(AudioUnit, AudioUnitRenderActionFlags *, const AudioTimeStamp *, UInt32, UInt32,
+                                  AudioBufferList *);
+@@ -143,13 +164,32 @@ void PublishAlive() {
+     notify_set_state(gAliveToken, v);
+ }
+ 
++NSData *ReadLinkFile(NSString *dir, NSString *name, bool state) {
++    NSData *d = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:name]];
++#ifdef VIPER_IOS12_TEST
++    if (d) {
++        if (state) gDiag |= D_STATE_LINK;
++        return d;
++    }
++    NSArray<NSString *> *alts = AltDirs();
++    for (NSUInteger i = 0; i < alts.count; i++) {
++        d = [NSData dataWithContentsOfFile:[alts[i] stringByAppendingPathComponent:name]];
++        if (d) {
++            if (state) gDiag |= D_STATE_ALT | (uint64_t(1) << (12 + i));
++            break;
++        }
++    }
++#endif
++    return d;
++}
++
+ // Queue only.
+ void LoadFiles() {
+     if (gUninstalled) return;
+     NSString *dir = LinkDir();
+     uint32_t gen = 0;
+     std::vector<Command> cmds;
+-    NSData *kernel = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:@VIPER_KERNEL_FILE]];
++    NSData *kernel = ReadLinkFile(dir, @VIPER_KERNEL_FILE, false);
+     if (kernel && ParseCommands(kernel, &gen, &cmds) && gen != gKernelGen) {
+         gKernelCmds.swap(cmds);
+         gKernelGen = gen;
+@@ -157,7 +197,7 @@ void LoadFiles() {
+             if (ViperBridge *b = s.bridge.load()) Replay(b, gKernelCmds);
+         }
+     }
+-    NSData *state = [NSData dataWithContentsOfFile:[dir stringByAppendingPathComponent:@VIPER_STATE_FILE]];
++    NSData *state = ReadLinkFile(dir, @VIPER_STATE_FILE, true);
+     if (state && ParseCommands(state, &gen, &cmds)) {
+         gStateCmds.swap(cmds);
+         gStateGen = gen;
+@@ -360,10 +400,16 @@ void CheckStillInstalled() {
      VLOG(@"tweak removed, standing down");
  }
  
@@ -29,3 +104,165 @@ index c4c2e2d..37768c4 100644
      if (gStatusToken < 0) notify_register_check(VIPER_KEY_STATUS, &gStatusToken);
      uint32_t flags = gHooked.load() ? VIPER_STATUS_HOOKED : 0;
      uint32_t sr = 0;
+@@ -382,6 +428,18 @@ void PublishStatus() {
+     uint64_t v = (uint64_t(sr) << 32) | (uint64_t(flags & 0xFF) << 24) | (uint64_t(gCounter) << 16) |
+                  (uint64_t(viper_link_peak_code(in)) << 8) | viper_link_peak_code(out);
+     notify_set_state(gStatusToken, v);
++#ifdef VIPER_IOS12_TEST
++    static int diagToken = -1;
++    if (diagToken < 0) notify_register_check(VIPER_KEY_DIAG, &diagToken);
++    uint64_t calls = 0;
++    uint32_t units = 0;
++    for (auto &s : gSlots) {
++        if (!s.unit.load()) continue;
++        calls += s.calls.load();
++        units++;
++    }
++    notify_set_state(diagToken, (calls << 32) | (uint64_t(units & 0xFF) << 24) | (gDiag.load() & 0xFFFFFF));
++#endif
+ }
+ 
+ NSString *FourCC(OSType t) {
+@@ -411,8 +469,23 @@ void WriteProbe() {
+                         WantsProcessing(s) ? (s.processed.load() ? @"yes" : @"pending") : @"-",
+                         stages[st >= 0 && st <= 5 ? st : 0], s.processedCalls.load()];
+     }
+-    [r writeToFile:[LinkDir() stringByAppendingPathComponent:@VIPER_PROBE_FILE] atomically:YES
+-          encoding:NSUTF8StringEncoding error:nil];
++    const BOOL written = [r writeToFile:[LinkDir() stringByAppendingPathComponent:@VIPER_PROBE_FILE] atomically:YES
++                               encoding:NSUTF8StringEncoding error:nil];
++#ifdef VIPER_IOS12_TEST
++    if (written) {
++        gDiag |= D_PROBE_LINK;
++    } else {
++        for (NSString *alt in AltDirs()) {
++            if ([r writeToFile:[alt stringByAppendingPathComponent:@VIPER_PROBE_FILE] atomically:NO
++                      encoding:NSUTF8StringEncoding error:nil]) {
++                gDiag |= D_PROBE_ALT;
++                break;
++            }
++        }
++    }
++#else
++    (void)written;
++#endif
+     notify_post(VIPER_NOTE_PROBE_READY);
+ }
+ 
+@@ -426,6 +499,21 @@ void InitMediaserverd() {
+     MSHookFunction(reinterpret_cast<void *>(&AudioComponentInstanceDispose),
+                    reinterpret_cast<void *>(&hook_AudioComponentInstanceDispose),
+                    reinterpret_cast<void **>(&orig_AudioComponentInstanceDispose));
++#ifdef VIPER_IOS12_TEST
++    gDiag |= D_LOADED;
++    if (orig_AudioUnitRender) gDiag |= D_HOOKED;
++    if ([@"ok" writeToFile:[LinkDir() stringByAppendingPathComponent:@"ms-write-test"] atomically:NO
++                  encoding:NSUTF8StringEncoding error:nil])
++        gDiag |= D_LINK_WRITE;
++    {
++        NSArray<NSString *> *alts = AltDirs();
++        for (NSUInteger i = 0; i < alts.count; i++) {
++            if ([@"ok" writeToFile:[alts[i] stringByAppendingPathComponent:@"ms-write-test"] atomically:NO
++                          encoding:NSUTF8StringEncoding error:nil])
++                gDiag |= uint64_t(1) << (8 + i);
++        }
++    }
++#endif
+     dispatch_async(gQueue, ^{ LoadFiles(); });
+     int token;
+     notify_register_dispatch(VIPER_NOTE_RELOAD, &token, gQueue, ^(int) { LoadFiles(); });
+@@ -553,6 +641,12 @@ static void RelayToMediaserverd(void) {
+     }
+     gLastKernel = kernel;
+     CopyReplacing(file, [dst stringByAppendingPathComponent:@VIPER_STATE_FILE]);
++#ifdef VIPER_IOS12_TEST
++    for (NSString *alt in AltDirs()) {
++        for (NSString *n in @[ @VIPER_STATE_FILE, @VIPER_KERNEL_FILE ])
++            CopyReplacing([dst stringByAppendingPathComponent:n], [alt stringByAppendingPathComponent:n]);
++    }
++#endif
+     gLastDevice = device;
+     VLOG(@"relayed settings for %@ (gen %u)", device, gen);
+     notify_post(VIPER_NOTE_RELOAD);
+@@ -572,6 +666,71 @@ static void PublishProvider(void) {
+     notify_set_state(token, standalone ? VIPER_PROVIDER_STANDALONE : VIPER_PROVIDER_PLAYER);
+ }
+ 
++#ifdef VIPER_IOS12_TEST
++static uint64_t NotifyState(const char *key) {
++    int t;
++    uint64_t v = 0;
++    if (notify_register_check(key, &t) == NOTIFY_STATUS_OK) {
++        notify_get_state(t, &v);
++        notify_cancel(t);
++    }
++    return v;
++}
++
++// iOS 12 test build: what mediaserverd can and cannot do, written by
++// SpringBoard (which can always write here) to diag.txt every 2 s.
++static void WriteDiag(void) {
++    NSFileManager *fm = [NSFileManager defaultManager];
++    NSString *dir = LinkDir();
++    NSString *probe = [dir stringByAppendingPathComponent:@VIPER_PROBE_FILE];
++    for (NSString *alt in AltDirs()) {
++        NSString *p = [alt stringByAppendingPathComponent:@VIPER_PROBE_FILE];
++        NSDate *a = [[fm attributesOfItemAtPath:p error:nil] fileModificationDate];
++        NSDate *b = [[fm attributesOfItemAtPath:probe error:nil] fileModificationDate];
++        if (a && (!b || [a compare:b] == NSOrderedDescending)) CopyReplacing(p, probe);
++    }
++    const uint64_t d = NotifyState(VIPER_KEY_DIAG);
++    const uint32_t bits = d & 0xFFFFFF;
++    NSArray<NSString *> *alts = AltDirs();
++    NSMutableString *r = [NSMutableString string];
++    [r appendFormat:@"ViPER iOS 12 diagnostics - %@\n", [NSDate date]];
++    [r appendString:@"SpringBoard part: loaded\n"];
++    [r appendFormat:@"mediaserverd part: %@\n", (bits & D_LOADED) ? @"loaded" : @"NOT LOADED (no report from mediaserverd)"];
++    if (bits & D_LOADED) {
++        [r appendFormat:@"  AudioUnitRender hook: %@\n", (bits & D_HOOKED) ? @"installed" : @"FAILED"];
++        [r appendFormat:@"  audio units seen: %u, render calls: %llu\n", unsigned((d >> 24) & 0xFF),
++                        (unsigned long long)(d >> 32)];
++        [r appendFormat:@"  can write %@: %@\n", dir, (bits & D_LINK_WRITE) ? @"yes" : @"NO"];
++        for (NSUInteger i = 0; i < alts.count; i++)
++            [r appendFormat:@"  can write %@: %@\n", alts[i], ((bits >> (8 + i)) & 1) ? @"yes" : @"no"];
++        NSString *from = (bits & D_STATE_LINK) ? dir : @"NOWHERE (state.cmd not readable)";
++        for (NSUInteger i = 0; i < alts.count; i++)
++            if ((bits >> (12 + i)) & 1) from = alts[i];
++        [r appendFormat:@"  settings read from: %@\n", from];
++        [r appendFormat:@"  probe written to: %@\n", (bits & D_PROBE_LINK) ? dir
++                        : (bits & D_PROBE_ALT) ? @"a fallback folder (copied here)" : @"nowhere yet"];
++        [r appendFormat:@"  alive 0x%016llx, status 0x%016llx\n", (unsigned long long)NotifyState(VIPER_KEY_ALIVE),
++                        (unsigned long long)NotifyState(VIPER_KEY_STATUS)];
++    }
++    [r appendFormat:@"state.cmd in %@: %@\n", dir,
++                    [fm fileExistsAtPath:[dir stringByAppendingPathComponent:@VIPER_STATE_FILE]] ? @"present" : @"missing"];
++    NSString *logs = @"/var/mobile/Library/Logs/CrashReporter";
++    NSMutableArray<NSString *> *crashes = [NSMutableArray array];
++    for (NSString *n in [fm contentsOfDirectoryAtPath:logs error:nil] ?: @[])
++        if ([n hasPrefix:@"mediaserverd"] || [n hasPrefix:@"SpringBoard"]) [crashes addObject:n];
++    [crashes sortUsingSelector:@selector(compare:)];
++    [r appendFormat:@"crash reports (mediaserverd, SpringBoard): %lu\n", (unsigned long)crashes.count];
++    const NSUInteger first = crashes.count > 5 ? crashes.count - 5 : 0;
++    for (NSUInteger i = first; i < crashes.count; i++) [r appendFormat:@"  %@\n", crashes[i]];
++    for (NSString *n in [crashes reverseObjectEnumerator]) {
++        if (![n hasPrefix:@"mediaserverd"]) continue;
++        CopyReplacing([logs stringByAppendingPathComponent:n], [dir stringByAppendingPathComponent:@"last-mediaserverd-crash.txt"]);
++        break;
++    }
++    [r writeToFile:[dir stringByAppendingPathComponent:@"diag.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
++}
++#endif
++
+ static void InitSpringBoard(void) {
+     PublishProvider();
+     dispatch_queue_t q = dispatch_queue_create("com.1992ade.viperplayer.relay", DISPATCH_QUEUE_SERIAL);
+@@ -591,6 +750,9 @@ static void InitSpringBoard(void) {
+     dispatch_source_set_event_handler(poll, ^{
+         NSString *device = CurrentDeviceId();
+         if (![device isEqualToString:gLastDevice]) RelayToMediaserverd();
++#ifdef VIPER_IOS12_TEST
++        WriteDiag();
++#endif
+     });
+     dispatch_resume(poll);
+     VLOG(@"SpringBoard relay ready");

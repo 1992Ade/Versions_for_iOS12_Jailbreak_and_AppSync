@@ -1,8 +1,8 @@
 Package: com.1992ade.viperplayer.system
 Name: ViPER Player System (iOS 12 test)
-Version: 1.2~ios12test1
+Version: 1.2~ios12test2
 Architecture: iphoneos-arm
-Description: Test build of the ViPER system-wide tweak for rootful iOS 12–14 jailbreaks. No app yet: the audio report is written every 5 s to /var/mobile/Library/ViPERPlayer/probe.txt, and test settings are in /var/mobile/Library/ViPERPlayer/tests (see README.txt there).
+Description: Test build of the ViPER system-wide tweak for rootful iOS 12–14 jailbreaks. No app yet: diagnostics in /var/mobile/Library/ViPERPlayer/diag.txt (every 2 s), audio report in probe.txt (every 5 s), test settings in tests/ (see tests/README.txt).
 Depends: firmware (>= 12.2), mobilesubstrate
 Maintainer: 1992Ade
 Author: 1992Ade

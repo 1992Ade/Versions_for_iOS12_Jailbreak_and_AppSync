@@ -3,6 +3,14 @@ ViPER Player System, iOS 12 test build (no ViPER app yet)
 
 Folder: /var/mobile/Library/ViPERPlayer
 
+diag.txt        Written every 2 s by SpringBoard: whether the tweak is loaded
+                in SpringBoard and in mediaserverd, whether mediaserverd can
+                write/read here (or in a fallback folder), how many audio
+                units and render calls it saw, recent crash reports.
+                If diag.txt is missing: the tweak is not loaded in SpringBoard
+                (respring; check that your other tweaks work).
+last-mediaserverd-crash.txt   Copy of the newest mediaserverd crash report.
+
 probe.txt       Audio report, rewritten every 5 s by mediaserverd: every audio
                 unit the tweak sees, its format, calls, peak level, and whether
                 ViPER processes it. If this file never appears, mediaserverd
@@ -26,4 +34,5 @@ Test, with headphones and music playing:
   3. If nothing changes, try 2-bass-output, then 3-bass-both.
   4. Change the volume while it plays: if the bass boost stays the same
      strength at every volume, ViPER runs before the volume (as wanted).
-Send back probe.txt from steps 1 and 2 (and 3 if used).
+Send back diag.txt and probe.txt (if present) from steps 1 and 2 (and 3),
+and last-mediaserverd-crash.txt if there is one.
