@@ -71,7 +71,10 @@ jobs:
           # AppSync Unified (akemin-dayo, GPLv3) — official repo
           if name="$(fetch_deb https://cydia.akemi.ai ai.akemi.appsyncunified)"; then
             ok "AppSync Unified: $name"
+          elif gh release download --repo akemin-dayo/AppSync --pattern '*iphoneos-arm.deb' --dir dist --clobber; then
+            ok "AppSync Unified (GitHub release): $(cd dist && ls ai.akemi.appsyncunified*.deb 2>/dev/null | tr '\n' ' ')"
           else
+            echo "cydia.akemi.ai: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://cydia.akemi.ai/Packages.bz2)"
             miss "AppSync Unified: not found on https://cydia.akemi.ai/"
           fi
 
