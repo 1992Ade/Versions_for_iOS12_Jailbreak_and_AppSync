@@ -120,6 +120,17 @@ jobs:
       # trollbox-pacd LaunchDaemon, rootless + RootHide .debs, carrying the
       # freshly merged PACs. Embedded in the app (Ad Blocking hands them to
       # Sileo/Zebra) and published on the release.
+      # Unique build number per workflow run (e.g. 14.7): the About Device
+      # diagnostic shows "version 2.3.0 (build 14.7)", so you can tell which
+      # build is installed.
+      - name: Stamp the build number
+        run: |
+          BASE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Info.plist)
+          BUILD="${BASE%%.*}.${{ github.run_number }}"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD" Info.plist
+          echo "CFBundleVersion = $BUILD"
+          echo "$BUILD" > build-number.txt
+
       - name: Build Ad Blocking jailbreak service .deb (rootful iOS 12)
         run: |
           VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
@@ -198,6 +209,7 @@ jobs:
           path: |
             TrollBox/dist/TrollBox*.ipa
             TrollBox/dist/service/*.deb
+            TrollBox/build-number.txt
           if-no-files-found: error
 
   release:
@@ -221,7 +233,8 @@ jobs:
           # TrollBox — built by the job above
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name trollbox-ios12 --dir /tmp/tb
           find /tmp/tb -type f \( -name '*.ipa' -o -name '*.deb' \) -exec cp {} dist/ \;
-          ok "TrollBox (iOS 12): $(cd dist && ls TrollBox-*.ipa trollbox-pacd_*.deb 2>/dev/null | tr '\n' ' ')"
+          BUILD=$(find /tmp/tb -name build-number.txt -exec cat {} \; | head -1)
+          ok "TrollBox (iOS 12), build ${BUILD:-?}: $(cd dist && ls TrollBox-*.ipa trollbox-pacd_*.deb 2>/dev/null | tr '\n' ' ')"
 
           # FireGecko — iOS 12 build, once it exists
           if gh release download --repo 1992Ade/firegecko \
