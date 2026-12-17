@@ -474,11 +474,28 @@
                               @".com.apple.mobile_container_manager.metadata.plist"];
         NSDictionary *meta = [NSDictionary dictionaryWithContentsOfFile:metaPath];
         NSString *bid = meta[@"MCMMetadataIdentifier"];
-        if (bid && ![installedBundles containsObject:bid]) {
+        if (bid && ![installedBundles containsObject:bid] && [self mayTreatAsOrphan:bid]) {
             total += [self scanDirectory:containerPath pattern:nil];
         }
     }
     return total;
+}
+
+// Safety net for "Orphaned app containers": a container is only an orphan
+// if the installed-apps list is trustworthy. If LaunchServices answers
+// with (almost) nothing — e.g. a lookup failing as root on iOS 12 — every
+// container would look orphaned and every app would lose its data. And on
+// the iOS 12 build, Apple's own containers are never touched.
+- (BOOL)installedListLooksSane:(NSSet *)installed {
+    return installed.count >= 20;
+}
+
+- (BOOL)mayTreatAsOrphan:(NSString *)bid {
+    if (![self installedListLooksSane:[self installedBundleIDs]]) return NO;
+#if TB_LEGACY
+    if ([bid hasPrefix:@"com.apple."]) return NO;
+#endif
+    return YES;
 }
 
 - (NSSet *)installedBundleIDs {
@@ -639,7 +656,7 @@
                               @".com.apple.mobile_container_manager.metadata.plist"];
         NSDictionary *meta = [NSDictionary dictionaryWithContentsOfFile:metaPath];
         NSString *bid = meta[@"MCMMetadataIdentifier"];
-        if (bid && ![installed containsObject:bid]) {
+        if (bid && ![installed containsObject:bid] && [self mayTreatAsOrphan:bid]) {
             NSError *err = nil;
             if (![fm removeItemAtPath:path error:&err]) {
                 NSLog(@"[TrollBox/Reclaim] orphan rm %@ err=%@", path, err);

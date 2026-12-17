@@ -19,6 +19,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface TBSpringBoardPrefs : NSObject
 
+// The passcode is only asked again after a respring from iOS 13; on iOS 12
+// (tested, 5s 12.5.8) it never is, so the toggle is hidden there.
++ (BOOL)dontLockSupported;
 + (BOOL)dontLockActive;
 + (BOOL)setDontLockActive:(BOOL)on error:(NSError **)err;
 

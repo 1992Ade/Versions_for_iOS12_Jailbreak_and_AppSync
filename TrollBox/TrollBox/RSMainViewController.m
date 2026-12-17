@@ -203,7 +203,11 @@ static const double kFactorMax = 1.5;
 // 2: Target + Apply toggle (+ "apply new size" when ON and changed)
 // 3: Don't-lock mirror
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 4; }
+// Section 3 (Persistence: Don't lock after respring) only from iOS 13 —
+// iOS 12 never asks for the passcode after a respring.
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tv {
+    return [TBSpringBoardPrefs dontLockSupported] ? 4 : 3;
+}
 
 - (BOOL)targetDiffersFromActive {
     CGSize t = [RSMainViewController targetForFactor:self.factor];

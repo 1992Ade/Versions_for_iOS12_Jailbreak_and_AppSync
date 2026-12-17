@@ -6,6 +6,11 @@ static NSString * const kDontLockKey = @"SBDontLockAfterCrash";
 
 @implementation TBSpringBoardPrefs
 
++ (BOOL)dontLockSupported {
+    return [[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:
+            (NSOperatingSystemVersion){13, 0, 0}];
+}
+
 + (BOOL)dontLockActive {
     NSDictionary *p = [NSDictionary dictionaryWithContentsOfFile:kSpringBoardPlist];
     return [p[kDontLockKey] boolValue];
