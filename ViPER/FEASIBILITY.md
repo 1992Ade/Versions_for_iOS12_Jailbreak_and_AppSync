@@ -104,22 +104,22 @@ rootless) start at iOS 15. So the main repository's tweak packages
 jailbroken iOS 14: falling back to the 15+ version is not an option for the
 tweak. The rootful tweak built here covers iOS 14 instead.
 
-| iOS 14 setup | App | System-wide tweak |
-|---|---|---|
-| TrollStore or sideload, no jailbreak | main ViPER Player `.ipa` (iOS 14+) | — |
-| Jailbroken, A7–A11 (checkra1n, 14.0–14.8.1) | main ViPER Player, or ViPER4iOS rootful from here | rootful `.deb` from here, arm64 slice — no ABI question |
-| Jailbroken, A12–A14 (unc0ver / Taurine / Fugu14, up to 14.5.1) | same | rootful `.deb` from here, **new-ABI arm64e slice** |
+Decision: **everything jailbreak-related for iOS 12–14 lives in this 12+
+version**; the main repository stays iOS 15+ for its tweaks and is not
+changed.
+
+| iOS 14 setup | What to use |
+|---|---|
+| TrollStore or sideload, no jailbreak | main ViPER Player `.ipa` (iOS 14+), from the main repository |
+| Jailbroken (checkra1n on A7–A11 up to 14.8.1; unc0ver / Taurine / Fugu14 on A12–A14 up to 14.5.1) | **this repository's** ViPER Player 12+ `.ipa` (its system-audio button offers the rootful tweak) or ViPER4iOS rootful, plus the rootful tweak — arm64 slice on A7–A11, new-ABI arm64e slice on A12–A14 |
 
 So the tweak dylib carries three slices: `arm64`, `arm64e` old ABI
 (iOS 12–13) and `arm64e` new ABI (iOS 14). `Depends: firmware (>= 12.2)`
 and no upper bound below 15.
 
-The main ViPER Player only offers *roothide* / *rootless* in its
-system-audio dialog. On iOS 14 its user installs the rootful `.deb` from this
-repository by hand; the app ↔ tweak contract (`Shared/ViperLinkProtocol.h`)
-is the same, so it should then detect it. A third *rootful* choice in the
-main app would need a change in `1992Ade/viper-ios` — **to be decided, not
-planned here.**
+The 12+ ViPER Player bundles only the rootful tweak and its system-audio
+dialog offers only that one. The main ViPER Player is not modified: its
+README can simply point jailbroken iOS 14 users here, as for iOS 12.
 
 How it is checked without the devices:
 - In CI: `lipo -detailed_info` must list the three slices, the
