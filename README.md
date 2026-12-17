@@ -17,7 +17,7 @@ model:
 
 | You are on | Device | What to do |
 |---|---|---|
-| **iOS 14** | any | Don't update: install TrollStore now and use the TrollStore versions. |
+| **iOS 14** | any | Don't update: install TrollStore now and use the TrollStore versions — except **FireGecko**, whose TrollStore version needs iOS 15: on iOS 14, install its version from here with TrollStore ([details](#firegecko)). |
 | **iOS 13** | iPhone 6s, 6s Plus, SE (1st generation), 7, 7 Plus, iPod touch (7th generation) | Update: their last iOS is **15**, where TrollStore works. |
 | **iPadOS 13** | iPad Air 2, iPad mini 4 | Update: their last iPadOS is **15**, where TrollStore works. |
 | **iOS 13** | iPhone 8, 8 Plus, X | ⚠️ Don't update: their last iOS is **16.7.x**, where TrollStore doesn't install without a jailbreak. Stay on iOS 13 and use the versions here. |
@@ -193,13 +193,26 @@ Main repository (full documentation of every section):
 
 <img src="docs/icons/firegecko.png" width="96" align="right" alt="FireGecko">
 
-Main repository: **[1992Ade/firegecko](https://github.com/1992Ade/firegecko)**.
+Main repository (TrollStore version, iOS 15+, full documentation):
+**[1992Ade/firegecko](https://github.com/1992Ade/firegecko)**.
+Source of the version here: branch
+[`firegecko`](../../tree/firegecko) of this repository.
 
-🚧 **In progress.** A light version for jailbroken iOS 12 is being prepared:
-Gecko on iOS 12 is being tested first. If it works, it will be published here
-as `FireGecko-Jailbreak-AppSync.ipa`, with its limitations compared with the
-TrollStore version (iOS 15+). On these old phones, Home Screen web apps are
-the main point of the browser.
+🚧 **In progress.** A light version is being prepared: Gecko on iOS 12 is
+being tested first. If it works, it will be published here as
+`FireGecko-Jailbreak-AppSync.ipa`. On these old phones, Home Screen web apps
+are the main point of the browser.
+
+Which iOS versions it is for:
+
+| You are on | FireGecko to use |
+|---|---|
+| iOS 12 – 13 | This version, on a jailbroken device with AppSync Unified. |
+| iOS 14 | This version too, installed with **TrollStore** (no jailbreak needed), or with jailbreak + AppSync. FireGecko's TrollStore version is built on Firefox for iOS, which needs iOS 15. |
+| iOS 15 and later | The [TrollStore version](https://github.com/1992Ade/firegecko). |
+
+Its limitations compared with the TrollStore version will be listed here
+once the first build runs on iOS 12.
 
 ## ViPER Player / ViPER4iOS
 
@@ -222,7 +235,7 @@ third-party files are fetched, so that everything is in one place:
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `trollbox-pacd_<version>_iphoneos-arm.deb` | [`TrollBox/`](TrollBox) (built here) | ours |
-| `FireGecko-Jailbreak-AppSync.ipa` (once published) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) | ours |
+| `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
