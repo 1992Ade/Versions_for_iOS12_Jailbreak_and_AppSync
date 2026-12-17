@@ -67,22 +67,26 @@ each reboot, open the Amethyst app and jailbreak again.
 ### Keeping the Amethyst app signed
 
 Amethyst is semi-untethered, so you need its app after **every reboot**. With
-a free Apple ID its signature lasts **7 days**; past that the app no longer
-opens (the jailbreak already installed stays, but you can't re-jailbreak
-after a reboot).
+a free Apple ID, Plume Impactor's README notes you are limited to **7 days**
+and to a limited number of apps you can register. The certificate Plume
+creates lasts 365 days, but that is the certificate, not the app's
+signature: the app itself stops opening after 7 days (the jailbreak already
+installed stays, but you can't re-jailbreak after a reboot).
 
 - **Don't install Amethyst through AppSync/Filza.** After a reboot the device
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
 - **On the iPhone (recommended):** install **ReProvision Reborn**
-  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`). While the
-  device is jailbroken it re-signs Amethyst with your Apple ID before the 7
-  days run out, and reminds you otherwise. Sign in with your Apple ID (an
-  app-specific password if two-factor authentication is on).
+  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`). It only
+  works **while the device is jailbroken**. Each re-sign is good for about
+  **6 days**, and it reminds you when it's time to do it again. Sign in with
+  your Apple ID (an app-specific password if two-factor authentication is
+  on).
 - **From the computer:** Plume Impactor can refresh apps it installed,
-  automatically on macOS and Windows; on Linux only while the iPhone is
-  plugged in. Otherwise, reinstall `Amethyst.ipa` with it before the 7 days.
+  automatically on macOS and Windows. On Linux it only tries while the
+  iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
+  reinstall `Amethyst.ipa` with it before the 7 days.
 - A paid Apple developer account signs for one year.
 
 ## 2. Install AppSync Unified and Filza
