@@ -18,10 +18,13 @@ model:
 | You are on | Device | What to do |
 |---|---|---|
 | **iOS 14** | any | Don't update: install TrollStore now and use the TrollStore versions. |
-| **iOS 13** | iPhone 6s, 6s Plus, SE (1st generation), 7, 7 Plus, iPod touch (7th generation), iPad Air 2, iPad mini 4 | Update: their last iOS is **15**, where TrollStore works. |
+| **iOS 13** | iPhone 6s, 6s Plus, SE (1st generation), 7, 7 Plus, iPod touch (7th generation) | Update: their last iOS is **15**, where TrollStore works. |
+| **iPadOS 13** | iPad Air 2, iPad mini 4 | Update: their last iPadOS is **15**, where TrollStore works. |
 | **iOS 13** | iPhone 8, 8 Plus, X | ⚠️ Don't update: their last iOS is **16.7.x**, where TrollStore doesn't install without a jailbreak. Stay on iOS 13 and use the versions here. |
+| **iPadOS 13** | iPad (5th generation), iPad Pro 9.7-inch, iPad Pro 12.9-inch (1st generation) | ⚠️ Don't update: their last iPadOS is **16.7.x**. Stay on iPadOS 13 and use the versions here. |
+| **iPadOS 13** | iPad (6th generation), iPad Pro 10.5-inch, iPad Pro 12.9-inch (2nd generation) | ⚠️ Don't update: their last iPadOS is **17.7.x**. Stay on iPadOS 13 and use the versions here. |
 | **iOS 13** | iPhone XR, XS, XS Max, 11 and later | ⚠️ Don't update: their last iOS is 17 or later, where TrollStore doesn't install without a jailbreak. Stay on iOS 13 and use the versions here. |
-| **iOS 13** | iPad | Check your iPad's last iPadOS against the TrollStore versions above before updating. |
+| **iPadOS 13** | iPad (7th generation), iPad Air (3rd generation), iPad mini (5th generation), iPad Pro 11-inch (1st generation), iPad Pro 12.9-inch (3rd generation) and later | ⚠️ Don't update: their last iPadOS is 18 or later. Stay on iPadOS 13 and use the versions here. |
 
 **In short:** this repository is a **gathered duplicate of my other
 repositories**, dedicated only to their **iOS 12–13 versions for jailbroken
