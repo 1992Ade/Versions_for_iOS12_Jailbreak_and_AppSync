@@ -13,8 +13,8 @@ last-mediaserverd-crash.txt   Copy of the newest mediaserverd crash report.
 
 probe.txt       Audio report, rewritten every 5 s by mediaserverd: every audio
                 unit the tweak sees, its format, calls, peak level, and whether
-                ViPER processes it. If this file never appears, mediaserverd
-                cannot write here (or the tweak is not loaded).
+                ViPER processes it, then a survey of the other audio functions
+                mediaserverd calls (to find where the mix goes on iOS 12).
 
 standalone/d_.cmd   The settings in use (all outputs). Installed as
                     "0-probe-only": observe only, the sound is not changed.

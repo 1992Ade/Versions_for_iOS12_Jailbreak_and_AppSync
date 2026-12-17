@@ -179,6 +179,9 @@ jobs:
           T=viper-ios12-test
           if [ "$NEWABI" = yes ]; then SL="arm64, arm64e old ABI (iOS 12-13), arm64e new ABI (iOS 14)"; else SL="arm64, arm64e old ABI (iOS 12-13) — the iOS 14 arm64e slice is missing from this build (macOS build failed or unavailable)"; fi
           if gh release view $T >/dev/null 2>&1; then
+            for old in $(gh api repos/${{ github.repository }}/releases/tags/$T --jq '.assets[].name'); do
+              [ "$old" = "$(echo "$DEB" | tr '~' '.')" ] || gh release delete-asset $T "$old" --yes || true
+            done
             gh release upload $T "$DEB" --clobber
             gh release edit $T --notes "$(gh release view $T --json body -q .body | sed '/^Slices:/d')
           Slices: $SL"
