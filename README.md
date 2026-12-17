@@ -1,4 +1,4 @@
-# Versions for iOS 12–13 (Jailbreak + AppSync)
+# Versions for iOS 12 (Jailbreak + AppSync)
 
 My apps are built for **TrollStore** (iOS 14+ / 15+). Devices that stop at
 iOS 12 — iPhone 5s, 6, 6 Plus, iPad Air, iPad mini 2/3, iPod touch 6 — can't
@@ -27,7 +27,7 @@ model:
 | **iPadOS 13** | iPad (7th generation), iPad Air (3rd generation), iPad mini (5th generation), iPad Pro 11-inch (1st generation), iPad Pro 12.9-inch (3rd generation) and later | ⚠️ Don't update: their last iPadOS is 18 or later. Stay on iPadOS 13 and use the versions here. |
 
 **In short:** this repository is a **gathered duplicate of my other
-repositories**, dedicated only to their **iOS 12–13 versions for jailbroken
+repositories**, dedicated only to their **iOS 12 versions for jailbroken
 devices with AppSync** (not the regular TrollStore versions). It brings
 together, in one place:
 - a jailbreak tutorial (Amethyst) and how to install AppSync Unified;
@@ -40,7 +40,7 @@ together, in one place:
 
 ## Apps
 
-| | App | What it is | iOS 12–13 version | Main repository |
+| | App | What it is | iOS 12 version | Main repository |
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Test build — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
@@ -89,7 +89,32 @@ installed stays, but you can't re-jailbreak after a reboot).
   reinstall `Amethyst.ipa` with it before the 7 days.
 - A paid Apple developer account signs for one year.
 
-## 2. Install AppSync Unified and Filza
+## 2. Get the App Store back (StoreAuthFix)
+
+Do this right after the jailbreak, before the Filza steps: the App Store is
+needed for **LocalSend** (step 3), which makes sending files to the iPhone
+much easier.
+
+Apple retired the sign-in address old iOS versions use, so the App Store
+(and iTunes Store) **loses your account** and can't sign in again. In Sileo
+(or Zebra / Cydia), add computershik's repo
+**`https://computershik73.github.io/repo/`** and install
+**[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)**
+(iOS 8–13), then respring: it sends the sign-in to Apple's current address
+and you can sign in again. (Its `.deb` is also in the
+[release](../../releases/latest).)
+
+The App Store then offers, for each app, the **last version compatible with
+iOS 12** when the current one needs a newer iOS (for apps already bought or
+downloaded once with your Apple ID).
+
+**Optional, but handy:** install **[LocalSend](https://localsend.org/)**
+from the App Store on the iPhone, and on the computer (Windows, macOS,
+Linux). It sends files over the same Wi-Fi; on the iPhone they land in
+LocalSend's folder, easy to open with Filza. Without it, use AirDrop from a
+Mac (steps 3 and 4).
+
+## 3. Install Filza and AppSync Unified
 
 In Sileo (or Zebra / Cydia):
 1. Install **Filza File Manager** (default repos).
@@ -103,42 +128,20 @@ AppSync by hand:
    (`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
    [the release](../../releases/latest) when it's there, or from Karen's repo
    in a browser.
-2. Send it to the iPhone (AirDrop → **Filza**, see below), tap it in Filza →
-   **Install**, then respring.
+2. Send it to the iPhone (LocalSend, or AirDrop → **Filza**), tap it in
+   Filza → **Install**, then respring.
 
-## 3. Install our apps
+## 4. Install our apps
 
 1. Download the app's `.ipa` (and its `.deb`, if any) from the
    [release](../../releases/latest).
 2. Send the files to the iPhone:
-   - **LocalSend (easiest, once installed):** install
-     [LocalSend](https://localsend.org/) on the computer and on the iPhone
-     (from the App Store, once the App Store works again: see
-     [step 4](#4-app-store-on-ios-12)). Send the files from the computer;
-     on the iPhone they land in LocalSend's folder, easy to find and open
-     with Filza. Works on Windows, macOS and Linux, on the same Wi-Fi.
+   - **LocalSend** (if installed in step 2): send from the computer; open
+     LocalSend's folder in Filza.
    - **AirDrop** (from a Mac): choose **Filza**; Filza keeps received files
      in `/var/mobile/Documents/Inbox/`.
 3. In Filza, tap the `.ipa` → **Install**. For a `.deb`: tap it →
    **Install**, then respring if asked.
-
-## 4. App Store on iOS 12
-
-Apple retired the sign-in address old iOS versions use, so the App Store
-(and iTunes Store) **loses your account** and can't sign in again. Install
-the jailbreak tweak
-**[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)**
-(computershik, iOS 8–13, repo `https://computershik73.github.io/repo/`): it
-sends the sign-in to Apple's current address, and you can sign in again.
-Its `.deb` is also in the [release](../../releases/latest): tap it in Filza →
-*Install*, then respring.
-
-Then install **LocalSend** from the App Store: sending files to the iPhone
-becomes much easier (see [step 3](#3-install-our-apps)).
-
-The App Store then offers, for each app, the **last version compatible with
-iOS 12** when the current one needs a newer iOS (for apps already bought or
-downloaded once with your Apple ID).
 
 ---
 
