@@ -79,7 +79,16 @@
 
 - (void)showMain {
 	[[FGCore shared] start];
-	[FGNotifier shared];   // starts listening for background messages
+	[[FGNotifier shared] performSelector:@selector(requestBadgePermission)];   // also starts listening
+	[FGAPI taps:^(id json, NSInteger s, NSError *e) {
+		if (!e) [[FGNotifier shared] updateTaps:[FGUtil value:json path:@"profiles"]];
+	}];
+	[FGAPI inboxPage:1 completion:^(id json, NSInteger s, NSError *e) {
+		if (e) return;
+		NSInteger unread = 0;
+		for (NSDictionary *entry in [FGUtil value:json path:@"entries"]) unread += [[FGUtil value:entry path:@"data.unreadCount"] integerValue];
+		[[FGNotifier shared] setUnreadMessages:unread];
+	}];
 	[[FGLocation shared] refresh:nil];
 
 	UITabBarController *tabs = [UITabBarController new];

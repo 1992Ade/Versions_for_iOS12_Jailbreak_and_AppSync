@@ -126,6 +126,8 @@ extern NSString *const FGInboxChangedNotification;
 + (void)setNote:(NSString *)profileId text:(NSString *)text completion:(FGJSONBlock)completion;
 + (void)report:(NSString *)profileId reason:(NSString *)reason comment:(NSString *)comment completion:(FGJSONBlock)completion;
 + (void)sharedAlbumsOf:(NSString *)profileId completion:(FGJSONBlock)completion;
++ (void)albumsSharedWithMe:(FGJSONBlock)completion;
++ (void)removeShareFromMe:(NSString *)albumId completion:(FGJSONBlock)completion;
 + (void)openAlbum:(NSString *)albumId completion:(FGJSONBlock)completion;
 + (void)myAlbums:(FGJSONBlock)completion;
 + (void)createAlbum:(NSString *)name completion:(FGJSONBlock)completion;
@@ -160,6 +162,10 @@ extern NSString *const FGInboxChangedNotification;
 - (void)enterBackground;
 - (void)enterForeground;
 - (void)rememberName:(NSString *)name forProfile:(NSString *)profileId;
+// App icon badge = unread messages + taps received since Interest was last opened.
+- (void)setUnreadMessages:(NSInteger)count;
+- (void)updateTaps:(NSArray *)taps;
+- (void)markTapsSeen;
 - (void)requestPermission;
 - (void)backgroundFetch:(void (^)(UIBackgroundFetchResult result))completion;
 - (void)resetBadge;
@@ -217,6 +223,10 @@ extern NSString *const FGInboxChangedNotification;
 
 @interface FGAlbumViewController : UICollectionViewController
 - (instancetype)initWithAlbumId:(NSString *)albumId title:(nullable NSString *)title mine:(BOOL)mine;
+@end
+
+// Albums others shared with me (Free Grind feature).
+@interface FGReceivedAlbumsViewController : UITableViewController
 @end
 
 @interface FGBlockedViewController : UITableViewController

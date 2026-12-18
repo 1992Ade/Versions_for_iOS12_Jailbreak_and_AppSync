@@ -48,7 +48,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 
 - (NSArray *)sections {
 	return @[
-		@[@"View my profile", @"Edit profile", @"My photos", @"My albums"],
+		@[@"View my profile", @"Edit profile", @"My photos", @"My albums", @"Albums shared with me"],
 		@[@"Notifications", @"Real-time notifications", @"Account & privacy", @"Blocked profiles"],
 		@[@"About Free Grind Retro"],
 		@[@"Sign out"],
@@ -131,6 +131,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 	if ([title isEqualToString:@"View my profile"]) vc = [[FGProfileViewController alloc] initWithProfileId:[FGCore shared].profileId];
 	else if ([title isEqualToString:@"Edit profile"]) vc = [[FGEditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"My photos"]) vc = [[FGMyPhotosViewController alloc] initWithCollectionViewLayout:[UICollectionViewFlowLayout new]];
+	else if ([title isEqualToString:@"Albums shared with me"]) vc = [[FGReceivedAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title isEqualToString:@"My albums"]) vc = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title isEqualToString:@"Account & privacy"]) vc = [[FGAccountSettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"Blocked profiles"]) vc = [[FGBlockedViewController alloc] initWithStyle:UITableViewStylePlain];

@@ -358,6 +358,16 @@ static NSString *FGQuery(NSDictionary *params) {
 	FGReq(@"GET", [NSString stringWithFormat:@"/v2/albums/shares/%@", profileId], nil, completion);
 }
 
+// Every album shared with me, newest first (Free Grind's "Shared albums").
++ (void)albumsSharedWithMe:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v3/pressie-albums/feed", @{}, completion);
+}
+
+// Removes my access to someone else's album. 403 means already gone.
++ (void)removeShareFromMe:(NSString *)albumId completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", [NSString stringWithFormat:@"/v1/albums/%@/shares/remove", albumId], nil, completion);
+}
+
 // Marks the album as opened (the server counts views), then loads its content.
 + (void)openAlbum:(NSString *)albumId completion:(FGJSONBlock)completion {
 	FGReq(@"GET", [NSString stringWithFormat:@"/v3/albums/%@/view", albumId], nil, ^(id j, NSInteger s, NSError *e) {
@@ -603,7 +613,8 @@ static NSString *FGQuery(NSDictionary *params) {
 	content.userInfo = @{@"conversationId": [FGUtil str:m[@"conversationId"]]};
 	[[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:
 		[UNNotificationRequest requestWithIdentifier:mid content:content trigger:nil] withCompletionHandler:nil];
-	[UIApplication sharedApplication].applicationIconBadgeNumber += 1;
+	NSUserDefaults *dd = [NSUserDefaults standardUserDefaults];
+	[self setUnreadMessages:[dd integerForKey:@"fg.badge.messages"] + 1];
 }
 
 - (BOOL)enabled { return [[NSUserDefaults standardUserDefaults] boolForKey:@"fg.notify"]; }
@@ -615,6 +626,11 @@ static NSString *FGQuery(NSDictionary *params) {
 	if (enabled) [self requestPermission];
 }
 
+- (void)requestBadgePermission {
+	[[UNUserNotificationCenter currentNotificationCenter] requestAuthorizationWithOptions:UNAuthorizationOptionBadge
+		completionHandler:^(BOOL granted, NSError *error) {}];
+}
+
 - (void)requestPermission {
 	[[UNUserNotificationCenter currentNotificationCenter] requestAuthorizationWithOptions:
 		(UNAuthorizationOptionAlert | UNAuthorizationOptionSound | UNAuthorizationOptionBadge)
@@ -622,7 +638,36 @@ static NSString *FGQuery(NSDictionary *params) {
 }
 
 - (void)resetBadge {
-	[UIApplication sharedApplication].applicationIconBadgeNumber = 0;
+	[self refreshBadge];
+}
+
+- (void)refreshBadge {
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSInteger total = [d integerForKey:@"fg.badge.messages"] + [d integerForKey:@"fg.badge.taps"];
+	[UIApplication sharedApplication].applicationIconBadgeNumber = total;
+}
+
+- (void)setUnreadMessages:(NSInteger)count {
+	[[NSUserDefaults standardUserDefaults] setInteger:MAX(0, count) forKey:@"fg.badge.messages"];
+	[self refreshBadge];
+}
+
+- (void)updateTaps:(NSArray *)taps {
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	double seen = [d doubleForKey:@"fg.taps.seenAt"];
+	NSInteger fresh = 0;
+	for (NSDictionary *t in taps) {
+		if ([t isKindOfClass:[NSDictionary class]] && [t[@"timestamp"] doubleValue] > seen) fresh++;
+	}
+	[d setInteger:fresh forKey:@"fg.badge.taps"];
+	[self refreshBadge];
+}
+
+- (void)markTapsSeen {
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[d setDouble:[[NSDate date] timeIntervalSince1970] * 1000 forKey:@"fg.taps.seenAt"];
+	[d setInteger:0 forKey:@"fg.badge.taps"];
+	[self refreshBadge];
 }
 
 - (void)backgroundFetch:(void (^)(UIBackgroundFetchResult))completion {
@@ -657,7 +702,10 @@ static NSString *FGQuery(NSDictionary *params) {
 			}
 		}
 		[d setObject:next forKey:@"fg.notify.seen"];
-		[UIApplication sharedApplication].applicationIconBadgeNumber = unreadTotal;
+		[self setUnreadMessages:unreadTotal];
+		[FGAPI taps:^(id tj, NSInteger ts, NSError *te) {
+			if (!te) [self updateTaps:[FGUtil value:tj path:@"profiles"]];
+		}];
 		completion(fresh ? UIBackgroundFetchResultNewData : UIBackgroundFetchResultNoData);
 	}];
 }

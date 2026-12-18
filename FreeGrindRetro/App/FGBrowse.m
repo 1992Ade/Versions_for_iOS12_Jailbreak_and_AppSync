@@ -307,6 +307,7 @@
 @property (nonatomic, strong) NSArray<NSString *> *hashes;
 @property (nonatomic, strong) NSArray *albums;
 @property (nonatomic) BOOL favorite;
+@property (nonatomic) BOOL isMe;
 @end
 
 @implementation FGProfileViewController
@@ -319,7 +320,10 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.view.backgroundColor = [FGTheme background];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"•••" style:UIBarButtonItemStylePlain target:self action:@selector(more)];
+	self.isMe = [self.profileId isEqualToString:[FGCore shared].profileId];
+	if (!self.isMe) {
+		self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"•••" style:UIBarButtonItemStylePlain target:self action:@selector(more)];
+	}
 
 	self.scroll = [[UIScrollView alloc] initWithFrame:self.view.bounds];
 	self.scroll.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -345,7 +349,12 @@
 	[self.scroll addSubview:self.stack];
 
 	[self load];
-	[FGAPI recordView:self.profileId];
+	if (!self.isMe) [FGAPI recordView:self.profileId];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+	[super viewWillAppear:animated];
+	if (self.isMe && self.profile) [self load];   // back from editing
 }
 
 - (void)load {
@@ -365,6 +374,7 @@
 		self.favorite = [p[@"isFavorite"] boolValue];
 		[self render];
 	}];
+	if (self.isMe) return;
 	[FGAPI sharedAlbumsOf:self.profileId completion:^(id json, NSInteger status, NSError *error) {
 		NSArray *albums = [FGUtil value:json path:@"albums"];
 		self.albums = [albums isKindOfClass:[NSArray class]] ? albums : @[];
@@ -409,6 +419,7 @@
 	if (name.length) [head addObject:name];
 	if (p[@"age"] && p[@"age"] != [NSNull null]) [head addObject:[FGUtil str:p[@"age"]]];
 	UILabel *title = [self line:[head componentsJoinedByString:@", "] size:24 color:[FGTheme text]];
+	if (self.isMe) title.text = [title.text stringByAppendingString:@"  (you)"];
 	title.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBold];
 	[self.stack addArrangedSubview:title];
 
@@ -423,15 +434,26 @@
 	actions.axis = UILayoutConstraintAxisHorizontal;
 	actions.distribution = UIStackViewDistributionFillEqually;
 	actions.spacing = 8;
+	if (self.isMe) {
+		// My own profile, as others see it: edit instead of chat/tap/block.
+		UIButton *edit = [FGTheme primaryButton:@"Edit profile"];
+		[edit addTarget:self action:@selector(editMine) forControlEvents:UIControlEventTouchUpInside];
+		UIButton *photos = [FGTheme secondaryButton:@"My photos"];
+		[photos addTarget:self action:@selector(myPhotos) forControlEvents:UIControlEventTouchUpInside];
+		[actions addArrangedSubview:edit];
+		[actions addArrangedSubview:photos];
+	}
 	UIButton *chat = [FGTheme primaryButton:@"Message"];
 	[chat addTarget:self action:@selector(chat) forControlEvents:UIControlEventTouchUpInside];
 	UIButton *tap = [FGTheme secondaryButton:@"Tap"];
 	[tap addTarget:self action:@selector(tap) forControlEvents:UIControlEventTouchUpInside];
 	UIButton *fav = [FGTheme secondaryButton:self.favorite ? @"★ Saved" : @"☆ Save"];
 	[fav addTarget:self action:@selector(toggleFavorite:) forControlEvents:UIControlEventTouchUpInside];
-	[actions addArrangedSubview:chat];
-	[actions addArrangedSubview:tap];
-	[actions addArrangedSubview:fav];
+	if (!self.isMe) {
+		[actions addArrangedSubview:chat];
+		[actions addArrangedSubview:tap];
+		[actions addArrangedSubview:fav];
+	}
 	[self.stack addArrangedSubview:actions];
 
 	NSString *about = [FGUtil str:p[@"aboutMe"]];
@@ -481,6 +503,14 @@
 	// Public profile photos: saving allowed (Free Grind feature).
 	FGPhotoViewer *viewer = [[FGPhotoViewer alloc] initWithURLs:urls index:self.pager.currentPage allowSave:YES];
 	[self presentViewController:viewer animated:YES completion:nil];
+}
+
+- (void)editMine {
+	[self.navigationController pushViewController:[[FGEditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped] animated:YES];
+}
+
+- (void)myPhotos {
+	[self.navigationController pushViewController:[[FGMyPhotosViewController alloc] initWithCollectionViewLayout:[UICollectionViewFlowLayout new]] animated:YES];
 }
 
 - (void)openAlbum:(UIButton *)b {

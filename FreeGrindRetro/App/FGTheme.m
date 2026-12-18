@@ -38,8 +38,8 @@ static UIColor *FGHex(uint32_t rgb) {
 	[UITableViewCell appearance].backgroundColor = [self surface];
 	[UISwitch appearance].onTintColor = [self accent];
 	[UISegmentedControl appearance].tintColor = [self accent];
-	[UITextField appearance].keyboardAppearance = UIKeyboardAppearanceDark;
-	[UITextView appearance].keyboardAppearance = UIKeyboardAppearanceDark;
+	// keyboardAppearance is set on each field: through UIAppearance it makes
+	// UIKit throw on iOS 12 when a UITextView is created.
 	[UIRefreshControl appearance].tintColor = [self muted];
 	// Alerts and action sheets are white: keep iOS's blue there.
 	[UIView appearanceWhenContainedInInstancesOfClasses:@[[UIAlertController class]]].tintColor =
@@ -86,6 +86,7 @@ static UIColor *FGHex(uint32_t rgb) {
 	f.leftViewMode = UITextFieldViewModeAlways;
 	f.autocorrectionType = UITextAutocorrectionTypeNo;
 	f.autocapitalizationType = UITextAutocapitalizationTypeNone;
+	f.keyboardAppearance = UIKeyboardAppearanceDark;
 	[f.heightAnchor constraintEqualToConstant:48].active = YES;
 	return f;
 }

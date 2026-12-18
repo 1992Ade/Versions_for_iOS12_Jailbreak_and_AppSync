@@ -36,7 +36,7 @@ Account creation is not available, as in Open Grind: create the account in the o
 ## Install
 
 1. Jailbreak and AppSync: see the main README of this repository.
-2. Download `FreeGrindRetro-<version>-iOS12.ipa` from the [free-grind-retro release](../../releases/tag/free-grind-retro).
+2. Download `FreeGrindRetro-<version>.ipa` from the [free-grind-retro release](../../releases/tag/free-grind-retro).
 3. Open it in Filza and install.
 
 The same .ipa also installs with TrollStore on iOS 14–17 (no jailbreak needed); both notification modes work there too.

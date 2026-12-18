@@ -60,6 +60,7 @@
 		id next = [FGUtil value:json path:@"nextPage"];
 		self.nextPage = [next isKindOfClass:[NSNumber class]] ? [next integerValue] : 0;
 		self.navigationController.tabBarItem.badgeValue = unread ? [NSString stringWithFormat:@"%ld", (long)unread] : nil;
+		if (reset) [[FGNotifier shared] setUnreadMessages:unread];
 		[self.tableView reloadData];
 	}];
 }
@@ -274,6 +275,7 @@
 	self.input.layer.cornerRadius = 18;
 	self.input.textContainerInset = UIEdgeInsetsMake(9, 10, 9, 10);
 	self.input.scrollEnabled = NO;
+	self.input.keyboardAppearance = UIKeyboardAppearanceDark;
 	self.input.delegate = self;
 	[self.composer addSubview:self.input];
 

@@ -34,8 +34,11 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 	self.title = @"Account & privacy";
 	self.tableView.backgroundColor = [FGTheme background];
 	[FGAPI settings:^(id json, NSInteger s, NSError *e) {
-		NSDictionary *settings = [FGUtil value:json path:@"settings"];
-		self.settings = [settings isKindOfClass:[NSDictionary class]] ? [settings mutableCopy] : [NSMutableDictionary dictionary];
+		// GET returns the preferences at the top level ({incognito, …});
+		// PUT takes them under "settings".
+		NSDictionary *settings = [json isKindOfClass:[NSDictionary class]] ? json : nil;
+		if ([settings[@"settings"] isKindOfClass:[NSDictionary class]]) settings = settings[@"settings"];
+		self.settings = settings ? [settings mutableCopy] : [NSMutableDictionary dictionary];
 		if (e) [FGUtil alert:self title:@"Could not load settings" message:e.localizedDescription];
 		[self.tableView reloadData];
 	}];
