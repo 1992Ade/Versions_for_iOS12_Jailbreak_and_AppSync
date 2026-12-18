@@ -5,7 +5,6 @@
 for d in /var/mobile/Library/ViPERPlayer /var/tmp/ViPERPlayer /Library/ViPERPlayer /var/mobile/Media/ViPERPlayer; do
   mkdir -p "$d" && chown -R mobile:mobile "$d" && chmod 777 "$d"
 done
-# Restart the audio server so it loads the tweak right away (SpringBoard
-# loads it at the next respring).
-killall -9 mediaserverd 2>/dev/null
+# No killall: on Amethyst, killing a system daemon can take iOS down. The
+# tweak loads in mediaserverd after the next re-jailbreak (reboot + Amethyst).
 exit 0

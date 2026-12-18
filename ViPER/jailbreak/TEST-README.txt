@@ -36,8 +36,11 @@ tests/          Settings to try. Copy one over standalone/d_.cmd (Filza:
   3-bass-both.cmd    ViPER Bass on both
   4-off.cmd          ViPER off
 
+The package does not restart mediaserverd (killall can crash iOS on
+Amethyst): after installing, reboot and re-jailbreak with Amethyst, tweaks on.
+
 Test, with headphones and music playing:
-  0. Create the file "survey" in this folder, then respring.
+  0. Create the file "survey" in this folder, then reboot + re-jailbreak.
   1. Play music ~20 s, open diag.txt and probe.txt.
   2. Try 1-bass-mixer: respring, listen (bass should be much stronger),
      then open probe.txt again ("proc yes", "viper ready").
