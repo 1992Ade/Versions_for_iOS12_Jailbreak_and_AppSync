@@ -32,7 +32,8 @@
 	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
 	<key>UIViewControllerBasedStatusBarAppearance</key><true/>
 	<key>UILaunchStoryboardName</key><string></string>
-	<key>UIBackgroundModes</key><array><string>fetch</string></array>
+	<key>UIBackgroundModes</key><array><string>fetch</string><string>audio</string></array>
+	<key>NSMicrophoneUsageDescription</key><string>Record voice messages.</string>
 	<key>NSLocationWhenInUseUsageDescription</key><string>Your location finds people near you. Grindr receives an approximate position.</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>Pick photos to send or add to your profile and albums.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key><string>Save photos to your library.</string>

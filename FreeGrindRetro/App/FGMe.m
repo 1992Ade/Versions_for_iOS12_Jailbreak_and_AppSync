@@ -49,7 +49,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 - (NSArray *)sections {
 	return @[
 		@[@"View my profile", @"Edit profile", @"My photos", @"My albums"],
-		@[@"Location", @"Notifications", @"Blocked profiles"],
+		@[@"Location", @"Notifications", @"Real-time notifications", @"Account & privacy", @"Blocked profiles"],
 		@[@"About Free Grind Retro"],
 		@[@"Sign out"],
 	];
@@ -68,7 +68,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 1) {
-		return @"Notifications: Grindr only pushes to its own app. Free Grind Retro checks your inbox when iOS wakes it in the background (every 15 minutes or more, at the system's discretion) and shows a local notification.";
+		return @"Notifications: Grindr only pushes to its own app. Free Grind Retro checks your inbox when iOS wakes it in the background (every 15 minutes or more) and shows a local notification.\n\nReal time keeps the app running in the background with a silent audio session, so every message is notified at once. It uses more battery, and iOS can still close the app when memory runs low.";
 	}
 	return nil;
 }
@@ -86,6 +86,12 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 		[s addTarget:self action:@selector(notifyToggled:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = s;
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
+	} else if ([title isEqualToString:@"Real-time notifications"]) {
+		UISwitch *s = [UISwitch new];
+		s.on = [FGNotifier shared].realtime;
+		[s addTarget:self action:@selector(realtimeToggled:) forControlEvents:UIControlEventValueChanged];
+		cell.accessoryView = s;
+		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	} else if ([title isEqualToString:@"Sign out"]) {
 		cell.textLabel.textColor = [FGTheme danger];
 		cell.accessoryType = UITableViewCellAccessoryNone;
@@ -93,7 +99,16 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 	return cell;
 }
 
-- (void)notifyToggled:(UISwitch *)s { [FGNotifier shared].enabled = s.on; }
+- (void)notifyToggled:(UISwitch *)s {
+	[FGNotifier shared].enabled = s.on;
+	if (!s.on) [FGNotifier shared].realtime = NO;
+	[self.tableView reloadData];
+}
+
+- (void)realtimeToggled:(UISwitch *)s {
+	[FGNotifier shared].realtime = s.on;
+	[self.tableView reloadData];
+}
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
@@ -104,6 +119,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 	else if ([title isEqualToString:@"My photos"]) vc = [[FGMyPhotosViewController alloc] initWithCollectionViewLayout:[UICollectionViewFlowLayout new]];
 	else if ([title isEqualToString:@"My albums"]) vc = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title isEqualToString:@"Location"]) vc = [[FGLocationViewController alloc] initWithStyle:UITableViewStyleGrouped];
+	else if ([title isEqualToString:@"Account & privacy"]) vc = [[FGAccountSettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"Blocked profiles"]) vc = [[FGBlockedViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title hasPrefix:@"About"]) { [self about]; return; }
 	else if ([title isEqualToString:@"Sign out"]) { [self signOut]; return; }

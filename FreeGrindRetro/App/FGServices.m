@@ -1,6 +1,7 @@
 #import "FG.h"
 #import <objc/runtime.h>
 #import <UserNotifications/UserNotifications.h>
+#import <AVFoundation/AVFoundation.h>
 
 #pragma mark - Image loader (memory + disk cache, CDN through the core)
 
@@ -405,6 +406,30 @@ static NSString *FGQuery(NSDictionary *params) {
 	FGReq(@"GET", @"/v4/rightnow/feed?sort=DISTANCE", nil, completion);
 }
 
++ (void)activeRightNowPost:(FGJSONBlock)completion { FGReq(@"GET", @"/v3/rightnow/active-post", nil, completion); }
+
++ (void)createRightNowPost:(NSDictionary *)post completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v3/rightnow/posts", post, completion);
+}
+
++ (void)updateRightNowPost:(NSString *)postId changes:(NSDictionary *)changes completion:(FGJSONBlock)completion {
+	FGReq(@"PATCH", [NSString stringWithFormat:@"/v4/rightnow/posts/%@", postId], changes, completion);
+}
+
++ (void)hideRightNowPost:(NSString *)postId hidden:(BOOL)hidden completion:(FGJSONBlock)completion {
+	FGReq(@"PATCH", [NSString stringWithFormat:@"/v1/rightnow/posts/%@/settings", postId], @{@"hidden": @(hidden)}, completion);
+}
+
++ (void)uploadRightNowPhoto:(NSData *)jpeg completion:(FGJSONBlock)completion {
+	[[FGCore shared] upload:@"/v2/media/upload" method:@"POST" contentType:@"image/jpeg" data:jpeg signed:NO completion:completion];
+}
+
+// Voice notes are recorded in the app, so they go through the signed
+// "taken on Grindr" upload, as in Open Grind.
++ (void)uploadVoice:(NSData *)m4a completion:(FGJSONBlock)completion {
+	[[FGCore shared] upload:@"/v6/chat/media/upload?takenOnGrindr=true" method:@"POST" contentType:@"audio/mp4" data:m4a signed:YES completion:completion];
+}
+
 + (void)placesSearch:(NSString *)query completion:(FGJSONBlock)completion {
 	FGReq(@"GET", [@"/v3/places/search?" stringByAppendingString:FGQuery(@{@"placeName": query})], nil, completion);
 }
@@ -422,13 +447,121 @@ static NSString *FGQuery(NSDictionary *params) {
 // fetch (roughly every 15 min or more, at the system's discretion), the app
 // checks the inbox and posts a local notification for new unread messages.
 
+@interface FGNotifier ()
+@property (nonatomic, strong) AVAudioPlayer *silence;
+@property (nonatomic) BOOL inBackground;
+@end
+
 @implementation FGNotifier
 
 + (instancetype)shared {
 	static FGNotifier *n;
 	static dispatch_once_t once;
-	dispatch_once(&once, ^{ n = [FGNotifier new]; });
+	dispatch_once(&once, ^{
+		n = [FGNotifier new];
+		[[NSNotificationCenter defaultCenter] addObserver:n selector:@selector(wsEvent:) name:FGWSEventNotification object:nil];
+		[[NSNotificationCenter defaultCenter] addObserver:n selector:@selector(audioInterrupted:)
+			name:AVAudioSessionInterruptionNotification object:nil];
+	});
 	return n;
+}
+
+- (BOOL)realtime { return [[NSUserDefaults standardUserDefaults] boolForKey:@"fg.notify.realtime"]; }
+
+- (void)setRealtime:(BOOL)realtime {
+	[[NSUserDefaults standardUserDefaults] setBool:realtime forKey:@"fg.notify.realtime"];
+	if (realtime) { self.enabled = YES; [self requestPermission]; }
+}
+
+- (void)rememberName:(NSString *)name forProfile:(NSString *)profileId {
+	if (!name.length || !profileId.length) return;
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSMutableDictionary *names = [[d dictionaryForKey:@"fg.names"] mutableCopy] ?: [NSMutableDictionary dictionary];
+	if ([names[profileId] isEqualToString:name]) return;
+	names[profileId] = name;
+	[d setObject:names forKey:@"fg.names"];
+}
+
+// One second of silence (8 kHz mono 16-bit WAV), looped while in background.
+- (NSData *)silentWav {
+	uint32_t rate = 8000, samples = 8000, dataBytes = samples * 2;
+	NSMutableData *d = [NSMutableData dataWithCapacity:44 + dataBytes];
+	uint32_t u32; uint16_t u16;
+	[d appendBytes:"RIFF" length:4]; u32 = 36 + dataBytes; [d appendBytes:&u32 length:4];
+	[d appendBytes:"WAVEfmt " length:8]; u32 = 16; [d appendBytes:&u32 length:4];
+	u16 = 1; [d appendBytes:&u16 length:2]; u16 = 1; [d appendBytes:&u16 length:2];
+	[d appendBytes:&rate length:4]; u32 = rate * 2; [d appendBytes:&u32 length:4];
+	u16 = 2; [d appendBytes:&u16 length:2]; u16 = 16; [d appendBytes:&u16 length:2];
+	[d appendBytes:"data" length:4]; [d appendBytes:&dataBytes length:4];
+	[d increaseLengthBy:dataBytes];
+	return d;
+}
+
+- (void)startSilence {
+	AVAudioSession *session = [AVAudioSession sharedInstance];
+	[session setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+	[session setActive:YES error:nil];
+	if (!self.silence) {
+		self.silence = [[AVAudioPlayer alloc] initWithData:[self silentWav] error:nil];
+		self.silence.numberOfLoops = -1;
+		self.silence.volume = 0;
+	}
+	[self.silence play];
+}
+
+- (void)stopSilence {
+	[self.silence stop];
+	[[AVAudioSession sharedInstance] setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
+}
+
+- (void)audioInterrupted:(NSNotification *)note {
+	NSUInteger type = [note.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue];
+	if (type == AVAudioSessionInterruptionTypeEnded && self.inBackground && self.realtime) [self startSilence];
+}
+
+- (void)enterBackground {
+	self.inBackground = YES;
+	if (self.realtime && [FGCore shared].hasSession) [self startSilence];
+}
+
+- (void)enterForeground {
+	self.inBackground = NO;
+	[self stopSilence];
+}
+
+// While in background (real time on), notify each incoming message.
+- (void)wsEvent:(NSNotification *)note {
+	if (!self.inBackground || !self.realtime) return;
+	NSString *type = note.userInfo[@"type"];
+	if (![type hasPrefix:@"chat.v1.message"]) return;
+	NSDictionary *payload = note.userInfo[@"payload"];
+	NSDictionary *m = [payload[@"payload"] isKindOfClass:[NSDictionary class]] ? payload[@"payload"] : payload;
+	if ([m[@"message"] isKindOfClass:[NSDictionary class]]) m = m[@"message"];
+	NSString *sender = [FGUtil str:m[@"senderId"]];
+	NSString *mid = [FGUtil str:m[@"messageId"]];
+	if (!sender.length || !mid.length || [sender isEqualToString:[FGCore shared].profileId]) return;
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSString *last = [d stringForKey:@"fg.notify.lastMessage"];
+	if ([last isEqualToString:mid]) return;
+	[d setObject:mid forKey:@"fg.notify.lastMessage"];
+
+	NSString *msgType = [FGUtil str:m[@"type"]];
+	NSString *text = [FGUtil str:[FGUtil value:m path:@"body.text"]];
+	if (!text.length) {
+		NSDictionary *labels = @{@"Image": @"📷 Photo", @"ExpiringImage": @"📷 View-once photo", @"Album": @"🗂 Album",
+			@"Audio": @"🎤 Voice message", @"Video": @"🎬 Video", @"Location": @"📍 Location", @"Giphy": @"GIF", @"Gaymoji": @"Gaymoji"};
+		text = labels[msgType] ?: @"New message";
+	}
+	NSString *name = [d dictionaryForKey:@"fg.names"][sender];
+	UNMutableNotificationContent *content = [UNMutableNotificationContent new];
+	content.title = name.length ? name : @"Free Grind";
+	content.body = text;
+	content.sound = [UNNotificationSound defaultSound];
+	content.threadIdentifier = [FGUtil str:m[@"conversationId"]];
+	content.userInfo = @{@"conversationId": [FGUtil str:m[@"conversationId"]]};
+	[[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:
+		[UNNotificationRequest requestWithIdentifier:mid content:content trigger:nil] withCompletionHandler:nil];
+	[UIApplication sharedApplication].applicationIconBadgeNumber += 1;
 }
 
 - (BOOL)enabled { return [[NSUserDefaults standardUserDefaults] boolForKey:@"fg.notify"]; }

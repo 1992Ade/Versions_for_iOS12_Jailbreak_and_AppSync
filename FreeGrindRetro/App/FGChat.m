@@ -52,6 +52,8 @@
 		for (NSDictionary *e in [FGUtil value:json path:@"entries"]) {
 			if ([e[@"data"] isKindOfClass:[NSDictionary class]]) {
 				[self.entries addObject:e[@"data"]];
+				NSDictionary *other = [e[@"data"][@"participants"] firstObject];
+				[[FGNotifier shared] rememberName:[FGUtil str:e[@"data"][@"name"]] forProfile:[FGUtil str:other[@"profileId"]]];
 				unread += [e[@"data"][@"unreadCount"] integerValue];
 			}
 		}
@@ -456,6 +458,19 @@
 			self.nextImageViewOnce = NO; [self pick:UIImagePickerControllerSourceTypeCamera];
 		}]];
 	}
+	__weak typeof(self) weakSelf = self;
+	[a addAction:[UIAlertAction actionWithTitle:@"Voice message" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		FGVoiceRecorder *rec = [[FGVoiceRecorder alloc] initWithCompletion:^(NSData *m4a, NSInteger durationMs) {
+			[weakSelf sendVoice:m4a];
+		}];
+		[self.navigationController pushViewController:rec animated:YES];
+	}]];
+	[a addAction:[UIAlertAction actionWithTitle:@"GIF" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[self.navigationController pushViewController:[[FGGifPicker alloc] initWithCompletion:^(NSDictionary *m) { [weakSelf send:m]; }] animated:YES];
+	}]];
+	[a addAction:[UIAlertAction actionWithTitle:@"Gaymoji" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[self.navigationController pushViewController:[[FGGaymojiPicker alloc] initWithCompletion:^(NSDictionary *m) { [weakSelf send:m]; }] animated:YES];
+	}]];
 	[a addAction:[UIAlertAction actionWithTitle:@"Share an album" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		FGAlbumsViewController *albums = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 		albums.shareTarget = self.profileId;
@@ -465,6 +480,16 @@
 	[a addAction:[UIAlertAction actionWithTitle:@"My location" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self sendLocation]; }]];
 	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
+}
+
+- (void)sendVoice:(NSData *)m4a {
+	self.title = @"Uploading…";
+	[FGAPI uploadVoice:m4a completion:^(id json, NSInteger status, NSError *error) {
+		self.title = self.name.length ? self.name : @"Chat";
+		NSNumber *mediaId = [FGUtil value:json path:@"mediaId"];
+		if (error || !mediaId) { [FGUtil alert:self title:@"Upload failed" message:error.localizedDescription]; return; }
+		[self send:@{@"type": @"Audio", @"body": @{@"mediaId": mediaId}}];
+	}];
 }
 
 - (void)sendLocation {
@@ -538,10 +563,17 @@
 	NSDictionary *b = [m[@"body"] isKindOfClass:[NSDictionary class]] ? m[@"body"] : @{};
 	if ([m[@"unsent"] boolValue]) return nil;
 	if ([type isEqualToString:@"Image"]) return [FGUtil str:b[@"url"]];
-	if ([type isEqualToString:@"Giphy"]) return [FGUtil str:b[@"previewUrl"]].length ? [FGUtil str:b[@"previewUrl"]] : [FGUtil str:b[@"url"]];
+	if ([type isEqualToString:@"Giphy"]) {
+		NSString *still = [FGUtil str:b[@"stillPath"]];
+		return still.length ? still : [FGUtil str:b[@"urlPath"]];
+	}
 	if ([type isEqualToString:@"Gaymoji"] || [type isEqualToString:@"ProfilePhotoReply"]) {
 		NSString *hash = [FGUtil str:b[@"imageHash"]];
-		if ([type isEqualToString:@"Gaymoji"]) return [NSString stringWithFormat:@"https://cdns.grindr.com/grindr/chat/gaymoji/%@", hash];
+		if ([type isEqualToString:@"Gaymoji"]) {
+			NSString *gid = [hash hasPrefix:@"gaymoji/"] ? [hash substringFromIndex:8] : hash;
+			return [@"https://cdns.grindr.com/grindr/chat/gaymoji/" stringByAppendingString:
+				[gid stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]]];
+		}
 		return hash.length ? [FGUtil thumbURL:hash] : nil;
 	}
 	if ([type hasPrefix:@"Album"] || [type hasPrefix:@"ExpiringAlbum"]) {

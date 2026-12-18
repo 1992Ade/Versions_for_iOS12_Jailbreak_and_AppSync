@@ -130,7 +130,15 @@ static UITableViewCell *FGPersonCell(UITableView *tv) {
 	self.tableView.rowHeight = UITableViewAutomaticDimension;
 	self.refreshControl = [UIRefreshControl new];
 	[self.refreshControl addTarget:self action:@selector(reload) forControlEvents:UIControlEventValueChanged];
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"My post" style:UIBarButtonItemStylePlain target:self action:@selector(compose)];
 	[self reload];
+}
+
+- (void)compose {
+	FGRightNowComposer *c = [FGRightNowComposer new];
+	__weak typeof(self) weakSelf = self;
+	c.onDone = ^{ [weakSelf reload]; };
+	[self.navigationController pushViewController:c animated:YES];
 }
 
 - (void)reload {

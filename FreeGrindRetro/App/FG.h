@@ -135,6 +135,12 @@ extern NSString *const FGInboxChangedNotification;
 + (void)uploadProfilePhoto:(NSData *)jpeg completion:(FGJSONBlock)completion;
 + (void)saveProfilePhotos:(NSArray<NSString *> *)hashes completion:(FGJSONBlock)completion;
 + (void)rightNowFeed:(FGJSONBlock)completion;
++ (void)activeRightNowPost:(FGJSONBlock)completion;
++ (void)createRightNowPost:(NSDictionary *)post completion:(FGJSONBlock)completion;
++ (void)updateRightNowPost:(NSString *)postId changes:(NSDictionary *)changes completion:(FGJSONBlock)completion;
++ (void)hideRightNowPost:(NSString *)postId hidden:(BOOL)hidden completion:(FGJSONBlock)completion;
++ (void)uploadRightNowPhoto:(NSData *)jpeg completion:(FGJSONBlock)completion;
++ (void)uploadVoice:(NSData *)m4a completion:(FGJSONBlock)completion;
 + (void)placesSearch:(NSString *)query completion:(FGJSONBlock)completion;
 + (void)settings:(FGJSONBlock)completion;
 + (void)putSettings:(NSDictionary *)settings completion:(FGJSONBlock)completion;
@@ -145,6 +151,12 @@ extern NSString *const FGInboxChangedNotification;
 @interface FGNotifier : NSObject
 + (instancetype)shared;
 @property (nonatomic) BOOL enabled;
+// Real time: keeps the app running in the background (silent audio session)
+// so the WebSocket stays open and every message is notified at once.
+@property (nonatomic) BOOL realtime;
+- (void)enterBackground;
+- (void)enterForeground;
+- (void)rememberName:(NSString *)name forProfile:(NSString *)profileId;
 - (void)requestPermission;
 - (void)backgroundFetch:(void (^)(UIBackgroundFetchResult result))completion;
 - (void)resetBadge;
@@ -213,6 +225,26 @@ extern NSString *const FGInboxChangedNotification;
 @interface FGFiltersViewController : UITableViewController
 @property (nonatomic, copy) void (^onChange)(void);
 + (NSDictionary *)currentFilters;
+@end
+
+@interface FGAccountSettingsViewController : UITableViewController
+@end
+
+@interface FGRightNowComposer : UITableViewController
+@property (nonatomic, copy, nullable) void (^onDone)(void);
+@end
+
+// Chat extras: each calls back with an outbound message {type, body}.
+@interface FGGifPicker : UIViewController
+- (instancetype)initWithCompletion:(void (^)(NSDictionary *message))completion;
+@end
+
+@interface FGGaymojiPicker : UICollectionViewController
+- (instancetype)initWithCompletion:(void (^)(NSDictionary *message))completion;
+@end
+
+@interface FGVoiceRecorder : UIViewController
+- (instancetype)initWithCompletion:(void (^)(NSData *m4a, NSInteger durationMs))completion;
 @end
 
 @interface FGPhotoViewer : UIViewController

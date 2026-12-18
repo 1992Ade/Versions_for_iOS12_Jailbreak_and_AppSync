@@ -16,17 +16,22 @@ It is not a port of the Free Grind / Open Grind interface: those run in a WebVie
 | Profiles | Photos, details, distance, tap, favorite, private note, block, report |
 | **Shared albums** | Albums a profile shared with you, listed on their profile and opened from chat (Free Grind feature, absent from Open Grind) |
 | **Photo saving** | Save public profile photos and ordinary chat photos to Photos (Free Grind feature) |
-| Chats | Inbox with pin, mute, delete; real-time conversation; text, photo, view-once photo, album sharing, location; unsend, delete for me, react; voice and video playback |
+| Chats | Inbox with pin, mute, delete; real-time conversation; text, photo, view-once photo, voice message, GIF (GIPHY), gaymoji, album sharing, location; unsend, delete for me, react; voice and video playback |
 | Interest | Taps received, viewers |
-| Right Now | Nearby feed |
-| Me | Edit profile, profile photos (add, order, remove), albums (create, rename, delete, add photos), blocked list, manual location |
-| Notifications | Local notifications from background fetch (see below) |
+| Right Now | Nearby feed; create, edit and hide your post (text, photo, hosting, location sharing) |
+| Me | Edit profile, profile photos (add, order, remove), albums (create, rename, delete, add photos), account and privacy settings (incognito, hide views, approximate distance…), blocked list, manual location |
+| Notifications | Real time or periodic (see below) |
 
 Not saved on purpose: view-once photos and the content of albums other people share with you stay in the app, as their senders intended.
 
 ## Notifications
 
-Grindr only sends push notifications to its own app. Free Grind Retro asks iOS for background fetch: when iOS wakes it (every 15 minutes or more, at the system's discretion, more often if you use the app a lot), it checks the inbox and shows a local notification for new messages. Turn it on in **Me → Notifications**. While the app is open, messages arrive in real time.
+Grindr only sends push notifications to its own app, so Free Grind Retro offers two modes in **Me**:
+
+- **Real-time notifications**: the app keeps running in the background with a silent audio session, its WebSocket stays open and every message is notified immediately. Costs battery; iOS may still close the app when memory runs low (1 GB iPhones).
+- **Notifications** (periodic): iOS wakes the app for background fetch (every 15 minutes or more, at the system's discretion), it checks the inbox and notifies new messages.
+
+Account creation is not available, as in Open Grind: create the account in the official app or on web.grindr.com.
 
 ## Install
 

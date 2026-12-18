@@ -26,6 +26,7 @@
 
 - (void)showMain {
 	[[FGCore shared] start];
+	[FGNotifier shared];   // starts listening for background messages
 	[[FGLocation shared] refresh:nil];
 
 	UITabBarController *tabs = [UITabBarController new];
@@ -114,11 +115,14 @@
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
+	[[FGNotifier shared] enterForeground];
 	[[FGCore shared] setActive:YES];
 	[[FGNotifier shared] resetBadge];
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
+	[[FGNotifier shared] enterBackground];
+	if ([FGNotifier shared].realtime) return;   // stays connected, see FGNotifier
 	// Keep the socket a little while so a reply in progress still arrives.
 	__block UIBackgroundTaskIdentifier task = [application beginBackgroundTaskWithExpirationHandler:^{
 		[[FGCore shared] setActive:NO];
@@ -134,7 +138,7 @@
 - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult))completionHandler {
 	[[FGCore shared] setActive:YES];
 	[[FGNotifier shared] backgroundFetch:^(UIBackgroundFetchResult result) {
-		if (application.applicationState == UIApplicationStateBackground) [[FGCore shared] setActive:NO];
+		if (application.applicationState == UIApplicationStateBackground && ![FGNotifier shared].realtime) [[FGCore shared] setActive:NO];
 		completionHandler(result);
 	}];
 }
