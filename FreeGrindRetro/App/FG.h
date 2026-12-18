@@ -87,7 +87,7 @@ extern NSString *const FGInboxChangedNotification;
 + (instancetype)shared;
 @property (nonatomic, readonly, nullable) NSString *geohash;
 @property (nonatomic) BOOL manual;                 // manual location chosen in settings
-- (void)refresh:(void (^)(NSString *_Nullable geohash))completion;
+- (void)refresh:(nullable void (^)(NSString *_Nullable geohash))completion;
 - (void)setManualLatitude:(double)lat longitude:(double)lon name:(NSString *)name;
 - (void)clearManual;
 - (nullable NSString *)manualName;
