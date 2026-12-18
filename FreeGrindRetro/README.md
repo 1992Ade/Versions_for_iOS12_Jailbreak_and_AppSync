@@ -1,0 +1,48 @@
+# Free Grind Retro (iOS 12+)
+
+Native, unofficial Grindr client for old iPhones (iPhone 5s, 6, 6 Plus… on iOS 12), for jailbroken devices with AppSync Unified.
+
+It is not a port of the Free Grind / Open Grind interface: those run in a WebView that iOS 12 cannot display. Free Grind Retro keeps the **features** with its own native UIKit interface, and reuses the part that matters most, the network layer:
+
+- **Core** (`core/`, Rust): Open Grind's [grindr.rs](https://git.opengrind.org/open-grind/grindr.rs) library (MIT), the one Open Grind itself runs on: sign-in, token refresh, request fingerprint, real-time WebSocket, signed media uploads. When Open Grind fixes the API, updating the `grindr` crate brings the fix here.
+- **App** (`App/`, Objective-C, UIKit): written for iOS 12, light on memory.
+
+## Features
+
+| Area | What works |
+|---|---|
+| Sign-in | Email and password, Google, Apple (the same web flows as Open Grind) |
+| Browse | Nearby grid, infinite scroll, filters (online, photo, face, album, new, Right Now, favorites, age), 3–5 columns |
+| Profiles | Photos, details, distance, tap, favorite, private note, block, report |
+| **Shared albums** | Albums a profile shared with you, listed on their profile and opened from chat (Free Grind feature, absent from Open Grind) |
+| **Photo saving** | Save public profile photos and ordinary chat photos to Photos (Free Grind feature) |
+| Chats | Inbox with pin, mute, delete; real-time conversation; text, photo, view-once photo, album sharing, location; unsend, delete for me, react; voice and video playback |
+| Interest | Taps received, viewers |
+| Right Now | Nearby feed |
+| Me | Edit profile, profile photos (add, order, remove), albums (create, rename, delete, add photos), blocked list, manual location |
+| Notifications | Local notifications from background fetch (see below) |
+
+Not saved on purpose: view-once photos and the content of albums other people share with you stay in the app, as their senders intended.
+
+## Notifications
+
+Grindr only sends push notifications to its own app. Free Grind Retro asks iOS for background fetch: when iOS wakes it (every 15 minutes or more, at the system's discretion, more often if you use the app a lot), it checks the inbox and shows a local notification for new messages. Turn it on in **Me → Notifications**. While the app is open, messages arrive in real time.
+
+## Install
+
+1. Jailbreak and AppSync: see the main README of this repository.
+2. Download `FreeGrindRetro-<version>-iOS12.ipa` from the [free-grind-retro release](../../releases/tag/free-grind-retro).
+3. Open it in Filza and install.
+
+It also installs next to Free Grind on iOS 15+ (different bundle id), but there the TrollStore version of Free Grind is the better choice.
+
+## Build
+
+GitHub Actions (`.github/workflows/free-grind-retro.yml`) builds the Rust core for `aarch64-apple-ios` with an iOS 12.0 deployment target, fetches Open Grind's Google sign-in relay, builds the app with Theos (iOS 16.5 SDK, deployment target 12.0) and publishes the `.ipa`.
+
+## Credits
+
+- [Open Grind](https://git.opengrind.org/open-grind/open-grind) and [grindr.rs](https://git.opengrind.org/open-grind/grindr.rs), Open Grind Governance and contributors (MIT): API library, sign-in flows (`Resources/oauth_init.js`), endpoint reference.
+- [Free Grind](https://github.com/imaoreo/free-grind) by imaoreo (MIT): name, icon, colors, album and photo-saving features.
+
+Not affiliated with or endorsed by Grindr LLC. Using an unofficial client may break Grindr's Terms of Service; your account could be restricted.

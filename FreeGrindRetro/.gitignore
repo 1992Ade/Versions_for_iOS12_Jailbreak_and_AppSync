@@ -1,0 +1,7 @@
+core/target/
+.theos/
+packages/
+Payload/
+*.ipa
+Resources/google-authorize.json
+Resources/google-relay.js

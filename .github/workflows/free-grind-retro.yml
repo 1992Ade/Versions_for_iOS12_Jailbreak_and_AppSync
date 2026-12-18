@@ -1,0 +1,101 @@
+name: Free Grind Retro (iOS 12+)
+
+# Native client for iOS 12+ (jailbreak + AppSync). Rust core (grindr crate
+# from Open Grind) + Objective-C UIKit app built with Theos.
+on:
+  push:
+    branches: [free-grind-retro]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: free-grind-retro
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      THEOS: ${{ github.workspace }}/theos
+      IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+    defaults:
+      run:
+        working-directory: FreeGrindRetro
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rust target
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-ios
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: FreeGrindRetro/core
+
+      - name: Build the core (aarch64-apple-ios, iOS 12.0)
+        working-directory: FreeGrindRetro/core
+        run: cargo build --release --target aarch64-apple-ios
+
+      - name: Fetch Open Grind's Google sign-in relay
+        run: |
+          base=https://git.opengrind.org/open-grind/grindr-google-oauth-webextension/raw/branch/main/shared
+          curl -sfL "$base/google-authorize.json" -o Resources/google-authorize.json \
+            || echo "::warning::Google sign-in settings could not be fetched; Google sign-in will be unavailable in this build"
+          curl -sfL "$base/google-relay.js" -o Resources/google-relay.js \
+            || echo "::warning::Google relay script could not be fetched"
+          ls -la Resources
+
+      - name: Install build tools
+        run: brew install ldid make xz
+
+      - name: Theos and iOS 16.5 SDK
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          cd "$THEOS"
+          rm -rf sdks
+          git clone --depth 1 --filter=blob:none --no-checkout https://github.com/theos/sdks.git
+          cd sdks
+          git sparse-checkout init --cone
+          git sparse-checkout set iPhoneOS16.5.sdk
+          git checkout
+
+      - name: Build the app
+        run: |
+          gmake stage FINALPACKAGE=1 -j2
+          app=$(find .theos/_ -name "FreeGrindRetro.app" -type d | head -1)
+          test -n "$app"
+          echo "APP=$app" >> "$GITHUB_ENV"
+
+      - name: Package the .ipa
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          ldid -S Payload/FreeGrindRetro.app/FreeGrindRetro
+          otool -l Payload/FreeGrindRetro.app/FreeGrindRetro | grep -A3 -E "LC_VERSION_MIN_IPHONEOS|LC_BUILD_VERSION" | head -8
+          out="FreeGrindRetro-${version}-iOS12.ipa"
+          zip -qry "$out" Payload
+          echo "IPA=$out" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.IPA }}
+          path: FreeGrindRetro/${{ env.IPA }}
+
+      - name: Publish (rolling prerelease of this branch)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: free-grind-retro
+          target_commitish: ${{ github.sha }}
+          name: Free Grind Retro ${{ env.VERSION }} (iOS 12+)
+          prerelease: true
+          make_latest: false
+          files: FreeGrindRetro/${{ env.IPA }}
+          body: |
+            Free Grind Retro ${{ env.VERSION }}: native Grindr client for iOS 12+ (jailbreak + AppSync).
+            Install the .ipa with Filza (AppSync Unified required). Built from ${{ github.sha }}.

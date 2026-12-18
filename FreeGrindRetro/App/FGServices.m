@@ -1,0 +1,490 @@
+#import "FG.h"
+#import <objc/runtime.h>
+#import <UserNotifications/UserNotifications.h>
+
+#pragma mark - Image loader (memory + disk cache, CDN through the core)
+
+@interface FGImageLoader ()
+@property (nonatomic, strong) NSCache *memory;
+@property (nonatomic, copy) NSString *diskDir;
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSMutableArray *> *waiting;
+@end
+
+@implementation FGImageLoader
+
++ (instancetype)shared {
+	static FGImageLoader *loader;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ loader = [FGImageLoader new]; });
+	return loader;
+}
+
+- (instancetype)init {
+	if ((self = [super init])) {
+		_memory = [NSCache new];
+		_memory.totalCostLimit = 40 * 1024 * 1024;   // gentle on 1 GB devices
+		_waiting = [NSMutableDictionary dictionary];
+		_diskDir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject
+			stringByAppendingPathComponent:@"fg-images"];
+		[[NSFileManager defaultManager] createDirectoryAtPath:_diskDir withIntermediateDirectories:YES attributes:nil error:nil];
+		[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(clearMemory)
+			name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
+	}
+	return self;
+}
+
+- (void)clearMemory { [self.memory removeAllObjects]; }
+
+- (NSString *)diskPath:(NSString *)url {
+	NSUInteger h = url.hash;
+	return [self.diskDir stringByAppendingPathComponent:[NSString stringWithFormat:@"%lx-%lu", (unsigned long)h, (unsigned long)url.length]];
+}
+
+- (void)loadData:(NSString *)url completion:(void (^)(NSData *))completion {
+	NSString *path = [self diskPath:url];
+	NSData *disk = [NSData dataWithContentsOfFile:path];
+	if (disk) { completion(disk); return; }
+	@synchronized (self) {
+		NSMutableArray *list = self.waiting[url];
+		if (list) { [list addObject:[completion copy]]; return; }
+		self.waiting[url] = [NSMutableArray arrayWithObject:[completion copy]];
+	}
+	BOOL video = [url containsString:@".mp4"] || [url containsString:@"video"];
+	[[FGCore shared] fetchMedia:url video:video completion:^(NSData *data) {
+		if (data) [data writeToFile:path atomically:YES];
+		NSArray *list;
+		@synchronized (self) {
+			list = self.waiting[url];
+			[self.waiting removeObjectForKey:url];
+		}
+		for (void (^block)(NSData *) in list) block(data);
+	}];
+}
+
+- (void)load:(NSString *)url completion:(void (^)(UIImage *))completion {
+	if (!url.length) { completion(nil); return; }
+	UIImage *cached = [self.memory objectForKey:url];
+	if (cached) { completion(cached); return; }
+	[self loadData:url completion:^(NSData *data) {
+		UIImage *image = data ? [UIImage imageWithData:data] : nil;
+		if (image) {
+			// Decode off the main thread.
+			UIGraphicsBeginImageContextWithOptions(image.size, YES, image.scale);
+			[image drawAtPoint:CGPointZero];
+			UIImage *decoded = UIGraphicsGetImageFromCurrentImageContext() ?: image;
+			UIGraphicsEndImageContext();
+			image = decoded;
+			[self.memory setObject:image forKey:url cost:(NSUInteger)(image.size.width * image.size.height * image.scale * image.scale * 4)];
+		}
+		dispatch_async(dispatch_get_main_queue(), ^{ completion(image); });
+	}];
+}
+
+@end
+
+static char FGURLKey;
+
+@implementation UIImageView (FGLoad)
+
+- (void)fg_setURL:(NSString *)url placeholder:(UIImage *)placeholder {
+	objc_setAssociatedObject(self, &FGURLKey, url, OBJC_ASSOCIATION_COPY_NONATOMIC);
+	self.image = placeholder;
+	if (!url.length) return;
+	__weak UIImageView *weakSelf = self;
+	[[FGImageLoader shared] load:url completion:^(UIImage *image) {
+		UIImageView *view = weakSelf;
+		if (!view || !image) return;
+		if (![objc_getAssociatedObject(view, &FGURLKey) isEqualToString:url]) return;
+		view.image = image;
+	}];
+}
+
+@end
+
+#pragma mark - Location
+
+@interface FGLocation ()
+@property (nonatomic, strong) CLLocationManager *manager;
+@property (nonatomic, strong) NSMutableArray *pending;
+@property (nonatomic, readwrite, nullable) NSString *geohash;
+@end
+
+@implementation FGLocation
+
++ (instancetype)shared {
+	static FGLocation *loc;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ loc = [FGLocation new]; });
+	return loc;
+}
+
+- (instancetype)init {
+	if ((self = [super init])) {
+		_manager = [CLLocationManager new];
+		_manager.delegate = self;
+		_manager.desiredAccuracy = kCLLocationAccuracyHundredMeters;
+		_pending = [NSMutableArray array];
+		NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+		_manual = [d boolForKey:@"fg.loc.manual"];
+		_geohash = _manual ? [d stringForKey:@"fg.loc.manualHash"] : [d stringForKey:@"fg.loc.hash"];
+	}
+	return self;
+}
+
+- (NSString *)manualName { return [[NSUserDefaults standardUserDefaults] stringForKey:@"fg.loc.manualName"]; }
+
+- (void)setManualLatitude:(double)lat longitude:(double)lon name:(NSString *)name {
+	NSString *hash = [FGUtil geohashForLatitude:lat longitude:lon precision:12];
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[d setBool:YES forKey:@"fg.loc.manual"];
+	[d setObject:hash forKey:@"fg.loc.manualHash"];
+	[d setObject:name forKey:@"fg.loc.manualName"];
+	self.manual = YES;
+	self.geohash = hash;
+	[FGAPI updateLocation:hash];
+}
+
+- (void)clearManual {
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	[d setBool:NO forKey:@"fg.loc.manual"];
+	self.manual = NO;
+	self.geohash = [d stringForKey:@"fg.loc.hash"];
+}
+
+- (void)refresh:(void (^)(NSString *))completion {
+	if (self.manual) { completion(self.geohash); return; }
+	if (completion) [self.pending addObject:[completion copy]];
+	CLAuthorizationStatus status = [CLLocationManager authorizationStatus];
+	if (status == kCLAuthorizationStatusNotDetermined) {
+		[self.manager requestWhenInUseAuthorization];
+	} else if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
+		[self flush];
+	} else {
+		[self.manager requestLocation];
+	}
+}
+
+- (void)flush {
+	NSArray *list = [self.pending copy];
+	[self.pending removeAllObjects];
+	for (void (^b)(NSString *) in list) b(self.geohash);
+}
+
+- (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status {
+	if (status == kCLAuthorizationStatusAuthorizedWhenInUse || status == kCLAuthorizationStatusAuthorizedAlways) {
+		if (self.pending.count) [manager requestLocation];
+	} else if (status != kCLAuthorizationStatusNotDetermined) {
+		[self flush];
+	}
+}
+
+- (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
+	CLLocation *l = locations.lastObject;
+	if (l && !self.manual) {
+		self.geohash = [FGUtil geohashForLatitude:l.coordinate.latitude longitude:l.coordinate.longitude precision:12];
+		[[NSUserDefaults standardUserDefaults] setObject:self.geohash forKey:@"fg.loc.hash"];
+		if ([FGCore shared].hasSession) [FGAPI updateLocation:self.geohash];
+	}
+	[self flush];
+}
+
+- (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
+	[self flush];
+}
+
+@end
+
+#pragma mark - API (paths and bodies follow Open Grind's src/lib/api)
+
+static void FGReq(NSString *method, NSString *path, id body, FGJSONBlock completion) {
+	[[FGCore shared] request:method path:path body:body completion:completion ?: ^(id j, NSInteger s, NSError *e) {}];
+}
+
+static NSString *FGQuery(NSDictionary *params) {
+	NSMutableArray *parts = [NSMutableArray array];
+	NSMutableCharacterSet *allowed = [[NSCharacterSet URLQueryAllowedCharacterSet] mutableCopy];
+	[allowed removeCharactersInString:@"&=+?,"];
+	[params enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+		NSString *v = [value isKindOfClass:[NSNumber class]] && strcmp([value objCType], @encode(BOOL)) == 0
+			? ([value boolValue] ? @"true" : @"false") : [FGUtil str:value];
+		[parts addObject:[NSString stringWithFormat:@"%@=%@", key, [v stringByAddingPercentEncodingWithAllowedCharacters:allowed]]];
+	}];
+	return [parts componentsJoinedByString:@"&"];
+}
+
+@implementation FGAPI
+
++ (void)updateLocation:(NSString *)geohash {
+	if (!geohash.length) return;
+	// Coarsened like Open Grind (precision 8 ≈ 20 m).
+	FGReq(@"PUT", @"/v4/location", @{@"geohash": [geohash substringToIndex:MIN((NSUInteger)8, geohash.length)]}, nil);
+}
+
++ (void)cascadePage:(NSInteger)page filters:(NSDictionary *)filters completion:(FGJSONBlock)completion {
+	NSString *hash = [FGLocation shared].geohash;
+	if (!hash.length) { completion(nil, 0, [NSError errorWithDomain:@"FG" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Location unavailable. Allow location or set one in Me → Location."}]); return; }
+	NSMutableDictionary *q = [filters mutableCopy];
+	q[@"nearbyGeoHash"] = [hash substringToIndex:MIN((NSUInteger)8, hash.length)];
+	q[@"pageNumber"] = @(page);
+	FGReq(@"GET", [@"/v4/cascade?" stringByAppendingString:FGQuery(q)], nil, completion);
+}
+
++ (void)profile:(NSString *)profileId completion:(FGJSONBlock)completion {
+	FGReq(@"GET", [NSString stringWithFormat:@"/v7/profiles/%@", profileId], nil, completion);
+}
+
++ (void)recordView:(NSString *)profileId {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v5/views/%@", profileId], @{@"source": @"UNKNOWN", @"foundVia": [NSNull null]}, nil);
+}
+
++ (void)myProfile:(FGJSONBlock)completion {
+	NSString *me = [FGCore shared].profileId;
+	[self profile:me completion:completion];
+}
+
++ (void)patchMyProfile:(NSDictionary *)patch completion:(FGJSONBlock)completion {
+	FGReq(@"PATCH", @"/v4/me/profile", patch, completion);
+}
+
++ (void)inboxPage:(NSInteger)page completion:(FGJSONBlock)completion {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v4/inbox?page=%ld", (long)page], nil, completion);
+}
+
++ (void)messages:(NSString *)conversationId pageKey:(NSString *)pageKey completion:(FGJSONBlock)completion {
+	NSMutableDictionary *q = [@{@"profile": @"true"} mutableCopy];
+	if (pageKey.length) q[@"pageKey"] = pageKey;
+	FGReq(@"GET", [NSString stringWithFormat:@"/v5/chat/conversation/%@/message?%@", conversationId, FGQuery(q)], nil, completion);
+}
+
++ (void)markRead:(NSString *)conversationId messageId:(NSString *)messageId {
+	NSString *mid = messageId.length ? messageId : @"0:00000000-0000-0000-0000-000000000000";
+	FGReq(@"POST", [NSString stringWithFormat:@"/v4/chat/conversation/%@/read/%@", conversationId, mid], nil, nil);
+}
+
++ (void)sendMessage:(NSDictionary *)message to:(NSString *)profileId completion:(FGJSONBlock)completion {
+	NSString *ref = [FGUtil uuid];
+	NSDictionary *body = @{
+		@"type": message[@"type"],
+		@"target": @{@"type": @"Direct", @"targetId": @(profileId.longLongValue)},
+		@"body": message[@"body"],
+		@"ref": ref,
+	};
+	FGReq(@"POST", @"/v4/chat/message/send", body, completion);
+}
+
++ (void)deleteConversation:(NSString *)cid completion:(FGJSONBlock)completion {
+	FGReq(@"DELETE", [NSString stringWithFormat:@"/v4/chat/conversation/%@", cid], nil, completion);
+}
+
++ (void)pinConversation:(NSString *)cid pinned:(BOOL)pinned completion:(FGJSONBlock)completion {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v4/chat/conversation/%@/%@", cid, pinned ? @"pin" : @"unpin"], nil, completion);
+}
+
++ (void)muteConversation:(NSString *)cid muted:(BOOL)muted completion:(FGJSONBlock)completion {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v1/push/conversation/%@/%@", cid, muted ? @"mute" : @"unmute"], nil, completion);
+}
+
++ (void)unsendMessage:(NSString *)cid messageId:(NSString *)mid completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v4/chat/message/unsend", @{@"conversationId": cid, @"messageId": mid}, completion);
+}
+
++ (void)deleteMessage:(NSString *)cid messageId:(NSString *)mid completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v4/chat/message/delete", @{@"conversationId": cid, @"messageId": mid}, completion);
+}
+
++ (void)react:(NSString *)cid messageId:(NSString *)mid completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v4/chat/message/reaction", @{@"conversationId": cid, @"messageId": mid, @"reactionType": @1}, completion);
+}
+
++ (void)uploadChatImage:(NSData *)jpeg completion:(FGJSONBlock)completion {
+	[[FGCore shared] upload:@"/v5/chat/media/upload?takenOnGrindr=false" method:@"POST" contentType:@"image/jpeg" data:jpeg signed:YES completion:completion];
+}
+
++ (void)taps:(FGJSONBlock)completion { FGReq(@"GET", @"/v2/taps/received", nil, completion); }
+
++ (void)sendTap:(NSString *)profileId type:(NSInteger)tapType completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v2/taps/add", @{@"recipientId": @(profileId.longLongValue), @"tapType": @(tapType)}, completion);
+}
+
++ (void)views:(FGJSONBlock)completion { FGReq(@"GET", @"/v7/views/list", nil, completion); }
+
++ (void)favorite:(NSString *)profileId on:(BOOL)on completion:(FGJSONBlock)completion {
+	FGReq(on ? @"POST" : @"DELETE", [NSString stringWithFormat:@"/v3/me/favorites/%@", profileId], nil, completion);
+}
+
++ (void)block:(NSString *)profileId on:(BOOL)on completion:(FGJSONBlock)completion {
+	FGReq(on ? @"POST" : @"DELETE", [NSString stringWithFormat:@"/v3/me/blocks/%@", profileId], nil, completion);
+}
+
++ (void)blocks:(FGJSONBlock)completion { FGReq(@"GET", @"/v3.1/me/blocks", nil, completion); }
+
++ (void)note:(NSString *)profileId completion:(FGJSONBlock)completion {
+	FGReq(@"GET", [NSString stringWithFormat:@"/v1/favorites/notes/%@", profileId], nil, completion);
+}
+
++ (void)setNote:(NSString *)profileId text:(NSString *)text completion:(FGJSONBlock)completion {
+	if (!text.length) {
+		FGReq(@"DELETE", [NSString stringWithFormat:@"/v1/favorites/notes/%@", profileId], nil, completion);
+		return;
+	}
+	FGReq(@"PUT", [NSString stringWithFormat:@"/v1/favorites/notes/%@", profileId], @{@"notes": text, @"phoneNumber": @""}, completion);
+}
+
+// reason: SPAM, HARASSMENT_BULLYING, HATE_DISCRIMINATION, NUDITY_PORNOGRAPHY,
+// UNDERAGE, IMPERSONATION, ILLEGAL_ACTIVITY, SEXUAL_SOLICITATION,
+// SERIOUS_IN_PERSON_INCIDENT.
++ (void)report:(NSString *)profileId reason:(NSString *)reason comment:(NSString *)comment completion:(FGJSONBlock)completion {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v5/flags/%@", profileId],
+		@{@"reason": reason, @"comment": comment ?: @"", @"locations": @[@"PROFILE_INFORMATION"]}, completion);
+}
+
+// Albums a profile shared with me (Free Grind feature, absent from Open Grind).
++ (void)sharedAlbumsOf:(NSString *)profileId completion:(FGJSONBlock)completion {
+	FGReq(@"GET", [NSString stringWithFormat:@"/v2/albums/shares/%@", profileId], nil, completion);
+}
+
+// Marks the album as opened (the server counts views), then loads its content.
++ (void)openAlbum:(NSString *)albumId completion:(FGJSONBlock)completion {
+	FGReq(@"GET", [NSString stringWithFormat:@"/v3/albums/%@/view", albumId], nil, ^(id j, NSInteger s, NSError *e) {
+		FGReq(@"GET", [NSString stringWithFormat:@"/v2/albums/%@", albumId], nil, completion);
+	});
+}
+
++ (void)myAlbums:(FGJSONBlock)completion { FGReq(@"GET", @"/v1/albums", nil, completion); }
+
++ (void)createAlbum:(NSString *)name completion:(FGJSONBlock)completion {
+	FGReq(@"POST", @"/v2/albums", @{@"albumName": name}, completion);
+}
+
++ (void)renameAlbum:(NSString *)albumId name:(NSString *)name completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", [NSString stringWithFormat:@"/v2/albums/%@", albumId], @{@"albumName": name}, completion);
+}
+
++ (void)deleteAlbum:(NSString *)albumId completion:(FGJSONBlock)completion {
+	FGReq(@"DELETE", [NSString stringWithFormat:@"/v1/albums/%@", albumId], nil, completion);
+}
+
++ (void)deleteAlbumContent:(NSString *)albumId contentId:(NSString *)contentId completion:(FGJSONBlock)completion {
+	FGReq(@"DELETE", [NSString stringWithFormat:@"/v1/albums/%@/content/%@", albumId, contentId], nil, completion);
+}
+
++ (void)addImage:(NSData *)jpeg toAlbum:(NSString *)albumId completion:(FGJSONBlock)completion {
+	// Multipart form with a single "content" part, as Open Grind sends it.
+	NSString *path = [NSString stringWithFormat:@"/v1/albums/%@/content?isFresh=false", albumId];
+	NSString *boundary = [FGUtil uuid];
+	NSMutableData *body = [NSMutableData data];
+	[body appendData:[[NSString stringWithFormat:@"--%@\r\nContent-Disposition: form-data; name=\"content\"; filename=\"\"\r\nContent-Type: image/jpeg\r\n\r\n", boundary] dataUsingEncoding:NSUTF8StringEncoding]];
+	[body appendData:jpeg];
+	[body appendData:[[NSString stringWithFormat:@"\r\n--%@--\r\n", boundary] dataUsingEncoding:NSUTF8StringEncoding]];
+	[[FGCore shared] upload:path method:@"POST" contentType:[@"multipart/form-data; boundary=" stringByAppendingString:boundary]
+		data:body signed:NO completion:completion];
+}
+
++ (void)shareAlbum:(NSString *)albumId with:(NSString *)profileId completion:(FGJSONBlock)completion {
+	FGReq(@"POST", [NSString stringWithFormat:@"/v4/albums/%@/shares", albumId],
+		@{@"profiles": @[@{@"profileId": @(profileId.longLongValue), @"expirationType": @"INDEFINITE"}]}, completion);
+}
+
++ (void)unshareAlbum:(NSString *)albumId with:(NSString *)profileId completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", [NSString stringWithFormat:@"/v1/albums/%@/unshares", albumId],
+		@{@"profiles": @[@{@"profileId": @(profileId.longLongValue)}]}, completion);
+}
+
++ (void)uploadProfilePhoto:(NSData *)jpeg completion:(FGJSONBlock)completion {
+	[[FGCore shared] upload:@"/v4/media/upload?takenOnGrindr=false" method:@"POST" contentType:@"image/jpeg" data:jpeg signed:NO completion:completion];
+}
+
++ (void)saveProfilePhotos:(NSArray<NSString *> *)hashes completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", @"/v3/me/profile/images", @{
+		@"primaryImageHash": hashes.firstObject ?: [NSNull null],
+		@"secondaryImageHashes": hashes.count > 1 ? [hashes subarrayWithRange:NSMakeRange(1, hashes.count - 1)] : @[],
+	}, completion);
+}
+
++ (void)rightNowFeed:(FGJSONBlock)completion {
+	FGReq(@"GET", @"/v4/rightnow/feed?sort=DISTANCE", nil, completion);
+}
+
++ (void)placesSearch:(NSString *)query completion:(FGJSONBlock)completion {
+	FGReq(@"GET", [@"/v3/places/search?" stringByAppendingString:FGQuery(@{@"placeName": query})], nil, completion);
+}
+
++ (void)settings:(FGJSONBlock)completion { FGReq(@"GET", @"/v3/me/prefs/settings", nil, completion); }
+
++ (void)putSettings:(NSDictionary *)settings completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", @"/v3/me/prefs/settings", @{@"settings": settings}, completion);
+}
+
+@end
+
+#pragma mark - Notifier
+// Grindr only pushes to its own app. Here iOS wakes the app for background
+// fetch (roughly every 15 min or more, at the system's discretion), the app
+// checks the inbox and posts a local notification for new unread messages.
+
+@implementation FGNotifier
+
++ (instancetype)shared {
+	static FGNotifier *n;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{ n = [FGNotifier new]; });
+	return n;
+}
+
+- (BOOL)enabled { return [[NSUserDefaults standardUserDefaults] boolForKey:@"fg.notify"]; }
+
+- (void)setEnabled:(BOOL)enabled {
+	[[NSUserDefaults standardUserDefaults] setBool:enabled forKey:@"fg.notify"];
+	[[UIApplication sharedApplication] setMinimumBackgroundFetchInterval:
+		enabled ? UIApplicationBackgroundFetchIntervalMinimum : UIApplicationBackgroundFetchIntervalNever];
+	if (enabled) [self requestPermission];
+}
+
+- (void)requestPermission {
+	[[UNUserNotificationCenter currentNotificationCenter] requestAuthorizationWithOptions:
+		(UNAuthorizationOptionAlert | UNAuthorizationOptionSound | UNAuthorizationOptionBadge)
+		completionHandler:^(BOOL granted, NSError *error) {}];
+}
+
+- (void)resetBadge {
+	[UIApplication sharedApplication].applicationIconBadgeNumber = 0;
+}
+
+- (void)backgroundFetch:(void (^)(UIBackgroundFetchResult))completion {
+	if (!self.enabled || ![FGCore shared].hasSession) { completion(UIBackgroundFetchResultNoData); return; }
+	[FGAPI inboxPage:1 completion:^(id json, NSInteger status, NSError *error) {
+		if (error) { completion(UIBackgroundFetchResultFailed); return; }
+		NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+		NSDictionary *seen = [d dictionaryForKey:@"fg.notify.seen"] ?: @{};
+		NSMutableDictionary *next = [NSMutableDictionary dictionary];
+		NSInteger unreadTotal = 0, fresh = 0;
+		for (NSDictionary *entry in [FGUtil value:json path:@"entries"]) {
+			NSDictionary *data = entry[@"data"];
+			NSString *cid = [FGUtil str:data[@"conversationId"]];
+			NSInteger unread = [data[@"unreadCount"] integerValue];
+			NSNumber *activity = data[@"lastActivityTimestamp"];
+			if (!cid.length) continue;
+			next[cid] = activity ?: @0;
+			unreadTotal += unread;
+			if (unread > 0 && [data[@"muted"] boolValue] == NO &&
+				[activity doubleValue] > [seen[cid] doubleValue]) {
+				fresh++;
+				UNMutableNotificationContent *content = [UNMutableNotificationContent new];
+				content.title = [FGUtil str:data[@"name"]].length ? [FGUtil str:data[@"name"]] : @"Free Grind Retro";
+				NSString *text = [FGUtil str:[FGUtil value:data path:@"preview.text"]];
+				content.body = text.length ? text : @"New message";
+				content.sound = [UNNotificationSound defaultSound];
+				content.threadIdentifier = cid;
+				content.userInfo = @{@"conversationId": cid};
+				UNNotificationRequest *req = [UNNotificationRequest requestWithIdentifier:[NSString stringWithFormat:@"%@-%@", cid, activity]
+					content:content trigger:nil];
+				[[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:req withCompletionHandler:nil];
+			}
+		}
+		[d setObject:next forKey:@"fg.notify.seen"];
+		[UIApplication sharedApplication].applicationIconBadgeNumber = unreadTotal;
+		completion(fresh ? UIBackgroundFetchResultNewData : UIBackgroundFetchResultNoData);
+	}];
+}
+
+@end
