@@ -398,6 +398,7 @@
 - (void)wsEvent:(NSNotification *)note {
 	NSString *type = note.userInfo[@"type"];
 	NSDictionary *payload = note.userInfo[@"payload"];
+	if (![payload isKindOfClass:[NSDictionary class]]) return;
 	// Message events carry the message under "payload" (or are the message).
 	NSDictionary *message = [payload[@"payload"] isKindOfClass:[NSDictionary class]] ? payload[@"payload"] : payload;
 	if ([message[@"message"] isKindOfClass:[NSDictionary class]]) message = message[@"message"];

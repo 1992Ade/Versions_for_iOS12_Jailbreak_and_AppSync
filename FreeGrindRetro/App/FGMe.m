@@ -49,7 +49,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 - (NSArray *)sections {
 	return @[
 		@[@"View my profile", @"Edit profile", @"My photos", @"My albums"],
-		@[@"Location", @"Notifications", @"Real-time notifications", @"Account & privacy", @"Blocked profiles"],
+		@[@"Notifications", @"Real-time notifications", @"Account & privacy", @"Blocked profiles"],
 		@[@"About Free Grind Retro"],
 		@[@"Sign out"],
 	];
@@ -106,8 +106,22 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 }
 
 - (void)realtimeToggled:(UISwitch *)s {
-	[FGNotifier shared].realtime = s.on;
-	[self.tableView reloadData];
+	if (!s.on) {
+		[FGNotifier shared].realtime = NO;
+		[self.tableView reloadData];
+		return;
+	}
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Real-time notifications"
+		message:@"The app keeps running in the background with a silent audio session, so messages arrive at once and the inbox is checked every minute.\n\nThis uses noticeably more battery, which matters on older iPhones. Without it, iOS checks for new messages on its own schedule (every 15 minutes or more)."
+		preferredStyle:UIAlertControllerStyleAlert];
+	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *x) {
+		[s setOn:NO animated:YES];
+	}]];
+	[a addAction:[UIAlertAction actionWithTitle:@"Turn on" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[FGNotifier shared].realtime = YES;
+		[self.tableView reloadData];
+	}]];
+	[self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -118,7 +132,6 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 	else if ([title isEqualToString:@"Edit profile"]) vc = [[FGEditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"My photos"]) vc = [[FGMyPhotosViewController alloc] initWithCollectionViewLayout:[UICollectionViewFlowLayout new]];
 	else if ([title isEqualToString:@"My albums"]) vc = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
-	else if ([title isEqualToString:@"Location"]) vc = [[FGLocationViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"Account & privacy"]) vc = [[FGAccountSettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];
 	else if ([title isEqualToString:@"Blocked profiles"]) vc = [[FGBlockedViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title hasPrefix:@"About"]) { [self about]; return; }
@@ -608,72 +621,6 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 		if (e) [FGUtil alert:self title:@"Upload failed" message:e.localizedDescription];
 		[self load];
 	}];
-}
-
-@end
-
-#pragma mark - Location settings
-
-@interface FGLocationViewController () <UISearchBarDelegate>
-@property (nonatomic, strong) UISearchBar *search;
-@property (nonatomic, strong) NSArray *places;
-@end
-
-@implementation FGLocationViewController
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = @"Location";
-	self.tableView.backgroundColor = [FGTheme background];
-	self.search = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 52)];
-	self.search.barStyle = UIBarStyleBlack;
-	self.search.placeholder = @"Search a place";
-	self.search.delegate = self;
-	self.search.keyboardAppearance = UIKeyboardAppearanceDark;
-	self.tableView.tableHeaderView = self.search;
-}
-
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
-	[searchBar resignFirstResponder];
-	[FGAPI placesSearch:searchBar.text completion:^(id json, NSInteger s, NSError *e) {
-		NSArray *list = [FGUtil value:json path:@"places"];
-		self.places = [list isKindOfClass:[NSArray class]] ? list : @[];
-		[self.tableView reloadData];
-	}];
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 1 : self.places.count; }
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return section == 0 ? @"Automatic uses this iPhone's location. A manual place moves you there in the grid." : nil;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = FGCell(UITableViewCellStyleSubtitle);
-	if (indexPath.section == 0) {
-		cell.textLabel.text = @"Use my location (automatic)";
-		cell.accessoryType = [FGLocation shared].manual ? UITableViewCellAccessoryNone : UITableViewCellAccessoryCheckmark;
-		if ([FGLocation shared].manual) cell.detailTextLabel.text = [NSString stringWithFormat:@"Now: %@", [[FGLocation shared] manualName] ?: @"manual"];
-	} else {
-		NSDictionary *p = self.places[indexPath.row];
-		cell.textLabel.text = [FGUtil str:p[@"name"]];
-		cell.detailTextLabel.text = [FGUtil str:p[@"address"]];
-	}
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 0) {
-		[[FGLocation shared] clearManual];
-		[[FGLocation shared] refresh:nil];
-	} else {
-		NSDictionary *p = self.places[indexPath.row];
-		[[FGLocation shared] setManualLatitude:[p[@"lat"] doubleValue] longitude:[p[@"lon"] doubleValue] name:[FGUtil str:p[@"name"]]];
-	}
-	[self.navigationController popViewControllerAnimated:YES];
 }
 
 @end

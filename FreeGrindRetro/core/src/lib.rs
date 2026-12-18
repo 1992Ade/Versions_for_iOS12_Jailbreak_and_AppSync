@@ -231,7 +231,7 @@ pub extern "C" fn fg_sign_in_email(
 	signed_in_result(result)
 }
 
-/// `provider`: "google" (access token) or "apple" (authorization code).
+/// `provider`: "google" or "facebook" (access token), "apple" (authorization code).
 #[no_mangle]
 pub extern "C" fn fg_sign_in_third_party(
 	provider: *const c_char,
@@ -249,6 +249,11 @@ pub extern "C" fn fg_sign_in_third_party(
 			"google" => {
 				client
 					.sign_in_with_google_at_geohash(&token, geohash.as_deref())
+					.await
+			}
+			"facebook" => {
+				client
+					.sign_in_with_facebook_at_geohash(&token, geohash.as_deref())
 					.await
 			}
 			_ => client.sign_in_with_apple(&token).await,

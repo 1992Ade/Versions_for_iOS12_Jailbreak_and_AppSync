@@ -204,6 +204,8 @@
 	[google addTarget:self action:@selector(signInGoogle) forControlEvents:UIControlEventTouchUpInside];
 	UIButton *apple = [FGTheme secondaryButton:@"Continue with Apple"];
 	[apple addTarget:self action:@selector(signInApple) forControlEvents:UIControlEventTouchUpInside];
+	UIButton *facebook = [FGTheme secondaryButton:@"Continue with Facebook"];
+	[facebook addTarget:self action:@selector(signInFacebook) forControlEvents:UIControlEventTouchUpInside];
 
 	UILabel *note = [FGTheme label:12 weight:UIFontWeightRegular color:[FGTheme muted]];
 	note.numberOfLines = 0;
@@ -213,7 +215,7 @@
 	self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhite];
 	self.spinner.hidesWhenStopped = YES;
 
-	self.stack = [[UIStackView alloc] initWithArrangedSubviews:@[logo, title, sub, self.email, self.password, signIn, google, apple, self.spinner, note]];
+	self.stack = [[UIStackView alloc] initWithArrangedSubviews:@[logo, title, sub, self.email, self.password, signIn, google, apple, facebook, self.spinner, note]];
 	self.stack.axis = UILayoutConstraintAxisVertical;
 	self.stack.spacing = 14;
 	self.stack.translatesAutoresizingMaskIntoConstraints = NO;
@@ -279,6 +281,7 @@
 
 - (void)signInGoogle { [self signInWith:@"google"]; }
 - (void)signInApple { [self signInWith:@"apple"]; }
+- (void)signInFacebook { [self signInWith:@"facebook"]; }
 
 @end
 
@@ -322,7 +325,8 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = [self.provider isEqualToString:@"apple"] ? @"Sign in with Apple" : @"Sign in with Google";
+	self.title = [self.provider isEqualToString:@"apple"] ? @"Sign in with Apple"
+		: [self.provider isEqualToString:@"facebook"] ? @"Sign in with Facebook" : @"Sign in with Google";
 	self.view.backgroundColor = [UIColor whiteColor];
 	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
 
@@ -337,6 +341,18 @@
 			[NSURLQueryItem queryItemWithName:@"redirect_uri" value:@"https://web.grindr.com/apple-login"],
 			[NSURLQueryItem queryItemWithName:@"response_type" value:@"code"],
 			[NSURLQueryItem queryItemWithName:@"response_mode" value:@"fragment"],
+			[NSURLQueryItem queryItemWithName:@"state" value:self.nonce],
+		];
+		start = c.URL;
+	} else if ([self.provider isEqualToString:@"facebook"]) {
+		// Grindr Web's Facebook app, token returned in the fragment of web.grindr.com/.
+		NSURLComponents *c = [NSURLComponents componentsWithString:@"https://www.facebook.com/v16.0/dialog/oauth"];
+		c.queryItems = @[
+			[NSURLQueryItem queryItemWithName:@"client_id" value:@"1273378622718674"],
+			[NSURLQueryItem queryItemWithName:@"redirect_uri" value:@"https://web.grindr.com/"],
+			[NSURLQueryItem queryItemWithName:@"response_type" value:@"token"],
+			[NSURLQueryItem queryItemWithName:@"scope" value:@"public_profile,email"],
+			[NSURLQueryItem queryItemWithName:@"display" value:@"popup"],
 			[NSURLQueryItem queryItemWithName:@"state" value:self.nonce],
 		];
 		start = c.URL;
@@ -411,6 +427,20 @@
 		if (![q[@"nonce"] isEqualToString:self.nonce]) [self finish:nil error:@"Sign-in could not be verified."];
 		else if (q[@"token"]) [self finish:q[@"token"] error:nil];
 		else [self finish:nil error:q[@"error"] ?: @"Google refused the sign-in."];
+		return;
+	}
+	if ([self.provider isEqualToString:@"facebook"] && [url.host isEqualToString:@"web.grindr.com"] &&
+		(url.path.length == 0 || [url.path isEqualToString:@"/"])) {
+		NSDictionary *f = [self pairs:url.fragment ?: @""];
+		NSDictionary *q = [self pairs:url.query ?: @""];
+		decisionHandler(WKNavigationActionPolicyCancel);
+		if (q[@"error"]) {
+			[self finish:nil error:[q[@"error"] isEqualToString:@"access_denied"] ? nil : (q[@"error_description"] ?: @"Facebook refused the sign-in.")];
+		} else if (f[@"access_token"] && [f[@"state"] isEqualToString:self.nonce]) {
+			[self finish:f[@"access_token"] error:nil];
+		} else {
+			[self finish:nil error:@"Sign-in could not be verified."];
+		}
 		return;
 	}
 	NSString *scheme = url.scheme.lowercaseString;

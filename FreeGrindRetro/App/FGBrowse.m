@@ -112,7 +112,20 @@
 	]];
 
 	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Filters" style:UIBarButtonItemStylePlain target:self action:@selector(filters)];
+	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Location" style:UIBarButtonItemStylePlain target:self action:@selector(location)];
 	[[FGLocation shared] refresh:^(NSString *geohash) { [self reload]; }];
+}
+
+- (void)location {
+	FGLocationViewController *vc = [FGLocationViewController new];
+	__weak typeof(self) weakSelf = self;
+	vc.onChange = ^{ [weakSelf reload]; };
+	[self.navigationController pushViewController:vc animated:YES];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+	[super viewWillAppear:animated];
+	self.navigationItem.leftBarButtonItem.title = [FGLocation shared].manual ? @"📍 Moved" : @"Location";
 }
 
 - (void)filters {

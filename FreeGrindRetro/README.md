@@ -11,15 +11,15 @@ It is not a port of the Free Grind / Open Grind interface: those run in a WebVie
 
 | Area | What works |
 |---|---|
-| Sign-in | Email and password, Google, Apple (the same web flows as Open Grind) |
-| Browse | Nearby grid, infinite scroll, filters (online, photo, face, album, new, Right Now, favorites, age), 3–5 columns |
+| Sign-in | Email and password, Google, Apple, Facebook (the same web flows as Open Grind) |
+| Browse | Nearby grid, location on a map (drop a pin to move there, or use GPS; saved places), infinite scroll, filters (online, photo, face, album, new, Right Now, favorites, age), 3–5 columns |
 | Profiles | Photos, details, distance, tap, favorite, private note, block, report |
 | **Shared albums** | Albums a profile shared with you, listed on their profile and opened from chat (Free Grind feature, absent from Open Grind) |
 | **Photo saving** | Save public profile photos and ordinary chat photos to Photos (Free Grind feature) |
 | Chats | Inbox with pin, mute, delete; real-time conversation; text, photo, view-once photo, voice message, GIF (GIPHY), gaymoji, album sharing, location; unsend, delete for me, react; voice and video playback |
 | Interest | Taps received, viewers |
 | Right Now | Nearby feed; create, edit and hide your post (text, photo, hosting, location sharing) |
-| Me | Edit profile, profile photos (add, order, remove), albums (create, rename, delete, add photos), account and privacy settings (incognito, hide views, approximate distance…), blocked list, manual location |
+| Me | Edit profile, profile photos (add, order, remove), albums (create, rename, delete, add photos), account and privacy settings (incognito, hide views, approximate distance…), blocked list |
 | Notifications | Real time or periodic (see below) |
 
 Not saved on purpose: view-once photos and the content of albums other people share with you stay in the app, as their senders intended.

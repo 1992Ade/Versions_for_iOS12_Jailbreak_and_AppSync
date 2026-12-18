@@ -36,6 +36,9 @@ extern NSString *const FGInboxChangedNotification;
 
 @interface FGUtil : NSObject
 + (NSString *)geohashForLatitude:(double)lat longitude:(double)lon precision:(NSInteger)precision;
++ (CLLocationCoordinate2D)coordinateForGeohash:(NSString *)geohash;
+// 12-character geohash snapped to a 0.001° grid, as Open Grind sends it.
++ (NSString *)coarseGeohash:(NSString *)geohash;
 + (NSString *)distanceText:(nullable NSNumber *)meters;
 + (NSString *)agoText:(nullable NSNumber *)timestampMs;
 + (BOOL)isOnline:(nullable NSNumber *)onlineUntilMs;
@@ -219,7 +222,10 @@ extern NSString *const FGInboxChangedNotification;
 @interface FGBlockedViewController : UITableViewController
 @end
 
-@interface FGLocationViewController : UITableViewController
+// Map: tap or long-press to place a pin, then use it as your location;
+// or go back to GPS. Saved places are kept for quick reuse.
+@interface FGLocationViewController : UIViewController
+@property (nonatomic, copy, nullable) void (^onChange)(void);
 @end
 
 @interface FGFiltersViewController : UITableViewController

@@ -218,14 +218,14 @@ static NSString *FGQuery(NSDictionary *params) {
 + (void)updateLocation:(NSString *)geohash {
 	if (!geohash.length) return;
 	// Coarsened like Open Grind (precision 8 ≈ 20 m).
-	FGReq(@"PUT", @"/v4/location", @{@"geohash": [geohash substringToIndex:MIN((NSUInteger)8, geohash.length)]}, nil);
+	FGReq(@"PUT", @"/v4/location", @{@"geohash": [FGUtil coarseGeohash:geohash]}, nil);
 }
 
 + (void)cascadePage:(NSInteger)page filters:(NSDictionary *)filters completion:(FGJSONBlock)completion {
 	NSString *hash = [FGLocation shared].geohash;
 	if (!hash.length) { completion(nil, 0, [NSError errorWithDomain:@"FG" code:1 userInfo:@{NSLocalizedDescriptionKey: @"Location unavailable. Allow location or set one in Me → Location."}]); return; }
 	NSMutableDictionary *q = [filters mutableCopy];
-	q[@"nearbyGeoHash"] = [hash substringToIndex:MIN((NSUInteger)8, hash.length)];
+	q[@"nearbyGeoHash"] = [FGUtil coarseGeohash:hash];
 	q[@"pageNumber"] = @(page);
 	FGReq(@"GET", [@"/v4/cascade?" stringByAppendingString:FGQuery(q)], nil, completion);
 }
@@ -561,6 +561,7 @@ static NSString *FGQuery(NSDictionary *params) {
 	NSString *type = note.userInfo[@"type"];
 	if (![type hasPrefix:@"chat.v1.message"]) return;
 	NSDictionary *payload = note.userInfo[@"payload"];
+	if (![payload isKindOfClass:[NSDictionary class]]) return;
 	NSDictionary *m = [payload[@"payload"] isKindOfClass:[NSDictionary class]] ? payload[@"payload"] : payload;
 	if ([m[@"message"] isKindOfClass:[NSDictionary class]]) m = m[@"message"];
 	NSString *sender = [FGUtil str:m[@"senderId"]];

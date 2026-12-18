@@ -41,6 +41,9 @@ static UIColor *FGHex(uint32_t rgb) {
 	[UITextField appearance].keyboardAppearance = UIKeyboardAppearanceDark;
 	[UITextView appearance].keyboardAppearance = UIKeyboardAppearanceDark;
 	[UIRefreshControl appearance].tintColor = [self muted];
+	// Alerts and action sheets are white: keep iOS's blue there.
+	[UIView appearanceWhenContainedInInstancesOfClasses:@[[UIAlertController class]]].tintColor =
+		[UIColor colorWithRed:0 green:122 / 255.0 blue:1 alpha:1];
 }
 
 + (UIButton *)primaryButton:(NSString *)title {
@@ -117,6 +120,32 @@ static UIColor *FGHex(uint32_t rgb) {
 	return hash;
 }
 
++ (CLLocationCoordinate2D)coordinateForGeohash:(NSString *)geohash {
+	static const char base32[] = "0123456789bcdefghjkmnpqrstuvwxyz";
+	double latR[2] = {-90, 90}, lonR[2] = {-180, 180};
+	BOOL even = YES;
+	for (NSUInteger i = 0; i < geohash.length; i++) {
+		const char *pos = strchr(base32, tolower([geohash characterAtIndex:i]));
+		if (!pos) break;
+		int idx = (int)(pos - base32);
+		for (int b = 4; b >= 0; b--) {
+			int bit = (idx >> b) & 1;
+			double *r = even ? lonR : latR;
+			double mid = (r[0] + r[1]) / 2;
+			if (bit) r[0] = mid; else r[1] = mid;
+			even = !even;
+		}
+	}
+	return CLLocationCoordinate2DMake((latR[0] + latR[1]) / 2, (lonR[0] + lonR[1]) / 2);
+}
+
++ (NSString *)coarseGeohash:(NSString *)geohash {
+	if (!geohash.length) return @"";
+	CLLocationCoordinate2D c = [self coordinateForGeohash:geohash];
+	double lat = round(c.latitude * 1000) / 1000, lon = round(c.longitude * 1000) / 1000;
+	return [self geohashForLatitude:lat longitude:lon precision:12];
+}
+
 + (NSString *)distanceText:(NSNumber *)meters {
 	if (![meters isKindOfClass:[NSNumber class]]) return @"";
 	double m = meters.doubleValue;
@@ -145,10 +174,28 @@ static UIColor *FGHex(uint32_t rgb) {
 	return data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"null";
 }
 
+// JSON null becomes "absent": calling boolValue/integerValue on NSNull crashes.
+static id FGStripNulls(id object) {
+	if ([object isKindOfClass:[NSDictionary class]]) {
+		NSMutableDictionary *d = [NSMutableDictionary dictionaryWithCapacity:[object count]];
+		[(NSDictionary *)object enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
+			if (value != [NSNull null]) d[key] = FGStripNulls(value);
+		}];
+		return d;
+	}
+	if ([object isKindOfClass:[NSArray class]]) {
+		NSMutableArray *a = [NSMutableArray arrayWithCapacity:[object count]];
+		for (id value in (NSArray *)object) if (value != [NSNull null]) [a addObject:FGStripNulls(value)];
+		return a;
+	}
+	return object;
+}
+
 + (id)parseJSON:(NSString *)text {
 	NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
 	if (!data) return nil;
-	return [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+	id json = [NSJSONSerialization JSONObjectWithData:data options:NSJSONReadingAllowFragments error:nil];
+	return json ? FGStripNulls(json) : nil;
 }
 
 + (NSString *)thumbURL:(NSString *)hash {
@@ -166,6 +213,7 @@ static UIColor *FGHex(uint32_t rgb) {
 }
 
 + (id)value:(id)object path:(NSString *)keyPath {
+	if (!keyPath.length) return object;
 	id cur = object;
 	for (NSString *key in [keyPath componentsSeparatedByString:@"."]) {
 		if (![cur isKindOfClass:[NSDictionary class]]) return nil;
