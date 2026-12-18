@@ -203,3 +203,5 @@
 "iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the TrollBox Close All tweak, right in the app switcher." = "iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the TrollBox Close All tweak, right in the app switcher.";
 "This build doesn't contain the tweak. Download it from the iOS 12 versions release instead." = "This build doesn't contain the tweak. Download it from the iOS 12 versions release instead.";
 "Install" = "Install";
+"Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org.";
+"Add to purchases, then pick a version." = "Add to purchases, then pick a version.";

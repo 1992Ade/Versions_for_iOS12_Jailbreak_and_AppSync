@@ -159,7 +159,12 @@
 // 2: Patch an existing IPA from Files
 // 3: Installed apps
 
+#if TB_LEGACY
+// iOS 12 build: no "Patch an existing IPA" (section 3) — of no use there.
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 3; }
+#else
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 4; }
+#endif
 
 // 0: preamble card
 // 1: Start from AppStore URL
@@ -179,7 +184,11 @@
 
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (s == 0) {
+#if TB_LEGACY
+        return TBL(@"Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org.");
+#else
         return TBL(@"Port of Muffinstore (mineek) + MinimumOSVersion patcher. Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org.");
+#endif
     }
     if (s == 2) return TBL(@"Tap an installed app to see its version history.");
     if (s == 3) {
@@ -200,7 +209,11 @@
         cell.textLabel.text = TBL(@"📦  AppRepack · install older or newer app versions");
         cell.textLabel.textColor = [TBTheme primaryText];
         cell.textLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+#if TB_LEGACY
+        cell.detailTextLabel.text = TBL(@"Add to purchases, then pick a version.");
+#else
         cell.detailTextLabel.text = TBL(@"Add to purchases, then pick a version. Patch an IPA at the bottom.");
+#endif
         cell.detailTextLabel.numberOfLines = 0;
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;

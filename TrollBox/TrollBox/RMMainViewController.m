@@ -118,7 +118,12 @@
     orphans.globPattern = nil;
     orphans.needsRoot = NO;
     orphans.orphanContainers = YES;
+#if !TB_LEGACY
+    // iOS 12 build: removed. Tested twice on a 5s (12.5.8): apps that were
+    // still installed (LocalSend, Messages…) lost their data — running as
+    // root, the installed-apps check can't be trusted there.
     [arr addObject:orphans];
+#endif
 
     // --- Per-app data piles (what gets listed under Settings → Storage
     //     → "App Data" in a bloated sum) ---
@@ -339,7 +344,12 @@
                   preferredStyle:UIAlertControllerStyleAlert];
     [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Install")
                                            style:UIAlertActionStyleDefault
-                                         handler:^(UIAlertAction *a) { [self handOffCloseAllDeb]; }]];
+                                         handler:^(UIAlertAction *a) {
+        // Wait for the alert to be gone: presented during its dismissal, the
+        // "Open in…" menu closed by itself before Sileo could be picked.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{ [self handOffCloseAllDeb]; });
+    }]];
     [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:ac animated:YES completion:nil];
 }

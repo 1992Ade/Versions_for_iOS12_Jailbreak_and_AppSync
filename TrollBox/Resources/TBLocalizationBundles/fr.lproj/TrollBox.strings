@@ -818,3 +818,5 @@ Changer la source (ou le niveau) relit une adresse différente, ce qui nécessit
 "iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the TrollBox Close All tweak, right in the app switcher." = "iOS 12 n'a pas de widgets d'écran d'accueil. Sur un iOS 12 jailbreaké, fermer toutes les apps se fait avec le tweak TrollBox Close All, directement dans le sélecteur d'apps.";
 "This build doesn't contain the tweak. Download it from the iOS 12 versions release instead." = "Cette version ne contient pas le tweak. Télécharge-le depuis la release des versions iOS 12.";
 "Install" = "Installer";
+"Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "Portage de Muffinstore (mineek). Utilise le téléchargement natif de l'App Store (SKUIItemStateCenter) via ta session Apple ID active — TrollBox ne voit jamais ton mot de passe. Historique des versions depuis apis.bilin.eu.org.";
+"Add to purchases, then pick a version." = "Ajoute aux achats, puis choisis une version.";
