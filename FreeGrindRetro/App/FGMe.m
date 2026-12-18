@@ -68,7 +68,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 1) {
-		return @"Notifications: Grindr only pushes to its own app. Free Grind Retro checks your inbox when iOS wakes it in the background (every 15 minutes or more) and shows a local notification.\n\nReal time keeps the app running in the background with a silent audio session, so every message is notified at once. It uses more battery, and iOS can still close the app when memory runs low.";
+		return @"Notifications: Grindr only pushes to its own app. Free Grind Retro checks your inbox when iOS wakes it in the background (every 15 minutes or more) and shows a local notification.\n\nReal time keeps the app running in the background with a silent audio session, so every message is notified at once, and the inbox is also checked every minute. It uses more battery, and iOS can still close the app when memory runs low.";
 	}
 	return nil;
 }

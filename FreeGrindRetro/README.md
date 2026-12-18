@@ -28,7 +28,7 @@ Not saved on purpose: view-once photos and the content of albums other people sh
 
 Grindr only sends push notifications to its own app, so Free Grind Retro offers two modes in **Me**:
 
-- **Real-time notifications**: the app keeps running in the background with a silent audio session, its WebSocket stays open and every message is notified immediately. Costs battery; iOS may still close the app when memory runs low (1 GB iPhones).
+- **Real-time notifications**: the app keeps running in the background with a silent audio session, its WebSocket stays open and every message is notified immediately; the inbox is also checked every minute in case the connection dropped. Costs battery; iOS may still close the app when memory runs low (1 GB iPhones).
 - **Notifications** (periodic): iOS wakes the app for background fetch (every 15 minutes or more, at the system's discretion), it checks the inbox and notifies new messages.
 
 Account creation is not available, as in Open Grind: create the account in the official app or on web.grindr.com.
@@ -39,7 +39,7 @@ Account creation is not available, as in Open Grind: create the account in the o
 2. Download `FreeGrindRetro-<version>-iOS12.ipa` from the [free-grind-retro release](../../releases/tag/free-grind-retro).
 3. Open it in Filza and install.
 
-It also installs next to Free Grind on iOS 15+ (different bundle id), but there the TrollStore version of Free Grind is the better choice.
+The same .ipa also installs with TrollStore on iOS 14–17 (no jailbreak needed); both notification modes work there too.
 
 ## Build
 

@@ -450,6 +450,7 @@ static NSString *FGQuery(NSDictionary *params) {
 @interface FGNotifier ()
 @property (nonatomic, strong) AVAudioPlayer *silence;
 @property (nonatomic) BOOL inBackground;
+@property (nonatomic, strong) NSTimer *poll;
 @end
 
 @implementation FGNotifier
@@ -521,12 +522,37 @@ static NSString *FGQuery(NSDictionary *params) {
 
 - (void)enterBackground {
 	self.inBackground = YES;
-	if (self.realtime && [FGCore shared].hasSession) [self startSilence];
+	if (self.realtime && [FGCore shared].hasSession) {
+		[self startSilence];
+		// Safety net: check the inbox every minute in case the socket dropped
+		// silently (mobile network changes). Already notified messages are skipped.
+		[self.poll invalidate];
+		self.poll = [NSTimer scheduledTimerWithTimeInterval:60 target:self selector:@selector(pollInbox) userInfo:nil repeats:YES];
+		self.poll.tolerance = 5;
+	}
 }
 
 - (void)enterForeground {
 	self.inBackground = NO;
+	[self.poll invalidate];
+	self.poll = nil;
 	[self stopSilence];
+}
+
+- (void)pollInbox {
+	if (!self.inBackground || !self.realtime) return;
+	[self backgroundFetch:^(UIBackgroundFetchResult result) {}];
+}
+
+// Marks a conversation as notified up to this time, so the inbox check does
+// not notify the same message again.
+- (void)markSeen:(NSString *)conversationId at:(NSNumber *)timestamp {
+	if (!conversationId.length || !timestamp) return;
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSMutableDictionary *seen = [[d dictionaryForKey:@"fg.notify.seen"] mutableCopy] ?: [NSMutableDictionary dictionary];
+	if ([seen[conversationId] doubleValue] >= timestamp.doubleValue) return;
+	seen[conversationId] = timestamp;
+	[d setObject:seen forKey:@"fg.notify.seen"];
 }
 
 // While in background (real time on), notify each incoming message.
@@ -544,6 +570,7 @@ static NSString *FGQuery(NSDictionary *params) {
 	NSString *last = [d stringForKey:@"fg.notify.lastMessage"];
 	if ([last isEqualToString:mid]) return;
 	[d setObject:mid forKey:@"fg.notify.lastMessage"];
+	[self markSeen:[FGUtil str:m[@"conversationId"]] at:m[@"timestamp"]];
 
 	NSString *msgType = [FGUtil str:m[@"type"]];
 	NSString *text = [FGUtil str:[FGUtil value:m path:@"body.text"]];
@@ -589,7 +616,7 @@ static NSString *FGQuery(NSDictionary *params) {
 		if (error) { completion(UIBackgroundFetchResultFailed); return; }
 		NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 		NSDictionary *seen = [d dictionaryForKey:@"fg.notify.seen"] ?: @{};
-		NSMutableDictionary *next = [NSMutableDictionary dictionary];
+		NSMutableDictionary *next = [seen mutableCopy];
 		NSInteger unreadTotal = 0, fresh = 0;
 		for (NSDictionary *entry in [FGUtil value:json path:@"entries"]) {
 			NSDictionary *data = entry[@"data"];
@@ -597,7 +624,7 @@ static NSString *FGQuery(NSDictionary *params) {
 			NSInteger unread = [data[@"unreadCount"] integerValue];
 			NSNumber *activity = data[@"lastActivityTimestamp"];
 			if (!cid.length) continue;
-			next[cid] = activity ?: @0;
+			if ([activity doubleValue] > [next[cid] doubleValue]) next[cid] = activity;
 			unreadTotal += unread;
 			if (unread > 0 && [data[@"muted"] boolValue] == NO &&
 				[activity doubleValue] > [seen[cid] doubleValue]) {
