@@ -472,6 +472,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 @property (nonatomic) BOOL mine;
 @property (nonatomic, strong) NSArray *content;
 @property (nonatomic, strong) UILabel *empty;
+@property (nonatomic, strong) UIDocumentInteractionController *doc;
 @end
 
 @implementation FGAlbumViewController
@@ -566,9 +567,9 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 				if (!data) return;
 				NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"fg-album.mp4"];
 				[data writeToFile:path atomically:YES];
-				UIDocumentInteractionController *doc = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:path]];
-				doc.delegate = (id<UIDocumentInteractionControllerDelegate>)self;
-				[doc presentPreviewAnimated:YES];
+				self.doc = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:path]];
+				self.doc.delegate = (id<UIDocumentInteractionControllerDelegate>)self;
+				[self.doc presentPreviewAnimated:YES];
 			});
 		}];
 		return;

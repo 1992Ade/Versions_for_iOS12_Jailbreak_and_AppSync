@@ -213,6 +213,7 @@
 @property (nonatomic) BOOL loadingOlder;
 @property (nonatomic) BOOL noMore;
 @property (nonatomic) BOOL nextImageViewOnce;
+@property (nonatomic, strong) UIDocumentInteractionController *doc;
 @end
 
 @implementation FGChatViewController
@@ -345,7 +346,9 @@
 		byId[mid] = m;
 	}
 	NSArray *sorted = [byId.allValues sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-		return [a[@"timestamp"] compare:b[@"timestamp"]];
+		double ta = [a[@"timestamp"] respondsToSelector:@selector(doubleValue)] ? [a[@"timestamp"] doubleValue] : 0;
+		double tb = [b[@"timestamp"] respondsToSelector:@selector(doubleValue)] ? [b[@"timestamp"] doubleValue] : 0;
+		return ta < tb ? NSOrderedAscending : ta > tb ? NSOrderedDescending : NSOrderedSame;
 	}];
 	[self.messages setArray:sorted];
 }
@@ -680,9 +683,9 @@
 			NSString *ext = [url containsString:@".mp4"] || [url containsString:@"video"] ? @"mp4" : @"m4a";
 			NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"fg-play.%@", ext]];
 			[data writeToFile:path atomically:YES];
-			UIDocumentInteractionController *doc = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:path]];
-			doc.delegate = (id<UIDocumentInteractionControllerDelegate>)self;
-			[doc presentPreviewAnimated:YES];
+			self.doc = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:path]];
+			self.doc.delegate = (id<UIDocumentInteractionControllerDelegate>)self;
+			[self.doc presentPreviewAnimated:YES];
 		});
 	}];
 }

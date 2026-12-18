@@ -2,6 +2,7 @@
 #import <objc/runtime.h>
 #import <UserNotifications/UserNotifications.h>
 #import <AVFoundation/AVFoundation.h>
+#import <ImageIO/ImageIO.h>
 
 #pragma mark - Image loader (memory + disk cache, CDN through the core)
 
@@ -67,15 +68,28 @@
 	UIImage *cached = [self.memory objectForKey:url];
 	if (cached) { completion(cached); return; }
 	[self loadData:url completion:^(NSData *data) {
-		UIImage *image = data ? [UIImage imageWithData:data] : nil;
+		// Decode a downsampled bitmap off the main thread: a full-size chat
+		// photo decoded as is takes tens of MB, too much for a 1 GB iPhone.
+		UIImage *image = nil;
+		if (data.length) {
+			CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+			if (src && CGImageSourceGetCount(src) > 0) {
+				NSDictionary *opts = @{
+					(id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+					(id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+					(id)kCGImageSourceShouldCacheImmediately: @YES,
+					(id)kCGImageSourceThumbnailMaxPixelSize: @1400,
+				};
+				CGImageRef cg = CGImageSourceCreateThumbnailAtIndex(src, 0, (__bridge CFDictionaryRef)opts);
+				if (cg) {
+					image = [UIImage imageWithCGImage:cg];
+					CGImageRelease(cg);
+				}
+			}
+			if (src) CFRelease(src);
+		}
 		if (image) {
-			// Decode off the main thread.
-			UIGraphicsBeginImageContextWithOptions(image.size, YES, image.scale);
-			[image drawAtPoint:CGPointZero];
-			UIImage *decoded = UIGraphicsGetImageFromCurrentImageContext() ?: image;
-			UIGraphicsEndImageContext();
-			image = decoded;
-			[self.memory setObject:image forKey:url cost:(NSUInteger)(image.size.width * image.size.height * image.scale * image.scale * 4)];
+			[self.memory setObject:image forKey:url cost:(NSUInteger)(image.size.width * image.size.height * 4)];
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{ completion(image); });
 	}];

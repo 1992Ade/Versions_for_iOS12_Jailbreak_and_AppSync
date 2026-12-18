@@ -7,7 +7,55 @@
 
 @implementation FGAppDelegate
 
+// Recovery after crashes at launch: 2 in a row clear caches, 3 also put the
+// saved session aside (sign in again). The crash reason is shown once.
+- (NSString *)recoverIfNeeded {
+	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
+	NSInteger unfinished = [d integerForKey:@"fg.unfinishedLaunches"] - 1;   // this launch already counted
+	NSFileManager *fm = [NSFileManager defaultManager];
+	NSString *dir = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject
+		stringByAppendingPathComponent:@"FreeGrindRetro"];
+	NSMutableString *report = [NSMutableString string];
+	for (NSString *name in @[@"crash.txt", @"panic.txt"]) {
+		NSString *path = [dir stringByAppendingPathComponent:name];
+		NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+		if (text.length) [report appendFormat:@"%@\n", text];
+		[fm removeItemAtPath:path error:nil];
+	}
+	if (unfinished >= 2) {
+		NSString *caches = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject
+			stringByAppendingPathComponent:@"fg-images"];
+		[fm removeItemAtPath:caches error:nil];
+		for (NSString *key in @[@"fg.notify.seen", @"fg.notify.lastMessage", @"fg.names"]) [d removeObjectForKey:key];
+		[report appendString:@"\n[Recovery] Image cache and notification state cleared."];
+	}
+	if (unfinished >= 3) {
+		for (NSString *name in @[@"session.json", @"signing.json"]) {
+			NSString *path = [dir stringByAppendingPathComponent:name];
+			[fm removeItemAtPath:[path stringByAppendingString:@".bak"] error:nil];
+			[fm moveItemAtPath:path toPath:[path stringByAppendingString:@".bak"] error:nil];
+		}
+		[report appendString:@"\n[Recovery] Saved session put aside: sign in again."];
+	}
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		[d setInteger:0 forKey:@"fg.unfinishedLaunches"];
+	});
+	return report.length ? report : nil;
+}
+
+- (void)showCrashReport:(NSString *)report {
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"The app crashed last time"
+		message:[@"Send this report so it can be fixed:\n\n" stringByAppendingString:report.length > 1500 ? [report substringToIndex:1500] : report]
+		preferredStyle:UIAlertControllerStyleAlert];
+	[a addAction:[UIAlertAction actionWithTitle:@"Copy report" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[UIPasteboard generalPasteboard].string = report;
+	}]];
+	[a addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
+	[self.window.rootViewController presentViewController:a animated:YES completion:nil];
+}
+
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+	NSString *report = [self recoverIfNeeded];
 	[FGTheme apply];
 	self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
 	self.window.backgroundColor = [FGTheme background];
@@ -21,6 +69,11 @@
 	if ([FGCore shared].hasSession) [self showMain];
 	else [self showSignIn];
 	[self.window makeKeyAndVisible];
+	if (report) {
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+			[self showCrashReport:report];
+		});
+	}
 	return YES;
 }
 

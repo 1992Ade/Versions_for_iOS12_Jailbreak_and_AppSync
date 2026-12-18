@@ -156,6 +156,13 @@ pub extern "C" fn fg_init(dir: *const c_char) -> i32 {
 	let dir = PathBuf::from(dir);
 	let _ = std::fs::create_dir_all(&dir);
 
+	// panic = "abort": record the reason before the app dies, for the
+	// crash report shown at the next launch.
+	let panic_path = dir.join("panic.txt");
+	std::panic::set_hook(Box::new(move |info| {
+		let _ = std::fs::write(&panic_path, format!("Rust core panic: {info}"));
+	}));
+
 	let device_path = dir.join("device.json");
 	let device: DeviceInfo = read_json(&device_path).unwrap_or_else(|| {
 		let device = DeviceInfo::generate();
