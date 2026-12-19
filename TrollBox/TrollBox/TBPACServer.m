@@ -17,6 +17,14 @@ const uint16_t kABLocalPACPort = 47321;
     return dir;
 }
 
++ (void)removeLegacyLists {
+    // v2.3 refreshed lists (3–5 MB, names no longer used since v2.4).
+    for (NSString *n in @[@"Updated_MYbloXX.pac", @"Updated_MYbloXXMax.pac"]) {
+        [[NSFileManager defaultManager] removeItemAtPath:
+            [[self updatedPACDirectory] stringByAppendingPathComponent:n] error:nil];
+    }
+}
+
 + (NSString *)bundledPACDirectory {
     return [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"AdBlock/PAC"];
 }

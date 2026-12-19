@@ -52,35 +52,33 @@ jobs:
           git checkout
           ls -d iPhoneOS16.5.sdk
 
-      - name: Fetch StevenBlack hosts (standard + no-temptation)
+      # ----- Blocklists (v2.4) ---------------------------------------------
+      #   MYbloXXOriginal.pac    — the original MYbloXX noFB list, shipped
+      #                            unchanged (65 KB)
+      #   MYbloXXStevenBlack.pac — fresh StevenBlack master/hosts alone, in a
+      #                            small PAC (MYbloXX/Templates/stevenblack-pac.js)
+      # If the fetch fails, the StevenBlack PAC is a copy of the original.
+      - name: Fetch StevenBlack hosts
         run: |
           mkdir -p dist
           curl -sfL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
-            -o /tmp/sb.hosts || echo "StevenBlack standard fetch failed — baseline PAC will be used as-is"
-          curl -sfL https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/fakenews-gambling-porn-social/hosts \
-            -o /tmp/sb-max.hosts || echo "StevenBlack no-temptation fetch failed — Max falls back to Standard"
+            -o /tmp/sb.hosts || echo "StevenBlack fetch failed — the StevenBlack level falls back to the original MYbloXX list"
 
-      - name: Merge StevenBlack into the two PACs (or copy baseline on failure)
+      - name: Build the two PACs
         run: |
           mkdir -p Resources/AdBlock/PAC
-          if [ -s /tmp/sb.hosts ]; then
-            python3 MYbloXX/scripts/merge-stevenblack.py \
-              --pac-template   MYbloXX/PAC/MYbloXX.pac \
-              --hosts-standard /tmp/sb.hosts \
-              --hosts-max      /tmp/sb-max.hosts \
-              --output-dir     Resources/AdBlock/PAC
-          else
-            # Fetch failed: ship the committed base as both profiles.
-            cp MYbloXX/PAC/MYbloXX.pac Resources/AdBlock/PAC/MYbloXX.pac
-            cp MYbloXX/PAC/MYbloXX.pac Resources/AdBlock/PAC/MYbloXXMax.pac
-          fi
+          python3 -I MYbloXX/scripts/merge-stevenblack.py \
+            --pac-template   MYbloXX/PAC/MYbloXXOriginal.pac \
+            --sb-template    MYbloXX/Templates/stevenblack-pac.js \
+            --hosts-standard /tmp/sb.hosts \
+            --output-dir     Resources/AdBlock/PAC
           mkdir -p Resources/AdBlock/Templates
-          cp MYbloXX/Templates/*.plist Resources/AdBlock/Templates/
+          cp MYbloXX/Templates/*.plist MYbloXX/Templates/*.js Resources/AdBlock/Templates/
 
-      - name: Pre-build the 4 .mobileconfigs (2 profiles x GitHub/local)
+      - name: Pre-build the 4 .mobileconfigs (2 levels x GitHub/local)
         run: |
           mkdir -p dist/mobileconfigs
-          python3 MYbloXX/scripts/generate-mobileconfigs.py \
+          python3 -I MYbloXX/scripts/generate-mobileconfigs.py \
             --pac-dir    Resources/AdBlock/PAC \
             --templates  MYbloXX/Templates \
             --output-dir dist/mobileconfigs
@@ -118,7 +116,7 @@ jobs:
       - name: Stage freshly-merged assets for packaging
         run: |
           cp -f Resources/AdBlock/PAC/*.pac       MYbloXX/PAC/
-          cp -f Resources/AdBlock/Templates/*.plist MYbloXX/Templates/
+          cp -f Resources/AdBlock/Templates/*.plist Resources/AdBlock/Templates/*.js MYbloXX/Templates/
           # Signed profiles are embedded in the app: TrollBox serves the
           # one matching the user's toggles (Safari / Files install).
           mkdir -p MYbloXX/Profiles
@@ -181,7 +179,7 @@ jobs:
           fi
           echo "== .app contents =="
           ls -la "$APP"
-          for d in AdBlock/PAC AdBlock/Profiles AdBlock/Service SFCompat/location.fill.png killall; do
+          for d in AdBlock/PAC AdBlock/Profiles AdBlock/Service AdBlock/Templates/stevenblack-pac.js SFCompat/location.fill.png killall; do
             if [ ! -e "$APP/$d" ]; then
               echo "ERROR: $d is missing from TrollBox.app"
               exit 1
@@ -343,8 +341,29 @@ jobs:
             echo
             echo "SHA-256 of every file: \`SHA256SUMS.txt\`. Built from commit $SHA, $(date -u '+%Y-%m-%d %H:%M UTC')."
           } > /tmp/notes.md
-          gh release delete latest --yes --cleanup-tag --repo "$REPO" 2>/dev/null || true
-          gh release create latest dist/* \
-            --repo "$REPO" --target "$SHA" \
-            --title "iOS 12 versions (jailbreak + AppSync)" \
-            --notes-file /tmp/notes.md --latest
+          # v2.4: update the release in place instead of deleting and
+          # recreating it. The installed Ad Blocking "GitHub" profiles read
+          # their PAC from it (releases/download/latest/<file>) and have no
+          # direct fallback any more: the PAC must never be missing for long.
+          if gh release view latest --repo "$REPO" >/dev/null 2>&1; then
+            git tag -f latest "$SHA"
+            git push -f origin refs/tags/latest
+            gh release edit latest --repo "$REPO" \
+              --title "iOS 12 versions (jailbreak + AppSync)" \
+              --notes-file /tmp/notes.md --latest
+            # PACs first: they are what installed profiles read. --clobber
+            # replaces each asset one by one (seconds, not minutes).
+            gh release upload latest dist/*.pac --clobber --repo "$REPO"
+            gh release upload latest dist/* --clobber --repo "$REPO"
+            # Drop assets this run no longer produces (old ipa, old PACs…).
+            KEEP=$(ls dist)
+            gh release view latest --repo "$REPO" --json assets --jq '.assets[].name' |
+            while read -r A; do
+              echo "$KEEP" | grep -qxF "$A" || gh release delete-asset latest "$A" --yes --repo "$REPO"
+            done
+          else
+            gh release create latest dist/* \
+              --repo "$REPO" --target "$SHA" \
+              --title "iOS 12 versions (jailbreak + AppSync)" \
+              --notes-file /tmp/notes.md --latest
+          fi

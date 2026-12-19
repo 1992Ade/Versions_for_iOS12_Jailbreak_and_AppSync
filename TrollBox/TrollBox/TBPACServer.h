@@ -9,8 +9,10 @@
 //
 // The in-app server of v2.1–v2.2 is gone: in pure TrollStore it was a child
 // of TrollBox and iOS killed it as soon as the user switched apps (tested on
-// 15.8.8, even with TrollSpeed's jetsam sequence). Without a jailbreak the
-// GitHub source is the only one.
+// 15.8.8, even with TrollSpeed's jetsam sequence). v2.4 brought it back to
+// re-test with the small lists: same result (always "running" when looked
+// at from TrollBox, which restarted it, but nothing blocked while browsing).
+// Without a jailbreak the GitHub source is the only one.
 //
 // TrollBox only writes the refreshed lists (updatedPACDirectory) — the
 // service reads them from there — and talks to the service over /ping.
@@ -31,6 +33,8 @@ extern const uint16_t kABLocalPACPort;   // 47321 — keep in sync with generate
 // Where refreshed PACs are written (Updated_<name>.pac) — read by the service:
 // /var/mobile/Documents/AdBlockPACs (TrollBox is no-container).
 + (NSString *)updatedPACDirectory;
+// v2.4: deletes the v2.3 refreshed lists (Updated_MYbloXX.pac / Updated_MYbloXXMax.pac).
++ (void)removeLegacyLists;
 // The PACs bundled in the .app (fallback / build date).
 + (NSString *)bundledPACDirectory;
 

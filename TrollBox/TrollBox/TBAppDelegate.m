@@ -2,6 +2,7 @@
 #import "TBAppDelegate.h"
 #import "TBHomeViewController.h"
 #import "TBURLHandler.h"
+#import "TBPACServer.h"
 #import "TBTheme.h"
 #import "TBL10n.h"
 #import "TBAboutViewController.h"
@@ -33,6 +34,11 @@
         [TBURLHandler handleURL:launchURL earlyLaunch:YES];
     }
 
+
+    // v2.4 — drop the v2.3 refreshed Ad Blocking lists (old names, 3–5 MB).
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [TBPACServer removeLegacyLists];
+    });
 
     // 2.1.0 — ResSetter: re-apply the chosen resolution after a reboot
     // (it is only ever written to /var/tmp, which iOS wipes at boot).
