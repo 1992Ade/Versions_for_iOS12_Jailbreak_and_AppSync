@@ -217,7 +217,7 @@
 		}
 		id next = [FGUtil value:json path:@"nextPage"];
 		self.nextPage = [next isKindOfClass:[NSNumber class]] ? [next integerValue] : 0;
-		self.empty.text = @"Nobody around with these filters.";
+		self.empty.text = L(@"Nobody around with these filters.");
 		self.empty.hidden = self.profiles.count > 0;
 		[self.grid reloadData];
 	}];
@@ -265,15 +265,25 @@
 }
 
 + (NSDictionary *)currentFilters {
+	// Same rules as open-grind's buildCascadeQuery: booleans only when on, lists only when
+	// non-empty (comma-joined by FGQuery), ranges sent with both ends filled from the bounds,
+	// and only when they narrow the full range.
+	NSDictionary *f = [self stored];
 	NSMutableDictionary *q = [NSMutableDictionary dictionary];
-	[[self stored] enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
-		if ([value isKindOfClass:[NSArray class]]) { if ([value count]) q[key] = value; }
-		else if ([value isKindOfClass:[NSNumber class]] && [key hasSuffix:@"Min"] == NO && [key hasSuffix:@"Max"] == NO) {
-			if ([value boolValue]) q[key] = (__bridge id)kCFBooleanTrue;
-		} else if ([value isKindOfClass:[NSNumber class]] && [value doubleValue] > 0) {
-			q[key] = value;
-		}
-	}];
+	for (NSArray *t in [self toggles]) if ([f[t[0]] boolValue]) q[t[0]] = (__bridge id)kCFBooleanTrue;
+	NSMutableArray *listKeys = [NSMutableArray arrayWithObject:@"genders"];
+	for (NSArray *l in [self lists]) [listKeys addObject:l[0]];
+	for (NSString *k in listKeys) { id v = f[k]; if ([v isKindOfClass:[NSArray class]] && [v count]) q[k] = v; }
+	NSArray *bounds = @[@[@"age", @18, @99], @[@"heightCm", @121, @241], @[@"weightGrams", @40823, @272156]];
+	for (NSArray *b in bounds) {
+		NSString *minKey = [b[0] stringByAppendingString:@"Min"], *maxKey = [b[0] stringByAppendingString:@"Max"];
+		double lo = [b[1] doubleValue], hi = [b[2] doubleValue];
+		double mn = [f[minKey] doubleValue] > 0 ? MAX(lo, MIN(hi, [f[minKey] doubleValue])) : lo;
+		double mx = [f[maxKey] doubleValue] > 0 ? MAX(lo, MIN(hi, [f[maxKey] doubleValue])) : hi;
+		if (mn > mx) { double t = mn; mn = mx; mx = t; }
+		if (mn == lo && mx == hi) continue;
+		q[minKey] = @((long long)llround(mn)); q[maxKey] = @((long long)llround(mx));
+	}
 	return q;
 }
 
@@ -306,9 +316,9 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Filters";
+	self.title = L(@"Filters");
 	self.tableView.backgroundColor = [FGTheme background];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Reset" style:UIBarButtonItemStylePlain target:self action:@selector(reset)];
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:L(@"Reset") style:UIBarButtonItemStylePlain target:self action:@selector(reset)];
 	[FGAPI genders:^(id json, NSInteger s, NSError *e) {
 		NSMutableArray *opts = [NSMutableArray array];
 		NSArray *list = [json isKindOfClass:[NSArray class]] ? json : [FGUtil value:json path:@"genders"];
@@ -343,7 +353,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return @[@"Show", @"Age, height, weight", @"Details"][section];
+	return L(@[@"Show", @"Age, height, weight", @"Details"][section]);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -353,8 +363,8 @@
 - (NSString *)summary:(NSArray *)selected options:(NSArray *)options {
 	if (!selected.count) return @"Any";
 	NSMutableArray *names = [NSMutableArray array];
-	for (NSArray *o in options) if ([selected containsObject:o[0]]) [names addObject:o[1]];
-	return names.count > 2 ? [NSString stringWithFormat:@"%lu selected", (unsigned long)names.count] : [names componentsJoinedByString:@", "];
+	for (NSArray *o in options) if ([selected containsObject:o[0]]) [names addObject:L(o[1])];
+	return names.count > 2 ? [NSString stringWithFormat:L(@"%lu selected"), (unsigned long)names.count] : [names componentsJoinedByString:@", "];
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -365,7 +375,7 @@
 	NSDictionary *f = [FGFiltersViewController stored];
 	if (indexPath.section == 0) {
 		NSArray *t = [FGFiltersViewController toggles][indexPath.row];
-		cell.textLabel.text = t[1];
+		cell.textLabel.text = L(t[1]);
 		UISwitch *sw = [UISwitch new];
 		sw.on = [f[t[0]] boolValue];
 		sw.tag = indexPath.row;
@@ -374,18 +384,18 @@
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	} else if (indexPath.section == 1) {
 		NSArray *r = [FGFiltersViewController ranges][indexPath.row];
-		cell.textLabel.text = r[1];
+		cell.textLabel.text = L(r[1]);
 		double v = [f[r[0]] doubleValue];
 		if ([r[0] hasPrefix:@"weight"]) v /= 1000.0;
-		cell.detailTextLabel.text = v > 0 ? [NSString stringWithFormat:@"%.0f %@", v, r[2]] : @"Any";
+		cell.detailTextLabel.text = v > 0 ? [NSString stringWithFormat:@"%.0f %@", v, r[2]] : L(@"Any");
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	} else if (indexPath.row == 0) {
-		cell.textLabel.text = @"Gender";
+		cell.textLabel.text = L(@"Gender");
 		cell.detailTextLabel.text = [self summary:f[@"genders"] options:self.genderOptions ?: @[]];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	} else {
 		NSArray *l = [FGFiltersViewController lists][indexPath.row - 1];
-		cell.textLabel.text = l[1];
+		cell.textLabel.text = L(l[1]);
 		cell.detailTextLabel.text = [self summary:f[l[0]] options:l[2]];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	}
@@ -403,10 +413,10 @@
 	if (indexPath.section == 0) return;
 	if (indexPath.section == 1) {
 		NSArray *r = [FGFiltersViewController ranges][indexPath.row];
-		UIAlertController *a = [UIAlertController alertControllerWithTitle:r[1] message:@"Leave empty for any" preferredStyle:UIAlertControllerStyleAlert];
+		UIAlertController *a = [UIAlertController alertControllerWithTitle:L(r[1]) message:L(@"Leave empty for any") preferredStyle:UIAlertControllerStyleAlert];
 		[a addTextFieldWithConfigurationHandler:^(UITextField *t) { t.keyboardType = UIKeyboardTypeNumberPad; t.placeholder = r[2]; }];
-		[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-		[a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Save") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			NSMutableDictionary *f = [FGFiltersViewController stored];
 			double v = a.textFields.firstObject.text.doubleValue;
 			if ([r[0] hasPrefix:@"weight"]) v *= 1000.0;
@@ -419,7 +429,7 @@
 		return;
 	}
 	NSString *key = indexPath.row == 0 ? @"genders" : [FGFiltersViewController lists][indexPath.row - 1][0];
-	NSString *title = indexPath.row == 0 ? @"Gender" : [FGFiltersViewController lists][indexPath.row - 1][1];
+	NSString *title = indexPath.row == 0 ? L(@"Gender") : L([FGFiltersViewController lists][indexPath.row - 1][1]);
 	NSArray *options = indexPath.row == 0 ? (self.genderOptions ?: @[]) : [FGFiltersViewController lists][indexPath.row - 1][2];
 	FGChecklistViewController *c = [[FGChecklistViewController alloc] initWithTitle:title options:options
 		selected:[FGFiltersViewController stored][key] onChange:^(NSArray *selected) {
@@ -498,12 +508,12 @@
 	[FGAPI profile:self.profileId completion:^(id json, NSInteger status, NSError *error) {
 		NSDictionary *p = [[FGUtil value:json path:@"profiles"] firstObject];
 		if (error || ![p isKindOfClass:[NSDictionary class]]) {
-			[FGUtil alert:self title:@"Profile unavailable" message:error.localizedDescription];
+			[FGUtil alert:self title:L(@"Profile unavailable") message:error.localizedDescription];
 			return;
 		}
 		NSString *name = [FGUtil str:p[@"displayName"]];
 		if ([name isEqualToString:@"4"]) { [self showBlocked]; return; }   // blocked (Open Grind's convention)
-		if ([name isEqualToString:@"3"]) { [FGUtil alert:self title:@"Profile unavailable" message:nil]; return; }
+		if ([name isEqualToString:@"3"]) { [FGUtil alert:self title:L(@"Profile unavailable") message:nil]; return; }
 		self.profile = p;
 		self.favorite = [p[@"isFavorite"] boolValue];
 		[self render];
@@ -553,18 +563,18 @@
 	if (name.length) [head addObject:name];
 	if (p[@"age"] && p[@"age"] != [NSNull null]) [head addObject:[FGUtil str:p[@"age"]]];
 	UILabel *title = [self line:[head componentsJoinedByString:@", "] size:24 color:[FGTheme text]];
-	if (self.isMe) title.text = [title.text stringByAppendingString:@"  (you)"];
+	if (self.isMe) title.text = [title.text stringByAppendingString:L(@"  (you)")];
 	title.font = [UIFont systemFontOfSize:24 weight:UIFontWeightBold];
 	[self.stack addArrangedSubview:title];
 
 	NSMutableArray *meta = [NSMutableArray array];
 	if ([FGUtil isOnline:p[@"onlineUntil"]]) [meta addObject:@"Online"];
-	else if (p[@"lastSeen"]) [meta addObject:[NSString stringWithFormat:@"Seen %@ ago", [FGUtil agoText:p[@"lastSeen"]]]];
+	else if (p[@"lastSeen"]) [meta addObject:[NSString stringWithFormat:L(@"Seen %@ ago"), [FGUtil agoText:p[@"lastSeen"]]]];
 	NSString *dist = [FGUtil distanceText:p[@"distance"]];
 	if (dist.length) [meta addObject:dist];
 	if (meta.count) [self.stack addArrangedSubview:[self line:[meta componentsJoinedByString:@" · "] size:14 color:[FGTheme muted]]];
 	UIButton *idButton = [UIButton buttonWithType:UIButtonTypeSystem];
-	[idButton setTitle:[NSString stringWithFormat:@"ID %@  ·  copy", self.profileId] forState:UIControlStateNormal];
+	[idButton setTitle:[NSString stringWithFormat:L(@"ID %@  ·  copy"), self.profileId] forState:UIControlStateNormal];
 	[idButton setTitleColor:[FGTheme muted] forState:UIControlStateNormal];
 	idButton.titleLabel.font = [UIFont monospacedDigitSystemFontOfSize:13 weight:UIFontWeightRegular];
 	idButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
@@ -577,18 +587,18 @@
 	actions.spacing = 8;
 	if (self.isMe) {
 		// My own profile, as others see it: edit instead of chat/tap/block.
-		UIButton *edit = [FGTheme primaryButton:@"Edit profile"];
+		UIButton *edit = [FGTheme primaryButton:L(@"Edit profile")];
 		[edit addTarget:self action:@selector(editMine) forControlEvents:UIControlEventTouchUpInside];
-		UIButton *photos = [FGTheme secondaryButton:@"My photos"];
+		UIButton *photos = [FGTheme secondaryButton:L(@"My photos")];
 		[photos addTarget:self action:@selector(myPhotos) forControlEvents:UIControlEventTouchUpInside];
 		[actions addArrangedSubview:edit];
 		[actions addArrangedSubview:photos];
 	}
-	UIButton *chat = [FGTheme primaryButton:@"Message"];
+	UIButton *chat = [FGTheme primaryButton:L(@"Message")];
 	[chat addTarget:self action:@selector(chat) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *tap = [FGTheme secondaryButton:@"Tap"];
+	UIButton *tap = [FGTheme secondaryButton:L(@"Tap")];
 	[tap addTarget:self action:@selector(tap) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *fav = [FGTheme secondaryButton:self.favorite ? @"★ Saved" : @"☆ Save"];
+	UIButton *fav = [FGTheme secondaryButton:self.favorite ? L(@"★ Saved") : L(@"☆ Save")];
 	[fav addTarget:self action:@selector(toggleFavorite:) forControlEvents:UIControlEventTouchUpInside];
 	if (!self.isMe) {
 		[actions addArrangedSubview:chat];
@@ -601,8 +611,8 @@
 	if (about.length) [self.stack addArrangedSubview:[self line:about size:15 color:[FGTheme text]]];
 
 	NSMutableArray *facts = [NSMutableArray array];
-	if ([p[@"height"] doubleValue] > 0) [facts addObject:[NSString stringWithFormat:@"Height: %.0f cm", [p[@"height"] doubleValue]]];
-	if ([p[@"weight"] doubleValue] > 0) [facts addObject:[NSString stringWithFormat:@"Weight: %.0f kg", [p[@"weight"] doubleValue] / 1000.0]];
+	if ([p[@"height"] doubleValue] > 0) [facts addObject:[NSString stringWithFormat:L(@"Height: %.0f cm"), [p[@"height"] doubleValue]]];
+	if ([p[@"weight"] doubleValue] > 0) [facts addObject:[NSString stringWithFormat:L(@"Weight: %.0f kg"), [p[@"weight"] doubleValue] / 1000.0]];
 	NSArray *tags = p[@"profileTags"];
 	if ([tags isKindOfClass:[NSArray class]] && tags.count) [facts addObject:[@"Tags: " stringByAppendingString:[tags componentsJoinedByString:@", "]]];
 	if ([p[@"rightNow"] isKindOfClass:[NSString class]] && ![p[@"rightNow"] isEqualToString:@"NOT_ACTIVE"]) [facts addObject:@"Right Now active"];
@@ -648,7 +658,7 @@
 
 - (void)copyId:(UIButton *)b {
 	[UIPasteboard generalPasteboard].string = self.profileId;
-	[b setTitle:[NSString stringWithFormat:@"ID %@  ·  copied", self.profileId] forState:UIControlStateNormal];
+	[b setTitle:[NSString stringWithFormat:L(@"ID %@  ·  copied"), self.profileId] forState:UIControlStateNormal];
 }
 
 // Blocked page (like Open Grind): the profile is replaced by an Unblock
@@ -662,7 +672,7 @@
 	t.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
 	[self.stack addArrangedSubview:t];
 	[self.stack addArrangedSubview:[self line:@"You won't see each other anymore. Go back to leave, or unblock." size:15 color:[FGTheme muted]]];
-	UIButton *unblock = [FGTheme secondaryButton:@"Unblock"];
+	UIButton *unblock = [FGTheme secondaryButton:L(@"Unblock")];
 	[unblock addTarget:self action:@selector(unblock) forControlEvents:UIControlEventTouchUpInside];
 	[self.stack addArrangedSubview:unblock];
 	CGRect f = self.stack.frame;
@@ -672,7 +682,7 @@
 
 - (void)unblock {
 	[FGAPI block:self.profileId on:NO completion:^(id json, NSInteger s, NSError *e) {
-		if (e) { [FGUtil alert:self title:@"Unblock failed" message:e.localizedDescription]; return; }
+		if (e) { [FGUtil alert:self title:L(@"Unblock failed") message:e.localizedDescription]; return; }
 		self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"•••" style:UIBarButtonItemStylePlain target:self action:@selector(more)];
 		[self load];
 	}];
@@ -698,63 +708,63 @@
 }
 
 - (void)tap {
-	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Send a tap" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-	NSArray *types = @[@"Friendly", @"Hot", @"Looking"];
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Send a tap") message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+	NSArray *types = @[L(@"Friendly"), L(@"Hot"), L(@"Looking")];
 	for (NSUInteger i = 0; i < types.count; i++) {
 		[a addAction:[UIAlertAction actionWithTitle:types[i] style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[FGAPI sendTap:self.profileId type:(NSInteger)i completion:^(id json, NSInteger s, NSError *e) {
-				if (e) [FGUtil alert:self title:@"Tap failed" message:e.localizedDescription];
-				else [FGUtil alert:self title:[json[@"isMutual"] boolValue] ? @"It's mutual!" : @"Tap sent" message:nil];
+				if (e) [FGUtil alert:self title:L(@"Tap failed") message:e.localizedDescription];
+				else [FGUtil alert:self title:[json[@"isMutual"] boolValue] ? L(@"It's mutual!") : L(@"Tap sent") message:nil];
 			}];
 		}]];
 	}
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)toggleFavorite:(UIButton *)b {
 	BOOL on = !self.favorite;
 	[FGAPI favorite:self.profileId on:on completion:^(id json, NSInteger s, NSError *e) {
-		if (e) { [FGUtil alert:self title:@"Could not update favorites" message:e.localizedDescription]; return; }
+		if (e) { [FGUtil alert:self title:L(@"Could not update favorites") message:e.localizedDescription]; return; }
 		self.favorite = on;
-		[b setTitle:on ? @"★ Saved" : @"☆ Save" forState:UIControlStateNormal];
+		[b setTitle:on ? L(@"★ Saved") : L(@"☆ Save") forState:UIControlStateNormal];
 	}];
 }
 
 - (void)more {
 	UIAlertController *a = [UIAlertController alertControllerWithTitle:nil message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-	[a addAction:[UIAlertAction actionWithTitle:@"Private note" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self editNote]; }]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Hide from my grid" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Private note") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self editNote]; }]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Hide from my grid") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		[FGAPI hide:self.profileId on:YES completion:^(id json, NSInteger s, NSError *e) {
-			[FGUtil alert:self title:e ? @"Hide failed" : @"Hidden" message:e ? e.localizedDescription : @"Unhide it in Me → Hidden profiles."];
+			[FGUtil alert:self title:e ? L(@"Hide failed") : L(@"Hidden") message:e ? e.localizedDescription : L(@"Unhide it in Me → Hidden profiles.")];
 		}];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Block" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Block") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 		NSString *name = [FGUtil str:self.profile[@"displayName"]];
-		UIAlertController *c = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Block %@?", name.length ? name : @"this profile"]
-			message:@"You won't see each other anymore, and your conversation disappears." preferredStyle:UIAlertControllerStyleAlert];
-		[c addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-		[c addAction:[UIAlertAction actionWithTitle:@"Block" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *y) {
+		UIAlertController *c = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:L(@"Block %@?"), name.length ? name : L(@"this profile")]
+			message:L(@"You won't see each other anymore, and your conversation disappears.") preferredStyle:UIAlertControllerStyleAlert];
+		[c addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+		[c addAction:[UIAlertAction actionWithTitle:L(@"Block") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *y) {
 			[FGAPI block:self.profileId on:YES completion:^(id json, NSInteger s, NSError *e) {
-				if (e) [FGUtil alert:self title:@"Block failed" message:e.localizedDescription];
+				if (e) [FGUtil alert:self title:L(@"Block failed") message:e.localizedDescription];
 				else [self showBlocked];
 			}];
 		}]];
 		[self presentViewController:c animated:YES completion:nil];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Report" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { [self report]; }]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Report") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) { [self report]; }]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)editNote {
 	[FGAPI note:self.profileId completion:^(id json, NSInteger s, NSError *e) {
-		UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Private note" message:@"Only you can see it" preferredStyle:UIAlertControllerStyleAlert];
+		UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Private note") message:L(@"Only you can see it") preferredStyle:UIAlertControllerStyleAlert];
 		[a addTextFieldWithConfigurationHandler:^(UITextField *f) { f.text = [FGUtil str:[FGUtil value:json path:@"notes"]]; }];
-		[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-		[a addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Save") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[FGAPI setNote:self.profileId text:a.textFields.firstObject.text completion:^(id j, NSInteger st, NSError *err) {
-				if (err) [FGUtil alert:self title:@"Could not save the note" message:err.localizedDescription];
+				if (err) [FGUtil alert:self title:L(@"Could not save the note") message:err.localizedDescription];
 			}];
 		}]];
 		[self presentViewController:a animated:YES completion:nil];
@@ -765,15 +775,15 @@
 	NSArray *reasons = @[@[@"Spam", @"SPAM"], @[@"Harassment or bullying", @"HARASSMENT_BULLYING"], @[@"Hate or discrimination", @"HATE_DISCRIMINATION"],
 		@[@"Nudity in public photos", @"NUDITY_PORNOGRAPHY"], @[@"Underage", @"UNDERAGE"], @[@"Impersonation", @"IMPERSONATION"],
 		@[@"Illegal activity", @"ILLEGAL_ACTIVITY"], @[@"Serious incident in person", @"SERIOUS_IN_PERSON_INCIDENT"]];
-	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Report" message:@"Why are you reporting this profile?" preferredStyle:UIAlertControllerStyleActionSheet];
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Report") message:L(@"Why are you reporting this profile?") preferredStyle:UIAlertControllerStyleActionSheet];
 	for (NSArray *r in reasons) {
-		[a addAction:[UIAlertAction actionWithTitle:r[0] style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(r[0]) style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[FGAPI report:self.profileId reason:r[1] comment:@"" completion:^(id j, NSInteger s, NSError *e) {
-				[FGUtil alert:self title:e ? @"Report failed" : @"Report sent" message:e.localizedDescription];
+				[FGUtil alert:self title:e ? L(@"Report failed") : L(@"Report sent") message:e.localizedDescription];
 			}];
 		}]];
 	}
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 

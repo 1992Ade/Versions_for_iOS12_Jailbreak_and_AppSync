@@ -31,7 +31,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Account & privacy";
+	self.title = L(@"Account & privacy");
 	self.tableView.backgroundColor = [FGTheme background];
 	[FGAPI settings:^(id json, NSInteger s, NSError *e) {
 		// GET returns the preferences at the top level ({incognito, …});
@@ -39,7 +39,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 		NSDictionary *settings = [json isKindOfClass:[NSDictionary class]] ? json : nil;
 		if ([settings[@"settings"] isKindOfClass:[NSDictionary class]]) settings = settings[@"settings"];
 		self.settings = settings ? [settings mutableCopy] : [NSMutableDictionary dictionary];
-		if (e) [FGUtil alert:self title:@"Could not load settings" message:e.localizedDescription];
+		if (e) [FGUtil alert:self title:L(@"Could not load settings") message:e.localizedDescription];
 		[self.tableView reloadData];
 	}];
 }
@@ -75,7 +75,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 	[FGAPI putSettings:@{key: @(sw.on)} completion:^(id j, NSInteger s, NSError *e) {
 		if (e) {
 			sw.on = !sw.on;
-			[FGUtil alert:self title:@"Not saved" message:e.localizedDescription];
+			[FGUtil alert:self title:L(@"Not saved") message:e.localizedDescription];
 			return;
 		}
 		self.settings[key] = @(sw.on);
@@ -101,7 +101,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Right Now";
+	self.title = L(@"Right Now");
 	self.tableView.backgroundColor = [FGTheme background];
 	self.text = @"";
 	self.shareLocation = @"DISTANCE_ONLY";
@@ -121,7 +121,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 }
 
 - (void)refreshButton {
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.active ? @"Update" : @"Post"
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:self.active ? L(@"Update") : L(@"Post")
 		style:UIBarButtonItemStyleDone target:self action:@selector(submit)];
 }
 
@@ -132,7 +132,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return @[@"What are you looking for?", @"Details", @"Photo", @""][section];
+	return L(@[@"What are you looking for?", @"Details", @"Photo", @""][section]);
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
@@ -144,12 +144,12 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	UITableViewCell *cell = FGXCell(UITableViewCellStyleValue1);
 	if (indexPath.section == 0) {
-		cell.textLabel.text = self.text.length ? self.text : @"Tap to write";
+		cell.textLabel.text = self.text.length ? self.text : L(@"Tap to write");
 		cell.textLabel.numberOfLines = 0;
 		cell.textLabel.textColor = self.text.length ? [FGTheme text] : [FGTheme muted];
 	} else if (indexPath.section == 1) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = @"I can host";
+			cell.textLabel.text = L(@"I can host");
 			UISwitch *sw = [UISwitch new];
 			sw.on = self.hosting;
 			[sw addTarget:self action:@selector(hostToggled:) forControlEvents:UIControlEventValueChanged];
@@ -162,12 +162,12 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 			cell.accessoryType = [self.shareLocation isEqualToString:options[indexPath.row - 1]] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
 		}
 	} else if (indexPath.section == 2) {
-		cell.textLabel.text = self.preview ? @"Photo selected" : @"Add a photo (optional)";
+		cell.textLabel.text = self.preview ? L(@"Photo selected") : L(@"Add a photo (optional)");
 		cell.imageView.image = self.preview;
 		cell.textLabel.textColor = self.active ? [FGTheme muted] : [FGTheme accent];
 	} else {
 		BOOL hidden = [self.active[@"hidden"] boolValue];
-		cell.textLabel.text = hidden ? @"Show my post again" : @"Hide my post";
+		cell.textLabel.text = hidden ? L(@"Show my post again") : L(@"Hide my post");
 		cell.textLabel.textColor = [FGTheme danger];
 	}
 	return cell;
@@ -178,10 +178,10 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
 	if (indexPath.section == 0) {
-		UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Your post" message:nil preferredStyle:UIAlertControllerStyleAlert];
+		UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Your post") message:nil preferredStyle:UIAlertControllerStyleAlert];
 		[a addTextFieldWithConfigurationHandler:^(UITextField *t) { t.text = self.text; }];
-		[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-		[a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+		[a addAction:[UIAlertAction actionWithTitle:L(@"OK") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			self.text = a.textFields.firstObject.text ?: @"";
 			[tableView reloadData];
 		}]];
@@ -197,7 +197,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 	} else if (indexPath.section == 3) {
 		BOOL hidden = ![self.active[@"hidden"] boolValue];
 		[FGAPI hideRightNowPost:[FGUtil str:self.active[@"id"] ?: self.active[@"postId"]] hidden:hidden completion:^(id j, NSInteger s, NSError *e) {
-			if (e) { [FGUtil alert:self title:@"Failed" message:e.localizedDescription]; return; }
+			if (e) { [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription]; return; }
 			NSMutableDictionary *m = [self.active mutableCopy];
 			m[@"hidden"] = @(hidden);
 			self.active = m;
@@ -217,11 +217,11 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 	[image drawInRect:CGRectMake(0, 0, size.width, size.height)];
 	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext() ?: image;
 	UIGraphicsEndImageContext();
-	self.title = @"Uploading…";
+	self.title = L(@"Uploading…");
 	[FGAPI uploadRightNowPhoto:UIImageJPEGRepresentation(scaled, 0.85) completion:^(id json, NSInteger st, NSError *e) {
-		self.title = @"Right Now";
+		self.title = L(@"Right Now");
 		NSNumber *mediaId = [FGUtil value:json path:@"mediaId"];
-		if (e || !mediaId) { [FGUtil alert:self title:@"Upload failed" message:e.localizedDescription]; return; }
+		if (e || !mediaId) { [FGUtil alert:self title:L(@"Upload failed") message:e.localizedDescription]; return; }
 		self.mediaId = mediaId;
 		UIGraphicsBeginImageContextWithOptions(CGSizeMake(40, 40), YES, 0);
 		[scaled drawInRect:CGRectMake(0, 0, 40, 40)];
@@ -236,7 +236,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 		NSString *postId = [FGUtil str:self.active[@"id"] ?: self.active[@"postId"]];
 		[FGAPI updateRightNowPost:postId changes:@{@"text": self.text, @"hosting": @(self.hosting), @"shareLocation": self.shareLocation}
 			completion:^(id j, NSInteger s, NSError *e) {
-			if (e) { [FGUtil alert:self title:@"Not updated" message:e.localizedDescription]; return; }
+			if (e) { [FGUtil alert:self title:L(@"Not updated") message:e.localizedDescription]; return; }
 			if (self.onDone) self.onDone();
 			[self.navigationController popViewControllerAnimated:YES];
 		}];
@@ -248,11 +248,11 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 	[FGAPI createRightNowPost:post completion:^(id json, NSInteger s, NSError *e) {
 		if (e) {
 			NSString *msg = s == 400 ? @"You already have a post running." : e.localizedDescription;
-			[FGUtil alert:self title:@"Not posted" message:msg];
+			[FGUtil alert:self title:L(@"Not posted") message:msg];
 			return;
 		}
 		if ([[FGUtil str:[FGUtil value:json path:@"post.postStatus"]] isEqualToString:@"AWAITING_PAYMENT"]) {
-			[FGUtil alert:self title:@"No free post left" message:@"Grindr limits free Right Now posts."];
+			[FGUtil alert:self title:L(@"No free post left") message:L(@"Grindr limits free Right Now posts.")];
 			return;
 		}
 		if (self.onDone) self.onDone();
@@ -282,12 +282,12 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"GIF";
+	self.title = L(@"GIF");
 	self.view.backgroundColor = [FGTheme background];
 	self.search = [UISearchBar new];
 	self.search.translatesAutoresizingMaskIntoConstraints = NO;
 	self.search.barStyle = UIBarStyleBlack;
-	self.search.placeholder = @"Search GIPHY";
+	self.search.placeholder = L(@"Search GIPHY");
 	self.search.keyboardAppearance = UIKeyboardAppearanceDark;
 	self.search.delegate = self;
 	[self.view addSubview:self.search];
@@ -411,7 +411,7 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Gaymoji";
+	self.title = L(@"Gaymoji");
 	self.collectionView.backgroundColor = [FGTheme background];
 	[self.collectionView registerClass:[UICollectionViewCell class] forCellWithReuseIdentifier:@"e"];
 	[[FGCore shared] fetchMedia:@"https://cdns.grindr.com/grindr/chat/gaymoji" video:NO completion:^(NSData *data) {
@@ -426,7 +426,7 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 		dispatch_async(dispatch_get_main_queue(), ^{
 			self.items = items;
 			[self.collectionView reloadData];
-			if (!items.count) [FGUtil alert:self title:@"Gaymoji unavailable" message:nil];
+			if (!items.count) [FGUtil alert:self title:L(@"Gaymoji unavailable") message:nil];
 		});
 	}];
 }
@@ -479,15 +479,15 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Voice message";
+	self.title = L(@"Voice message");
 	self.view.backgroundColor = [FGTheme background];
 	self.timeLabel = [FGTheme label:44 weight:UIFontWeightLight color:[FGTheme text]];
 	self.timeLabel.text = @"0:00";
 	self.timeLabel.textAlignment = NSTextAlignmentCenter;
-	self.record = [FGTheme primaryButton:@"Start recording"];
+	self.record = [FGTheme primaryButton:L(@"Start recording")];
 	[self.record addTarget:self action:@selector(toggle) forControlEvents:UIControlEventTouchUpInside];
 	UILabel *hint = [FGTheme label:13 weight:UIFontWeightRegular color:[FGTheme muted]];
-	hint.text = @"Tap again to stop and send. Up to 2 minutes.";
+	hint.text = L(@"Tap again to stop and send. Up to 2 minutes.");
 	hint.textAlignment = NSTextAlignmentCenter;
 	UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[self.timeLabel, self.record, hint]];
 	stack.axis = UILayoutConstraintAxisVertical;
@@ -512,7 +512,7 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 	AVAudioSession *session = [AVAudioSession sharedInstance];
 	[session requestRecordPermission:^(BOOL granted) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			if (!granted) { [FGUtil alert:self title:@"No access to the microphone" message:@"Allow it in Settings → Privacy → Microphone."]; return; }
+			if (!granted) { [FGUtil alert:self title:L(@"No access to the microphone") message:L(@"Allow it in Settings → Privacy → Microphone.")]; return; }
 			[session setCategory:AVAudioSessionCategoryPlayAndRecord withOptions:AVAudioSessionCategoryOptionDefaultToSpeaker error:nil];
 			[session setActive:YES error:nil];
 			self.path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"fg-voice.m4a"];
@@ -520,8 +520,8 @@ static NSString *const FGGiphyKey = @"zf7gBZ531pHaTJN3ne0jDdAepsNreB2X";
 			NSDictionary *settings = @{AVFormatIDKey: @(kAudioFormatMPEG4AAC), AVSampleRateKey: @44100,
 				AVNumberOfChannelsKey: @1, AVEncoderAudioQualityKey: @(AVAudioQualityMedium)};
 			self.recorder = [[AVAudioRecorder alloc] initWithURL:[NSURL fileURLWithPath:self.path] settings:settings error:nil];
-			if (![self.recorder recordForDuration:120]) { [FGUtil alert:self title:@"Could not record" message:nil]; return; }
-			[self.record setTitle:@"Stop and send" forState:UIControlStateNormal];
+			if (![self.recorder recordForDuration:120]) { [FGUtil alert:self title:L(@"Could not record") message:nil]; return; }
+			[self.record setTitle:L(@"Stop and send") forState:UIControlStateNormal];
 			self.timer = [NSTimer scheduledTimerWithTimeInterval:0.25 target:self selector:@selector(tick) userInfo:nil repeats:YES];
 		});
 	}];

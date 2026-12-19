@@ -3,6 +3,10 @@
 #import <UIKit/UIKit.h>
 #import <CoreLocation/CoreLocation.h>
 
+// User-facing text: the English string is the key; translations live in
+// Resources/<lang>.lproj/Localizable.strings (en fr de es it pt ru zh-Hans).
+#define L(s) NSLocalizedString(s, nil)
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef void (^FGJSONBlock)(id _Nullable json, NSInteger status, NSError *_Nullable error);

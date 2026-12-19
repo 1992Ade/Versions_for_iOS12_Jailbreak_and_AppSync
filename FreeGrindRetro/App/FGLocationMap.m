@@ -17,9 +17,9 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Location";
+	self.title = L(@"Location");
 	self.view.backgroundColor = [FGTheme background];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Saved" style:UIBarButtonItemStylePlain target:self action:@selector(saved)];
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:L(@"Saved") style:UIBarButtonItemStylePlain target:self action:@selector(saved)];
 
 	self.map = [MKMapView new];
 	self.map.translatesAutoresizingMaskIntoConstraints = NO;
@@ -37,7 +37,7 @@
 	self.search = [UISearchBar new];
 	self.search.translatesAutoresizingMaskIntoConstraints = NO;
 	self.search.barStyle = UIBarStyleBlack;
-	self.search.placeholder = @"Search a city or place";
+	self.search.placeholder = L(@"Search a city or place");
 	self.search.keyboardAppearance = UIKeyboardAppearanceDark;
 	self.search.delegate = self;
 	[self.view addSubview:self.search];
@@ -50,9 +50,9 @@
 
 	self.status = [FGTheme label:13 weight:UIFontWeightRegular color:[FGTheme muted]];
 	self.status.numberOfLines = 2;
-	self.useHere = [FGTheme primaryButton:@"Move here"];
+	self.useHere = [FGTheme primaryButton:L(@"Move here")];
 	[self.useHere addTarget:self action:@selector(moveHere) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *gps = [FGTheme secondaryButton:@"Use my GPS"];
+	UIButton *gps = [FGTheme secondaryButton:L(@"Use my GPS")];
 	[gps addTarget:self action:@selector(useGPS) forControlEvents:UIControlEventTouchUpInside];
 	UIStackView *buttons = [[UIStackView alloc] initWithArrangedSubviews:@[gps, self.useHere]];
 	buttons.spacing = 10;
@@ -92,8 +92,8 @@
 
 - (void)updateStatus {
 	FGLocation *loc = [FGLocation shared];
-	NSString *now = loc.manual ? [NSString stringWithFormat:@"Now: %@ (moved)", [loc manualName] ?: @"pin"] : @"Now: your GPS position";
-	self.status.text = self.pin ? [NSString stringWithFormat:@"%@\nPin: %@", now, self.pinName ?: @"dropped pin"]
+	NSString *now = loc.manual ? [NSString stringWithFormat:L(@"Now: %@ (moved)"), [loc manualName] ?: @"pin"] : L(@"Now: your GPS position");
+	self.status.text = self.pin ? [NSString stringWithFormat:L(@"%@\nPin: %@"), now, self.pinName ?: L(@"dropped pin")]
 		: [now stringByAppendingString:@"\nTap or long-press the map to drop a pin."];
 	self.useHere.enabled = self.pin != nil;
 	self.useHere.alpha = self.pin ? 1 : 0.4;
@@ -181,7 +181,7 @@
 		// Fall back on Grindr's own place search.
 		[FGAPI placesSearch:searchBar.text completion:^(id json, NSInteger s, NSError *e) {
 			NSDictionary *p = [[FGUtil value:json path:@"places"] firstObject];
-			if (![p isKindOfClass:[NSDictionary class]]) { [FGUtil alert:self title:@"Nothing found" message:nil]; return; }
+			if (![p isKindOfClass:[NSDictionary class]]) { [FGUtil alert:self title:L(@"Nothing found") message:nil]; return; }
 			[self showPlace:CLLocationCoordinate2DMake([p[@"lat"] doubleValue], [p[@"lon"] doubleValue]) name:[FGUtil str:p[@"name"]]];
 		}];
 	}];
@@ -207,19 +207,19 @@
 
 - (void)saved {
 	NSArray *places = self.places;
-	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Saved places"
-		message:places.count ? nil : @"Places you move to are saved here." preferredStyle:UIAlertControllerStyleActionSheet];
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Saved places")
+		message:places.count ? nil : L(@"Places you move to are saved here.") preferredStyle:UIAlertControllerStyleActionSheet];
 	for (NSDictionary *p in places) {
 		[a addAction:[UIAlertAction actionWithTitle:p[@"name"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[self showPlace:CLLocationCoordinate2DMake([p[@"lat"] doubleValue], [p[@"lon"] doubleValue]) name:p[@"name"]];
 		}]];
 	}
 	if (places.count) {
-		[a addAction:[UIAlertAction actionWithTitle:@"Clear saved places" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Clear saved places") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 			[[NSUserDefaults standardUserDefaults] removeObjectForKey:@"fg.loc.places"];
 		}]];
 	}
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	a.popoverPresentationController.barButtonItem = self.navigationItem.rightBarButtonItem;
 	[self presentViewController:a animated:YES completion:nil];
 }

@@ -100,7 +100,7 @@ static UIView *FGLockCover;
 	UIView *cover = [[UIView alloc] initWithFrame:window.bounds];
 	cover.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	cover.backgroundColor = [FGTheme background];
-	UIButton *unlock = [FGTheme primaryButton:@"Unlock"];
+	UIButton *unlock = [FGTheme primaryButton:L(@"Unlock")];
 	[unlock addTarget:self action:@selector(authenticate) forControlEvents:UIControlEventTouchUpInside];
 	[cover addSubview:unlock];
 	[NSLayoutConstraint activateConstraints:@[
@@ -122,7 +122,7 @@ static UIView *FGLockCover;
 		FGLockCover = nil;
 		return;
 	}
-	[ctx evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:@"Unlock Free Grind" reply:^(BOOL success, NSError *error) {
+	[ctx evaluatePolicy:LAPolicyDeviceOwnerAuthentication localizedReason:L(@"Unlock Free Grind") reply:^(BOOL success, NSError *error) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			if (success) { [FGLockCover removeFromSuperview]; FGLockCover = nil; }
 		});
@@ -154,7 +154,7 @@ static UIView *FGLockCover;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.backgroundColor = [FGTheme background];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Clear" style:UIBarButtonItemStylePlain target:self action:@selector(clear)];
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:L(@"Clear") style:UIBarButtonItemStylePlain target:self action:@selector(clear)];
 }
 
 - (void)clear { [self.selected removeAllObjects]; self.onChange(self.selected); [self.tableView reloadData]; }
@@ -162,7 +162,7 @@ static UIView *FGLockCover;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.options.count; }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return @"Nothing selected = no filter.";
+	return L(@"Nothing selected = no filter.");
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -171,7 +171,7 @@ static UIView *FGLockCover;
 	cell.textLabel.textColor = [FGTheme text];
 	cell.tintColor = [FGTheme accent];
 	NSArray *o = self.options[indexPath.row];
-	cell.textLabel.text = o[1];
+	cell.textLabel.text = L(o[1]);
 	cell.accessoryType = [self.selected containsObject:o[0]] ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
 	return cell;
 }
@@ -214,18 +214,18 @@ static UIView *FGLockCover;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Terminal";
+	self.title = L(@"Terminal");
 	self.view.backgroundColor = [FGTheme background];
 
 	UILabel *h1 = [FGTheme label:13 weight:UIFontWeightSemibold color:[FGTheme muted]];
-	h1.text = @"OPEN A PROFILE BY ID";
-	self.profileId = [FGTheme field:@"Profile ID"];
+	h1.text = L(@"OPEN A PROFILE BY ID");
+	self.profileId = [FGTheme field:L(@"Profile ID")];
 	self.profileId.keyboardType = UIKeyboardTypeNumberPad;
-	UIButton *open = [FGTheme primaryButton:@"Open profile"];
+	UIButton *open = [FGTheme primaryButton:L(@"Open profile")];
 	[open addTarget:self action:@selector(openProfile) forControlEvents:UIControlEventTouchUpInside];
 
 	UILabel *h2 = [FGTheme label:13 weight:UIFontWeightSemibold color:[FGTheme muted]];
-	h2.text = @"API REQUEST (YOUR ACCOUNT)";
+	h2.text = L(@"API REQUEST (YOUR ACCOUNT)");
 	self.method = [[UISegmentedControl alloc] initWithItems:@[@"GET", @"POST", @"PUT", @"PATCH", @"DELETE"]];
 	self.method.selectedSegmentIndex = 0;
 	self.path = [FGTheme field:@"/v3/me/prefs/settings"];
@@ -233,7 +233,7 @@ static UIView *FGLockCover;
 	self.path.returnKeyType = UIReturnKeySend;
 	self.body = [self mono:YES];
 	[self.body.heightAnchor constraintEqualToConstant:60].active = YES;
-	UIButton *send = [FGTheme secondaryButton:@"Send"];
+	UIButton *send = [FGTheme secondaryButton:L(@"Send")];
 	[send addTarget:self action:@selector(send) forControlEvents:UIControlEventTouchUpInside];
 	self.output = [self mono:NO];
 
@@ -265,12 +265,12 @@ static UIView *FGLockCover;
 - (void)send {
 	[self.view endEditing:YES];
 	NSString *path = [self.path.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-	if (![path hasPrefix:@"/"]) { self.output.text = @"The path starts with /, e.g. /v3/me/prefs/settings"; return; }
+	if (![path hasPrefix:@"/"]) { self.output.text = L(@"The path starts with /, e.g. /v3/me/prefs/settings"); return; }
 	NSString *method = [self.method titleForSegmentAtIndex:self.method.selectedSegmentIndex];
 	id body = nil;
 	if (self.body.text.length) {
 		body = [FGUtil parseJSON:self.body.text];
-		if (!body) { self.output.text = @"The body is not valid JSON."; return; }
+		if (!body) { self.output.text = L(@"The body is not valid JSON."); return; }
 	}
 	self.output.text = @"…";
 	[[FGCore shared] request:method path:path body:body completion:^(id json, NSInteger status, NSError *error) {
@@ -305,13 +305,13 @@ static UIView *FGLockCover;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.onPick ? @"Send a photo" : @"Private photos";
+	self.title = self.onPick ? L(@"Send a photo") : L(@"Private photos");
 	self.collectionView.backgroundColor = [FGTheme background];
 	[self.collectionView registerClass:[UICollectionViewCell class] forCellWithReuseIdentifier:@"c"];
 	CGFloat side = floor((self.view.bounds.size.width - 16) / 3);
 	((UICollectionViewFlowLayout *)self.collectionViewLayout).itemSize = CGSizeMake(side, side);
 	if (self.onPick) {
-		UISegmentedControl *mode = [[UISegmentedControl alloc] initWithItems:@[@"Photo", @"View once"]];
+		UISegmentedControl *mode = [[UISegmentedControl alloc] initWithItems:@[L(@"Photo"), L(@"View once")]];
 		mode.selectedSegmentIndex = 0;
 		[mode addTarget:self action:@selector(modeChanged:) forControlEvents:UIControlEventValueChanged];
 		self.navigationItem.titleView = mode;
@@ -329,7 +329,7 @@ static UIView *FGLockCover;
 			if ([m isKindOfClass:[NSDictionary class]] && ![[FGUtil str:m[@"contentType"]] hasPrefix:@"video"]) [images addObject:m];
 		}
 		self.media = images;
-		if (e) [FGUtil alert:self title:@"Could not load your photos" message:e.localizedDescription];
+		if (e) [FGUtil alert:self title:L(@"Could not load your photos") message:e.localizedDescription];
 		[self.collectionView reloadData];
 	}];
 }
@@ -356,7 +356,7 @@ static UIView *FGLockCover;
 		plus.numberOfLines = 2;
 		plus.textColor = [FGTheme accent];
 		plus.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
-		plus.text = @"＋\nAdd";
+		plus.text = L(@"＋\nAdd");
 		plus.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 		[cell.contentView addSubview:plus];
 	}
@@ -372,16 +372,16 @@ static UIView *FGLockCover;
 
 - (void)collectionView:(UICollectionView *)cv didSelectItemAtIndexPath:(NSIndexPath *)ip {
 	if (ip.item == 0) {
-		UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Add a photo" message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-		[a addAction:[UIAlertAction actionWithTitle:@"Photo library" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"Add a photo") message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Photo library") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[self pick:UIImagePickerControllerSourceTypePhotoLibrary];
 		}]];
 		if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
-			[a addAction:[UIAlertAction actionWithTitle:@"Camera" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+			[a addAction:[UIAlertAction actionWithTitle:L(@"Camera") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 				[self pick:UIImagePickerControllerSourceTypeCamera];
 			}]];
 		}
-		[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 		[self presentViewController:a animated:YES completion:nil];
 		return;
 	}
@@ -392,16 +392,16 @@ static UIView *FGLockCover;
 		return;
 	}
 	UIAlertController *a = [UIAlertController alertControllerWithTitle:nil message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-	[a addAction:[UIAlertAction actionWithTitle:@"View" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"View") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		[self presentViewController:[[FGPhotoViewer alloc] initWithURLs:@[[FGUtil str:m[@"url"]]] index:0 allowSave:YES] animated:YES completion:nil];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Delete") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 		[FGAPI deleteFromDrawer:m[@"id"] completion:^(id j, NSInteger s, NSError *e) {
-			if (e) [FGUtil alert:self title:@"Not deleted" message:e.localizedDescription];
+			if (e) [FGUtil alert:self title:L(@"Not deleted") message:e.localizedDescription];
 			[self load];
 		}];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 
@@ -423,11 +423,11 @@ static UIView *FGLockCover;
 	UIImage *scaled = UIGraphicsGetImageFromCurrentImageContext() ?: image;
 	UIGraphicsEndImageContext();
 	NSString *title = self.title;
-	self.title = @"Uploading…";
+	self.title = L(@"Uploading…");
 	[FGAPI uploadChatImage:UIImageJPEGRepresentation(scaled, 0.85) completion:^(id json, NSInteger st, NSError *e) {
 		self.title = title;
 		NSNumber *mediaId = [FGUtil value:json path:@"mediaId"];
-		if (e || !mediaId) { [FGUtil alert:self title:@"Upload failed" message:e.localizedDescription]; return; }
+		if (e || !mediaId) { [FGUtil alert:self title:L(@"Upload failed") message:e.localizedDescription]; return; }
 		[FGAPI saveToDrawer:mediaId completion:^(id j, NSInteger s2, NSError *e2) { [self load]; }];
 	}];
 }
@@ -445,7 +445,7 @@ static UIView *FGLockCover;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Hidden";
+	self.title = L(@"Hidden");
 	self.tableView.backgroundColor = [FGTheme background];
 	self.tableView.rowHeight = 60;
 	self.profiles = [NSMutableDictionary dictionary];
@@ -463,7 +463,7 @@ static UIView *FGLockCover;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return self.ids.count; }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return self.ids.count ? @"Hidden profiles don't appear in your grid. Swipe left to unhide." : @"No hidden profiles.";
+	return self.ids.count ? L(@"Hidden profiles don't appear in your grid. Swipe left to unhide.") : L(@"No hidden profiles.");
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -474,7 +474,7 @@ static UIView *FGLockCover;
 	NSString *pid = self.ids[indexPath.row];
 	NSDictionary *p = self.profiles[pid];
 	NSString *name = [FGUtil str:p[@"displayName"]];
-	cell.textLabel.text = name.length ? name : @"Profile";
+	cell.textLabel.text = name.length ? name : L(@"Profile");
 	cell.detailTextLabel.text = [@"ID " stringByAppendingString:pid];
 	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	return cell;
@@ -489,7 +489,7 @@ static UIView *FGLockCover;
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)indexPath {
 	[FGAPI hide:self.ids[indexPath.row] on:NO completion:^(id j, NSInteger s, NSError *e) {
-		if (e) { [FGUtil alert:self title:@"Failed" message:e.localizedDescription]; return; }
+		if (e) { [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription]; return; }
 		[self.ids removeObjectAtIndex:indexPath.row];
 		[self.tableView deleteRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationAutomatic];
 	}];
@@ -503,7 +503,7 @@ static UIView *FGLockCover;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = @"Display";
+	self.title = L(@"Display");
 	self.tableView.backgroundColor = [FGTheme background];
 }
 
@@ -512,7 +512,7 @@ static UIView *FGLockCover;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 2 : section == 1 ? 3 : 1; }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return @[@"Units", @"Grid columns", @"Chat"][section];
+	return L(@[@"Units", @"Grid columns", @"Chat"][section]);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -523,14 +523,14 @@ static UIView *FGLockCover;
 	NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 	if (indexPath.section == 0) {
 		BOOL imperial = [d boolForKey:@"fg.imperial"];
-		cell.textLabel.text = indexPath.row == 0 ? @"Metric (km, cm, kg)" : @"Imperial (mi, ft, lb)";
+		cell.textLabel.text = indexPath.row == 0 ? L(@"Metric (km, cm, kg)") : L(@"Imperial (mi, ft, lb)");
 		cell.accessoryType = (indexPath.row == 1) == imperial ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
 	} else if (indexPath.section == 1) {
 		NSInteger c = MAX(3, [d integerForKey:@"fg.grid.columns"]);
-		cell.textLabel.text = [NSString stringWithFormat:@"%ld columns", (long)indexPath.row + 3];
+		cell.textLabel.text = [NSString stringWithFormat:L(@"%ld columns"), (long)indexPath.row + 3];
 		cell.accessoryType = c == indexPath.row + 3 ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
 	} else {
-		cell.textLabel.text = @"GIF search (GIPHY)";
+		cell.textLabel.text = L(@"GIF search (GIPHY)");
 		UISwitch *s = [UISwitch new];
 		s.on = ![d boolForKey:@"fg.giphy.off"];
 		[s addTarget:self action:@selector(giphy:) forControlEvents:UIControlEventValueChanged];

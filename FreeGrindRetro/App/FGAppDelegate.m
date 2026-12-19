@@ -44,13 +44,13 @@
 }
 
 - (void)showCrashReport:(NSString *)report {
-	UIAlertController *a = [UIAlertController alertControllerWithTitle:@"The app crashed last time"
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:L(@"The app crashed last time")
 		message:[@"Send this report so it can be fixed:\n\n" stringByAppendingString:report.length > 1500 ? [report substringToIndex:1500] : report]
 		preferredStyle:UIAlertControllerStyleAlert];
-	[a addAction:[UIAlertAction actionWithTitle:@"Copy report" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Copy report") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		[UIPasteboard generalPasteboard].string = report;
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Close" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Close") style:UIAlertActionStyleCancel handler:nil]];
 	[self.window.rootViewController presentViewController:a animated:YES completion:nil];
 }
 
@@ -107,7 +107,7 @@
 		// No screen titles at the top: that space holds each tab's filters.
 		vc.navigationItem.title = @"";
 		UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
-		nav.tabBarItem = [[UITabBarItem alloc] initWithTitle:item[1] image:[self tabIcon:i] tag:i];
+		nav.tabBarItem = [[UITabBarItem alloc] initWithTitle:L(item[1]) image:[self tabIcon:i] tag:i];
 		[navs addObject:nav];
 		i++;
 	}
@@ -174,7 +174,7 @@
 	[[FGCore shared] signOut];
 	[self showSignIn];
 	if ([note.userInfo[@"type"] isEqualToString:@"fg.banned"]) {
-		[FGUtil alert:self.window.rootViewController title:@"Account restricted" message:@"Grindr reports this account as banned."];
+		[FGUtil alert:self.window.rootViewController title:L(@"Account restricted") message:L(@"Grindr reports this account as banned.")];
 	}
 }
 
@@ -251,34 +251,34 @@
 	[logo.heightAnchor constraintEqualToConstant:96].active = YES;
 
 	UILabel *title = [FGTheme label:28 weight:UIFontWeightBold color:[FGTheme text]];
-	title.text = @"Free Grind Retro";
+	title.text = L(@"Free Grind Retro");
 	title.textAlignment = NSTextAlignmentCenter;
 	UILabel *sub = [FGTheme label:14 weight:UIFontWeightRegular color:[FGTheme muted]];
-	sub.text = @"Unofficial client for older iPhones";
+	sub.text = L(@"Unofficial client for older iPhones");
 	sub.textAlignment = NSTextAlignmentCenter;
 
-	self.email = [FGTheme field:@"Email"];
+	self.email = [FGTheme field:L(@"Email")];
 	self.email.keyboardType = UIKeyboardTypeEmailAddress;
 	self.email.returnKeyType = UIReturnKeyNext;
 	self.email.delegate = self;
-	self.password = [FGTheme field:@"Password"];
+	self.password = [FGTheme field:L(@"Password")];
 	self.password.secureTextEntry = YES;
 	self.password.returnKeyType = UIReturnKeyGo;
 	self.password.delegate = self;
 
-	UIButton *signIn = [FGTheme primaryButton:@"Sign in"];
+	UIButton *signIn = [FGTheme primaryButton:L(@"Sign in")];
 	[signIn addTarget:self action:@selector(signInEmail) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *google = [FGTheme secondaryButton:@"Continue with Google"];
+	UIButton *google = [FGTheme secondaryButton:L(@"Continue with Google")];
 	[google addTarget:self action:@selector(signInGoogle) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *apple = [FGTheme secondaryButton:@"Continue with Apple"];
+	UIButton *apple = [FGTheme secondaryButton:L(@"Continue with Apple")];
 	[apple addTarget:self action:@selector(signInApple) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *facebook = [FGTheme secondaryButton:@"Continue with Facebook"];
+	UIButton *facebook = [FGTheme secondaryButton:L(@"Continue with Facebook")];
 	[facebook addTarget:self action:@selector(signInFacebook) forControlEvents:UIControlEventTouchUpInside];
 
 	UILabel *note = [FGTheme label:12 weight:UIFontWeightRegular color:[FGTheme muted]];
 	note.numberOfLines = 0;
 	note.textAlignment = NSTextAlignmentCenter;
-	note.text = @"Not affiliated with Grindr. Using an unofficial client may break Grindr's Terms of Service. New accounts are created in the official app or on web.grindr.com.";
+	note.text = L(@"Not affiliated with Grindr. Using an unofficial client may break Grindr's Terms of Service. New accounts are created in the official app or on web.grindr.com.");
 
 	self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhite];
 	self.spinner.hidesWhenStopped = YES;
@@ -320,7 +320,7 @@
 	if ([result[@"ok"] boolValue]) {
 		[(FGAppDelegate *)[UIApplication sharedApplication].delegate showMain];
 	} else {
-		[FGUtil alert:self title:@"Sign-in failed" message:[FGUtil str:result[@"error"]]];
+		[FGUtil alert:self title:L(@"Sign-in failed") message:[FGUtil str:result[@"error"]]];
 	}
 }
 
@@ -337,7 +337,7 @@
 	FGWebAuthViewController *web = [[FGWebAuthViewController alloc] initWithProvider:provider completion:^(NSString *token, NSString *error) {
 		[self dismissViewControllerAnimated:YES completion:nil];
 		if (!token) {
-			if (error.length) [FGUtil alert:self title:@"Sign-in failed" message:error];
+			if (error.length) [FGUtil alert:self title:L(@"Sign-in failed") message:error];
 			return;
 		}
 		[self busy:YES];
@@ -393,8 +393,8 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = [self.provider isEqualToString:@"apple"] ? @"Sign in with Apple"
-		: [self.provider isEqualToString:@"facebook"] ? @"Sign in with Facebook" : @"Sign in with Google";
+	self.title = [self.provider isEqualToString:@"apple"] ? L(@"Sign in with Apple")
+		: [self.provider isEqualToString:@"facebook"] ? L(@"Sign in with Facebook") : L(@"Sign in with Google");
 	self.view.backgroundColor = [UIColor whiteColor];
 	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancel)];
 

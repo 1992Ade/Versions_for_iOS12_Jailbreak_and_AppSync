@@ -158,9 +158,9 @@ static UIColor *FGHex(uint32_t rgb) {
 	if (![ts isKindOfClass:[NSNumber class]]) return @"";
 	NSTimeInterval s = [[NSDate date] timeIntervalSince1970] - ts.doubleValue / 1000.0;
 	if (s < 60) return @"now";
-	if (s < 3600) return [NSString stringWithFormat:@"%.0f min", s / 60];
-	if (s < 86400) return [NSString stringWithFormat:@"%.0f h", s / 3600];
-	return [NSString stringWithFormat:@"%.0f d", s / 86400];
+	if (s < 3600) return [NSString stringWithFormat:L(@"%.0f min"), s / 60];
+	if (s < 86400) return [NSString stringWithFormat:L(@"%.0f h"), s / 3600];
+	return [NSString stringWithFormat:L(@"%.0f d"), s / 86400];
 }
 
 + (BOOL)isOnline:(NSNumber *)until {
@@ -209,7 +209,7 @@ static id FGStripNulls(id object) {
 
 + (void)alert:(UIViewController *)vc title:(NSString *)title message:(NSString *)message {
 	UIAlertController *a = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
-	[a addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"OK") style:UIAlertActionStyleCancel handler:nil]];
 	[vc presentViewController:a animated:YES completion:nil];
 }
 

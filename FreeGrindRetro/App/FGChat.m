@@ -21,11 +21,11 @@
 	self.refreshControl = [UIRefreshControl new];
 	[self.refreshControl addTarget:self action:@selector(reload) forControlEvents:UIControlEventValueChanged];
 	self.tableView.allowsMultipleSelectionDuringEditing = YES;
-	self.segment = [[UISegmentedControl alloc] initWithItems:@[@"Messages", @"Albums"]];
+	self.segment = [[UISegmentedControl alloc] initWithItems:@[L(@"Messages"), L(@"Albums")]];
 	self.segment.selectedSegmentIndex = 0;
 	[self.segment addTarget:self action:@selector(segmentChanged) forControlEvents:UIControlEventValueChanged];
 	self.navigationItem.titleView = self.segment;
-	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Select" style:UIBarButtonItemStylePlain target:self action:@selector(toggleSelect)];
+	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:L(@"Select") style:UIBarButtonItemStylePlain target:self action:@selector(toggleSelect)];
 	[self buildChips];
 	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(wsEvent:) name:FGWSEventNotification object:nil];
 	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:FGInboxChangedNotification object:nil];
@@ -62,9 +62,9 @@
 	NSInteger i = 0;
 	for (NSArray *c in self.chipDefs) {
 		UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
-		[b setTitle:c[1] forState:UIControlStateNormal];
+		[b setTitle:L(c[1]) forState:UIControlStateNormal];
 		b.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-		CGFloat w = [c[1] sizeWithAttributes:@{NSFontAttributeName: b.titleLabel.font}].width + 26;
+		CGFloat w = [L(c[1]) sizeWithAttributes:@{NSFontAttributeName: b.titleLabel.font}].width + 26;
 		b.frame = CGRectMake(x, 8, w, 30);
 		b.layer.cornerRadius = 15;
 		b.layer.borderWidth = 1;
@@ -112,16 +112,16 @@
 - (void)toggleSelect {
 	BOOL editing = !self.tableView.editing;
 	[self.tableView setEditing:editing animated:YES];
-	self.navigationItem.leftBarButtonItem.title = editing ? @"Done" : @"Select";
+	self.navigationItem.leftBarButtonItem.title = editing ? L(@"Done") : L(@"Select");
 	self.navigationItem.leftBarButtonItem.style = editing ? UIBarButtonItemStyleDone : UIBarButtonItemStylePlain;
 	if (editing) {
 		UIBarButtonItem *flex = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil];
 		self.toolbarItems = @[
-			[[UIBarButtonItem alloc] initWithTitle:@"Pin" style:UIBarButtonItemStylePlain target:self action:@selector(bulkPin)], flex,
-			[[UIBarButtonItem alloc] initWithTitle:@"Unpin" style:UIBarButtonItemStylePlain target:self action:@selector(bulkUnpin)], flex,
-			[[UIBarButtonItem alloc] initWithTitle:@"Mute" style:UIBarButtonItemStylePlain target:self action:@selector(bulkMute)], flex,
-			[[UIBarButtonItem alloc] initWithTitle:@"Read" style:UIBarButtonItemStylePlain target:self action:@selector(bulkRead)], flex,
-			[[UIBarButtonItem alloc] initWithTitle:@"Delete" style:UIBarButtonItemStylePlain target:self action:@selector(bulkDelete)],
+			[[UIBarButtonItem alloc] initWithTitle:L(@"Pin") style:UIBarButtonItemStylePlain target:self action:@selector(bulkPin)], flex,
+			[[UIBarButtonItem alloc] initWithTitle:L(@"Unpin") style:UIBarButtonItemStylePlain target:self action:@selector(bulkUnpin)], flex,
+			[[UIBarButtonItem alloc] initWithTitle:L(@"Mute") style:UIBarButtonItemStylePlain target:self action:@selector(bulkMute)], flex,
+			[[UIBarButtonItem alloc] initWithTitle:L(@"Read") style:UIBarButtonItemStylePlain target:self action:@selector(bulkRead)], flex,
+			[[UIBarButtonItem alloc] initWithTitle:L(@"Delete") style:UIBarButtonItemStylePlain target:self action:@selector(bulkDelete)],
 		];
 		self.toolbarItems.lastObject.tintColor = [FGTheme danger];
 		self.navigationController.toolbar.barStyle = UIBarStyleBlack;
@@ -153,7 +153,7 @@
 		});
 	}
 	dispatch_group_notify(group, dispatch_get_main_queue(), ^{
-		if (failures) [FGUtil alert:self title:[NSString stringWithFormat:@"%ld failed", (long)failures] message:nil];
+		if (failures) [FGUtil alert:self title:[NSString stringWithFormat:L(@"%ld failed"), (long)failures] message:nil];
 		[self toggleSelect];
 		[self reload];
 	});
@@ -169,10 +169,10 @@
 - (void)bulkDelete {
 	NSUInteger n = self.selectedEntries.count;
 	if (!n) return;
-	UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:@"Delete %lu conversation%@?", (unsigned long)n, n > 1 ? @"s" : @""]
-		message:@"They are removed from your inbox." preferredStyle:UIAlertControllerStyleAlert];
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Delete" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+	UIAlertController *a = [UIAlertController alertControllerWithTitle:[NSString stringWithFormat:L(@"Delete %lu conversation%@?"), (unsigned long)n, n > 1 ? @"s" : @""]
+		message:L(@"They are removed from your inbox.") preferredStyle:UIAlertControllerStyleAlert];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Delete") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 		[self bulk:^(NSString *cid, FGJSONBlock done) { [FGAPI deleteConversation:cid completion:done]; }];
 	}]];
 	[self presentViewController:a animated:YES completion:nil];
@@ -231,7 +231,7 @@
 	NSDictionary *labels = @{@"Image": @"📷 Photo", @"ExpiringImage": @"📷 View-once photo", @"Album": @"🗂 Album",
 		@"ExpiringAlbum": @"🗂 Album", @"ExpiringAlbumV2": @"🗂 Album", @"Audio": @"🎤 Voice message", @"Video": @"🎬 Video",
 		@"Location": @"📍 Location", @"Giphy": @"GIF", @"Gaymoji": @"Gaymoji", @"Retract": @"Message unsent"};
-	return labels[type] ?: type;
+	return labels[type] ? L(labels[type]) : type;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -239,7 +239,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (self.showingAlbums) return self.albums.count ? @"Albums shared with you. Swipe left to remove one." : @"Nobody has shared an album with you.";
+	if (self.showingAlbums) return self.albums.count ? L(@"Albums shared with you. Swipe left to remove one.") : L(@"Nobody has shared an album with you.");
 	return self.entries.count ? nil : @"No conversations.";
 }
 
@@ -253,11 +253,11 @@
 	NSDictionary *a = self.albums[indexPath.row];
 	NSString *owner = [FGUtil str:[FGUtil value:a path:@"profile.name"]];
 	NSString *name = [FGUtil str:a[@"name"]];
-	cell.textLabel.text = [NSString stringWithFormat:@"%@%@", owner.length ? owner : @"Someone", name.length ? [@" — " stringByAppendingString:name] : @""];
+	cell.textLabel.text = [NSString stringWithFormat:@"%@%@", owner.length ? owner : L(@"Someone"), name.length ? [@" — " stringByAppendingString:name] : @""];
 	NSInteger photos = [a[@"imageCount"] integerValue], videos = [a[@"videoCount"] integerValue];
 	NSMutableArray *d = [NSMutableArray array];
-	if (photos) [d addObject:[NSString stringWithFormat:@"%ld photo%@", (long)photos, photos > 1 ? @"s" : @""]];
-	if (videos) [d addObject:[NSString stringWithFormat:@"%ld video%@", (long)videos, videos > 1 ? @"s" : @""]];
+	if (photos) [d addObject:[NSString stringWithFormat:L(@"%ld photo%@"), (long)photos, photos > 1 ? @"s" : @""]];
+	if (videos) [d addObject:[NSString stringWithFormat:L(@"%ld video%@"), (long)videos, videos > 1 ? @"s" : @""]];
 	if ([a[@"hasUnseenContent"] boolValue]) [d addObject:@"new"];
 	cell.detailTextLabel.text = [d componentsJoinedByString:@" · "];
 	static UIImage *ph;
@@ -338,9 +338,9 @@
 - (NSArray<UITableViewRowAction *> *)tableView:(UITableView *)tableView editActionsForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (self.showingAlbums) {
 		NSDictionary *a = self.albums[indexPath.row];
-		return @[[UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:@"Remove" handler:^(UITableViewRowAction *x, NSIndexPath *ip) {
+		return @[[UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:L(@"Remove") handler:^(UITableViewRowAction *x, NSIndexPath *ip) {
 			[FGAPI removeShareFromMe:[FGUtil str:a[@"albumId"]] completion:^(id j, NSInteger s, NSError *e) {
-				if (e && s != 403) { [FGUtil alert:self title:@"Failed" message:e.localizedDescription]; return; }
+				if (e && s != 403) { [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription]; return; }
 				[self.albums removeObjectAtIndex:ip.row];
 				[self.tableView deleteRowsAtIndexPaths:@[ip] withRowAnimation:UITableViewRowAnimationAutomatic];
 			}];
@@ -349,17 +349,17 @@
 	NSDictionary *d = self.entries[indexPath.row];
 	NSString *cid = [FGUtil str:d[@"conversationId"]];
 	FGJSONBlock done = ^(id j, NSInteger s, NSError *e) {
-		if (e) [FGUtil alert:self title:@"Failed" message:e.localizedDescription];
+		if (e) [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription];
 		[self reload];
 	};
-	UITableViewRowAction *del = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:@"Delete"
+	UITableViewRowAction *del = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleDestructive title:L(@"Delete")
 		handler:^(UITableViewRowAction *a, NSIndexPath *ip) { [FGAPI deleteConversation:cid completion:done]; }];
 	BOOL pinned = [d[@"pinned"] boolValue];
-	UITableViewRowAction *pin = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:pinned ? @"Unpin" : @"Pin"
+	UITableViewRowAction *pin = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:pinned ? L(@"Unpin") : L(@"Pin")
 		handler:^(UITableViewRowAction *a, NSIndexPath *ip) { [FGAPI pinConversation:cid pinned:!pinned completion:done]; }];
 	pin.backgroundColor = [FGTheme border];
 	BOOL muted = [d[@"muted"] boolValue];
-	UITableViewRowAction *mute = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:muted ? @"Unmute" : @"Mute"
+	UITableViewRowAction *mute = [UITableViewRowAction rowActionWithStyle:UITableViewRowActionStyleNormal title:muted ? L(@"Unmute") : L(@"Mute")
 		handler:^(UITableViewRowAction *a, NSIndexPath *ip) { [FGAPI muteConversation:cid muted:!muted completion:done]; }];
 	mute.backgroundColor = [FGTheme surface2];
 	return @[del, pin, mute];
@@ -445,9 +445,9 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.name.length ? self.name : @"Chat";
+	self.title = self.name.length ? self.name : L(@"Chat");
 	self.view.backgroundColor = [FGTheme background];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Profile" style:UIBarButtonItemStylePlain target:self action:@selector(openProfile)];
+	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:L(@"Profile") style:UIBarButtonItemStylePlain target:self action:@selector(openProfile)];
 
 	self.table = [UITableView new];
 	self.table.translatesAutoresizingMaskIntoConstraints = NO;
@@ -488,7 +488,7 @@
 
 	UIButton *send = [UIButton buttonWithType:UIButtonTypeSystem];
 	send.translatesAutoresizingMaskIntoConstraints = NO;
-	[send setTitle:@"Send" forState:UIControlStateNormal];
+	[send setTitle:L(@"Send") forState:UIControlStateNormal];
 	send.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
 	[send addTarget:self action:@selector(sendText) forControlEvents:UIControlEventTouchUpInside];
 	[self.composer addSubview:send];
@@ -565,7 +565,7 @@
 - (void)loadLatest {
 	[FGAPI messages:self.conversationId pageKey:nil completion:^(id json, NSInteger status, NSError *error) {
 		if (error && status != 404) {
-			if (status == 403) [FGUtil alert:self title:@"Conversation unavailable" message:nil];
+			if (status == 403) [FGUtil alert:self title:L(@"Conversation unavailable") message:nil];
 			return;
 		}
 		NSArray *list = [FGUtil value:json path:@"messages"];
@@ -641,7 +641,7 @@
 		return;
 	}
 	[FGAPI sendMessage:outbound to:self.profileId completion:^(id json, NSInteger status, NSError *error) {
-		if (error) { [FGUtil alert:self title:@"Not sent" message:error.localizedDescription]; return; }
+		if (error) { [FGUtil alert:self title:L(@"Not sent") message:error.localizedDescription]; return; }
 		if ([json isKindOfClass:[NSDictionary class]]) {
 			[self ingest:@[json]];
 			[self.table reloadData];
@@ -660,7 +660,7 @@
 
 - (void)attach {
 	UIAlertController *a = [UIAlertController alertControllerWithTitle:nil message:nil preferredStyle:UIAlertControllerStyleActionSheet];
-	[a addAction:[UIAlertAction actionWithTitle:@"Photo" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Photo") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		// Grindr's saved chat photos ("private photos"), with an Add tile.
 		FGPrivatePhotosViewController *picker = [FGPrivatePhotosViewController new];
 		__weak typeof(self) ws = self;
@@ -673,37 +673,37 @@
 		[self.navigationController pushViewController:picker animated:YES];
 	}]];
 	__weak typeof(self) weakSelf = self;
-	[a addAction:[UIAlertAction actionWithTitle:@"Voice message" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Voice message") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		FGVoiceRecorder *rec = [[FGVoiceRecorder alloc] initWithCompletion:^(NSData *m4a, NSInteger durationMs) {
 			[weakSelf sendVoice:m4a];
 		}];
 		[self.navigationController pushViewController:rec animated:YES];
 	}]];
 	if (![[NSUserDefaults standardUserDefaults] boolForKey:@"fg.giphy.off"]) {
-		[a addAction:[UIAlertAction actionWithTitle:@"GIF" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"GIF") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[self.navigationController pushViewController:[[FGGifPicker alloc] initWithCompletion:^(NSDictionary *m) { [weakSelf send:m]; }] animated:YES];
 		}]];
 	}
-	[a addAction:[UIAlertAction actionWithTitle:@"Gaymoji" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Gaymoji") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		[self.navigationController pushViewController:[[FGGaymojiPicker alloc] initWithCompletion:^(NSDictionary *m) { [weakSelf send:m]; }] animated:YES];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Share an album" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Share an album") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 		FGAlbumsViewController *albums = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 		albums.shareTarget = self.profileId;
 		albums.onShared = ^{ [self loadLatest]; };
 		[self.navigationController pushViewController:albums animated:YES];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"My location" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self sendLocation]; }]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"My location") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) { [self sendLocation]; }]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 
 - (void)sendVoice:(NSData *)m4a {
-	self.title = @"Uploading…";
+	self.title = L(@"Uploading…");
 	[FGAPI uploadVoice:m4a completion:^(id json, NSInteger status, NSError *error) {
-		self.title = self.name.length ? self.name : @"Chat";
+		self.title = self.name.length ? self.name : L(@"Chat");
 		NSNumber *mediaId = [FGUtil value:json path:@"mediaId"];
-		if (error || !mediaId) { [FGUtil alert:self title:@"Upload failed" message:error.localizedDescription]; return; }
+		if (error || !mediaId) { [FGUtil alert:self title:L(@"Upload failed") message:error.localizedDescription]; return; }
 		[self send:@{@"type": @"Audio", @"body": @{@"mediaId": mediaId}}];
 	}];
 }
@@ -711,7 +711,7 @@
 - (void)sendLocation {
 	CLLocationManager *m = [CLLocationManager new];
 	CLLocation *l = m.location;
-	if (!l) { [FGUtil alert:self title:@"Location unavailable" message:nil]; return; }
+	if (!l) { [FGUtil alert:self title:L(@"Location unavailable") message:nil]; return; }
 	[self send:@{@"type": @"Location", @"body": @{@"lat": @(l.coordinate.latitude), @"lon": @(l.coordinate.longitude)}}];
 }
 
@@ -728,11 +728,11 @@
 	if (!image) return;
 	NSData *jpeg = UIImageJPEGRepresentation([self scaled:image max:1600], 0.85);
 	BOOL viewOnce = self.nextImageViewOnce;
-	self.title = @"Uploading…";
+	self.title = L(@"Uploading…");
 	[FGAPI uploadChatImage:jpeg completion:^(id json, NSInteger status, NSError *error) {
-		self.title = self.name.length ? self.name : @"Chat";
+		self.title = self.name.length ? self.name : L(@"Chat");
 		NSNumber *mediaId = [FGUtil value:json path:@"mediaId"];
-		if (error || !mediaId) { [FGUtil alert:self title:@"Upload failed" message:error.localizedDescription]; return; }
+		if (error || !mediaId) { [FGUtil alert:self title:L(@"Upload failed") message:error.localizedDescription]; return; }
 		if (viewOnce) [self send:@{@"type": @"ExpiringImage", @"body": @{@"mediaId": mediaId, @"expiring": @YES}}];
 		else [self send:@{@"type": @"Image", @"body": @{@"mediaId": mediaId}}];
 	}];
@@ -876,7 +876,7 @@
 		NSString *albumId = [FGUtil str:b[@"albumId"]];
 		if (!albumId.length) return;
 		BOOL mine = [[FGUtil str:m[@"senderId"]] isEqualToString:self.myId];
-		[self.navigationController pushViewController:[[FGAlbumViewController alloc] initWithAlbumId:albumId title:@"Album" mine:mine] animated:YES];
+		[self.navigationController pushViewController:[[FGAlbumViewController alloc] initWithAlbumId:albumId title:L(@"Album") mine:mine] animated:YES];
 	} else if ([type isEqualToString:@"Location"]) {
 		NSString *url = [NSString stringWithFormat:@"https://maps.apple.com/?ll=%@,%@", b[@"lat"], b[@"lon"]];
 		[[UIApplication sharedApplication] openURL:[NSURL URLWithString:url] options:@{} completionHandler:nil];
@@ -887,11 +887,11 @@
 }
 
 - (void)playMedia:(NSString *)url {
-	self.title = @"Loading…";
+	self.title = L(@"Loading…");
 	[[FGImageLoader shared] loadData:url completion:^(NSData *data) {
 		dispatch_async(dispatch_get_main_queue(), ^{
-			self.title = self.name.length ? self.name : @"Chat";
-			if (!data) { [FGUtil alert:self title:@"Could not load the media" message:nil]; return; }
+			self.title = self.name.length ? self.name : L(@"Chat");
+			if (!data) { [FGUtil alert:self title:L(@"Could not load the media") message:nil]; return; }
 			NSString *ext = [url containsString:@".mp4"] || [url containsString:@"video"] ? @"mp4" : @"m4a";
 			NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"fg-play.%@", ext]];
 			[data writeToFile:path atomically:YES];
@@ -913,31 +913,31 @@
 	BOOL mine = [[FGUtil str:m[@"senderId"]] isEqualToString:self.myId];
 	UIAlertController *a = [UIAlertController alertControllerWithTitle:nil message:nil preferredStyle:UIAlertControllerStyleActionSheet];
 	if ([[FGUtil str:m[@"type"]] isEqualToString:@"Text"]) {
-		[a addAction:[UIAlertAction actionWithTitle:@"Copy" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Copy") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[UIPasteboard generalPasteboard].string = [self textFor:m];
 		}]];
 	}
 	if (!mine) {
-		[a addAction:[UIAlertAction actionWithTitle:@"🔥 React" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"🔥 React") style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
 			[FGAPI react:self.conversationId messageId:mid completion:^(id j, NSInteger s, NSError *e) { [self loadLatest]; }];
 		}]];
 	}
 	if (mine && ![m[@"unsent"] boolValue]) {
-		[a addAction:[UIAlertAction actionWithTitle:@"Unsend for everyone" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+		[a addAction:[UIAlertAction actionWithTitle:L(@"Unsend for everyone") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 			[FGAPI unsendMessage:self.conversationId messageId:mid completion:^(id j, NSInteger s, NSError *e) {
-				if (e) [FGUtil alert:self title:@"Failed" message:e.localizedDescription];
+				if (e) [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription];
 				[self loadLatest];
 			}];
 		}]];
 	}
-	[a addAction:[UIAlertAction actionWithTitle:@"Delete for me" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Delete for me") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *x) {
 		[FGAPI deleteMessage:self.conversationId messageId:mid completion:^(id j, NSInteger s, NSError *e) {
-			if (e) { [FGUtil alert:self title:@"Failed" message:e.localizedDescription]; return; }
+			if (e) { [FGUtil alert:self title:L(@"Failed") message:e.localizedDescription]; return; }
 			[self.messages removeObject:m];
 			[self.table reloadData];
 		}];
 	}]];
-	[a addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+	[a addAction:[UIAlertAction actionWithTitle:L(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
 	[self presentViewController:a animated:YES completion:nil];
 }
 

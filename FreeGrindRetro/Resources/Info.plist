@@ -3,6 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>fr</string><string>de</string><string>es</string><string>it</string><string>pt</string><string>ru</string><string>zh-Hans</string></array>
 	<key>CFBundleDisplayName</key><string>Free Grind</string>
 	<key>CFBundleExecutable</key><string>FreeGrindRetro</string>
 	<key>CFBundleIdentifier</key><string>io.github.1992ade.freegrindretro</string>

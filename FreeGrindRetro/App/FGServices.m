@@ -651,7 +651,7 @@ static NSString *FGQuery(NSDictionary *params) {
 	}
 	NSString *name = [d dictionaryForKey:@"fg.names"][sender];
 	UNMutableNotificationContent *content = [UNMutableNotificationContent new];
-	content.title = name.length ? name : @"Free Grind";
+	content.title = name.length ? name : L(@"Free Grind");
 	content.body = text;
 	content.sound = [UNNotificationSound defaultSound];
 	content.threadIdentifier = [FGUtil str:m[@"conversationId"]];
@@ -735,9 +735,9 @@ static NSString *FGQuery(NSDictionary *params) {
 				[activity doubleValue] > [seen[cid] doubleValue]) {
 				fresh++;
 				UNMutableNotificationContent *content = [UNMutableNotificationContent new];
-				content.title = [FGUtil str:data[@"name"]].length ? [FGUtil str:data[@"name"]] : @"Free Grind Retro";
+				content.title = [FGUtil str:data[@"name"]].length ? [FGUtil str:data[@"name"]] : L(@"Free Grind Retro");
 				NSString *text = [FGUtil str:[FGUtil value:data path:@"preview.text"]];
-				content.body = text.length ? text : @"New message";
+				content.body = text.length ? text : L(@"New message");
 				content.sound = [UNNotificationSound defaultSound];
 				content.threadIdentifier = cid;
 				content.userInfo = @{@"conversationId": cid};
