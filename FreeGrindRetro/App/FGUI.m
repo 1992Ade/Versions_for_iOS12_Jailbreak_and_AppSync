@@ -512,7 +512,7 @@ static UIView *FGLockCover;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 2 : section == 1 ? 3 : 1; }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return L(@[@"Units", @"Grid columns", @"Chat"][section]);
+	return L((@[@"Units", @"Grid columns", @"Chat"][section]));
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {

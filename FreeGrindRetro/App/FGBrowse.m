@@ -353,7 +353,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return L(@[@"Show", @"Age, height, weight", @"Details"][section]);
+	return L((@[@"Show", @"Age, height, weight", @"Details"][section]));
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {

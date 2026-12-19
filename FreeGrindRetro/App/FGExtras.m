@@ -132,7 +132,7 @@ static UITableViewCell *FGXCell(UITableViewCellStyle style) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return L(@[@"What are you looking for?", @"Details", @"Photo", @""][section]);
+	return L((@[@"What are you looking for?", @"Details", @"Photo", @""][section]));
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {

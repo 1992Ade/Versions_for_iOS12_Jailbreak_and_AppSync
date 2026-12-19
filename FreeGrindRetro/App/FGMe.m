@@ -64,7 +64,7 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 		NSString *name = [FGUtil str:self.me[@"displayName"]];
 		return name.length ? name : L(@"My profile");
 	}
-	return L(@[@"", @"Account", @"Notifications", @"App", @""][section]);
+	return L((@[@"", @"Account", @"Notifications", @"App", @""][section]));
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
