@@ -210,6 +210,7 @@ static UITableViewCell *FGPersonCell(UITableView *tv) {
 
 @interface FGBlockedViewController ()
 @property (nonatomic, strong) NSMutableArray *profiles;
+@property (nonatomic, strong) NSMutableDictionary *details;
 @end
 
 @implementation FGBlockedViewController
@@ -219,11 +220,24 @@ static UITableViewCell *FGPersonCell(UITableView *tv) {
 	self.title = @"Blocked";
 	self.tableView.backgroundColor = [FGTheme background];
 	self.tableView.rowHeight = 60;
+	self.details = [NSMutableDictionary dictionary];
 	[FGAPI blocks:^(id json, NSInteger s, NSError *e) {
-		NSArray *list = [FGUtil value:json path:@"profiles"];
-		if (![list isKindOfClass:[NSArray class]]) list = [FGUtil value:json path:@"blocks"];
-		self.profiles = [list isKindOfClass:[NSArray class]] ? [list mutableCopy] : [NSMutableArray array];
+		// {"blocking": [{profileId, blockedTime}]}, newest first.
+		NSArray *list = [FGUtil value:json path:@"blocking"];
+		NSArray *sorted = [list isKindOfClass:[NSArray class]] ? [list sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+			return [b[@"blockedTime"] doubleValue] < [a[@"blockedTime"] doubleValue] ? NSOrderedAscending : NSOrderedDescending;
+		}] : @[];
+		self.profiles = [sorted mutableCopy];
+		if (e) [FGUtil alert:self title:@"Could not load the list" message:e.localizedDescription];
 		[self.tableView reloadData];
+		NSMutableArray *ids = [NSMutableArray array];
+		for (NSDictionary *b in sorted) [ids addObject:[FGUtil str:b[@"profileId"]]];
+		for (NSUInteger i = 0; i < ids.count; i += 30) {
+			[FGAPI profiles:[ids subarrayWithRange:NSMakeRange(i, MIN((NSUInteger)30, ids.count - i))] completion:^(id pj, NSInteger ps, NSError *pe) {
+				for (NSDictionary *p in [FGUtil value:pj path:@"profiles"]) self.details[[FGUtil str:p[@"profileId"]]] = p;
+				[self.tableView reloadData];
+			}];
+		}
 	}];
 }
 
@@ -236,22 +250,21 @@ static UITableViewCell *FGPersonCell(UITableView *tv) {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	UITableViewCell *cell = FGPersonCell(tableView);
 	cell.accessoryType = UITableViewCellAccessoryNone;
-	id item = self.profiles[indexPath.row];
-	NSDictionary *p = [item isKindOfClass:[NSDictionary class]] ? item : @{@"profileId": item};
+	NSDictionary *b = self.profiles[indexPath.row];
+	NSString *pid = [FGUtil str:b[@"profileId"]];
+	NSDictionary *p = self.details[pid];
 	NSString *name = [FGUtil str:p[@"displayName"]];
-	cell.textLabel.text = name.length ? name : [NSString stringWithFormat:@"Profile %@", p[@"profileId"]];
-	NSString *hash = [FGUtil str:p[@"mediaHash"]];
-	if (!hash.length) hash = [FGUtil str:p[@"profileImageMediaHash"]];
+	cell.textLabel.text = name.length && ![name isEqualToString:@"4"] ? name : @"Blocked profile";
+	NSString *hash = [FGUtil str:[[p[@"medias"] firstObject] valueForKey:@"mediaHash"]];
 	[cell.imageView fg_setURL:hash.length ? [FGUtil thumbURL:hash] : nil placeholder:FGAvatarPlaceholder()];
-	cell.detailTextLabel.text = nil;
+	cell.detailTextLabel.text = [NSString stringWithFormat:@"ID %@ · blocked %@ ago", pid, [FGUtil agoText:b[@"blockedTime"]]];
 	return cell;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath { return @"Unblock"; }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style forRowAtIndexPath:(NSIndexPath *)indexPath {
-	id item = self.profiles[indexPath.row];
-	NSString *pid = [FGUtil str:[item isKindOfClass:[NSDictionary class]] ? item[@"profileId"] : item];
+	NSString *pid = [FGUtil str:self.profiles[indexPath.row][@"profileId"]];
 	[FGAPI block:pid on:NO completion:^(id j, NSInteger s, NSError *e) {
 		if (e) { [FGUtil alert:self title:@"Failed" message:e.localizedDescription]; return; }
 		[self.profiles removeObjectAtIndex:indexPath.row];

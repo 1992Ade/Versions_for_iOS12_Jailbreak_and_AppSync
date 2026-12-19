@@ -220,8 +220,17 @@ static NSString *FGQuery(NSDictionary *params) {
 	NSMutableCharacterSet *allowed = [[NSCharacterSet URLQueryAllowedCharacterSet] mutableCopy];
 	[allowed removeCharactersInString:@"&=+?,"];
 	[params enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
-		NSString *v = [value isKindOfClass:[NSNumber class]] && strcmp([value objCType], @encode(BOOL)) == 0
-			? ([value boolValue] ? @"true" : @"false") : [FGUtil str:value];
+		// Booleans as true/false and arrays comma-joined, like Open Grind.
+		NSString *v;
+		if ([value isKindOfClass:[NSNumber class]] && CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID()) {
+			v = [value boolValue] ? @"true" : @"false";
+		} else if ([value isKindOfClass:[NSArray class]]) {
+			NSMutableArray *items = [NSMutableArray array];
+			for (id x in value) [items addObject:[FGUtil str:x]];
+			v = [items componentsJoinedByString:@","];
+		} else {
+			v = [FGUtil str:value];
+		}
 		[parts addObject:[NSString stringWithFormat:@"%@=%@", key, [v stringByAddingPercentEncodingWithAllowedCharacters:allowed]]];
 	}];
 	return [parts componentsJoinedByString:@"&"];
@@ -262,8 +271,44 @@ static NSString *FGQuery(NSDictionary *params) {
 }
 
 + (void)inboxPage:(NSInteger)page completion:(FGJSONBlock)completion {
-	FGReq(@"POST", [NSString stringWithFormat:@"/v4/inbox?page=%ld", (long)page], nil, completion);
+	[self inboxPage:page filters:nil completion:completion];
 }
+
++ (void)inboxPage:(NSInteger)page filters:(NSDictionary *)filters completion:(FGJSONBlock)completion {
+	NSDictionary *body = nil;
+	if (filters.count) {
+		body = @{@"unreadOnly": @([filters[@"unreadOnly"] boolValue]), @"favoritesOnly": @([filters[@"favoritesOnly"] boolValue]),
+			@"rightNowOnly": @([filters[@"rightNowOnly"] boolValue]), @"onlineNowOnly": @([filters[@"onlineNowOnly"] boolValue]),
+			@"distanceMeters": [NSNull null], @"positions": @[]};
+	}
+	FGReq(@"POST", [NSString stringWithFormat:@"/v4/inbox?page=%ld", (long)page], body, completion);
+}
+
++ (void)profiles:(NSArray *)profileIds completion:(FGJSONBlock)completion {
+	NSMutableArray *ids = [NSMutableArray array];
+	for (id x in profileIds) [ids addObject:@([[FGUtil str:x] longLongValue])];
+	if (!ids.count) { completion(@{@"profiles": @[]}, 200, nil); return; }
+	FGReq(@"POST", @"/v3/profiles", @{@"targetProfileIds": [ids subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)30, ids.count))]}, completion);
+}
+
++ (void)drawer:(FGJSONBlock)completion { FGReq(@"GET", @"/v4/chat/media/drawer", nil, completion); }
+
++ (void)saveToDrawer:(NSNumber *)mediaId completion:(FGJSONBlock)completion {
+	FGReq(@"PUT", [NSString stringWithFormat:@"/v4/chat/media/drawer/%@", mediaId], nil, completion);
+}
+
++ (void)deleteFromDrawer:(NSNumber *)mediaId completion:(FGJSONBlock)completion {
+	FGReq(@"DELETE", [NSString stringWithFormat:@"/v4/chat/media/drawer/%@", mediaId], nil, completion);
+}
+
++ (void)hidden:(FGJSONBlock)completion { FGReq(@"GET", @"/v1/hides", nil, completion); }
+
++ (void)hide:(NSString *)profileId on:(BOOL)on completion:(FGJSONBlock)completion {
+	if (on) FGReq(@"POST", [NSString stringWithFormat:@"/v1/me/hides/%@", profileId], nil, completion);
+	else FGReq(@"DELETE", [NSString stringWithFormat:@"/v1/hides/%@", profileId], nil, completion);
+}
+
++ (void)genders:(FGJSONBlock)completion { FGReq(@"GET", @"/public/v2/genders", nil, completion); }
 
 + (void)messages:(NSString *)conversationId pageKey:(NSString *)pageKey completion:(FGJSONBlock)completion {
 	NSMutableDictionary *q = [@{@"profile": @"true"} mutableCopy];

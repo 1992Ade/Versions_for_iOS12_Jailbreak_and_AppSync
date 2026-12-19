@@ -69,6 +69,7 @@
 	if ([FGCore shared].hasSession) [self showMain];
 	else [self showSignIn];
 	[self.window makeKeyAndVisible];
+	if ([FGCore shared].hasSession) [FGAppLock lockIfNeeded:self.window];
 	if (report) {
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
 			[self showCrashReport:report];
@@ -93,7 +94,7 @@
 
 	UITabBarController *tabs = [UITabBarController new];
 	NSArray *items = @[
-		@[[FGGridViewController new], @"Browse", @"square.grid"],
+		@[[FGGridViewController new], @"Explorer", @"square.grid"],
 		@[[FGRightNowViewController new], @"Right Now", @"bolt"],
 		@[[FGInterestViewController new], @"Interest", @"flame"],
 		@[[FGInboxViewController new], @"Chats", @"bubble"],
@@ -103,7 +104,8 @@
 	NSInteger i = 0;
 	for (NSArray *item in items) {
 		UIViewController *vc = item[0];
-		vc.title = item[1];
+		// No screen titles at the top: that space holds each tab's filters.
+		vc.navigationItem.title = @"";
 		UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
 		nav.tabBarItem = [[UITabBarItem alloc] initWithTitle:item[1] image:[self tabIcon:i] tag:i];
 		[navs addObject:nav];
@@ -174,6 +176,10 @@
 	if ([note.userInfo[@"type"] isEqualToString:@"fg.banned"]) {
 		[FGUtil alert:self.window.rootViewController title:@"Account restricted" message:@"Grindr reports this account as banned."];
 	}
+}
+
+- (void)applicationWillEnterForeground:(UIApplication *)application {
+	[FGAppLock lockIfNeeded:self.window];
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {

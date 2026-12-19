@@ -48,9 +48,10 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 
 - (NSArray *)sections {
 	return @[
-		@[@"View my profile", @"Edit profile", @"My photos", @"My albums", @"Albums shared with me"],
-		@[@"Notifications", @"Real-time notifications", @"Account & privacy", @"Blocked profiles"],
-		@[@"About Free Grind Retro"],
+		@[@"View my profile", @"Edit profile", @"Private photos", @"My albums", @"Albums shared with me"],
+		@[@"Account & privacy", @"Blocked profiles", @"Hidden profiles"],
+		@[@"Notifications", @"Real-time notifications"],
+		@[@"Display", @"App lock", @"Discreet icon", @"Clear image cache", @"Check for updates", @"About Free Grind Retro"],
 		@[@"Sign out"],
 	];
 }
@@ -63,11 +64,11 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 		NSString *name = [FGUtil str:self.me[@"displayName"]];
 		return name.length ? name : @"My profile";
 	}
-	return @[@"", @"App", @"", @""][section];
+	return @[@"", @"Account", @"Notifications", @"App", @""][section];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 1) {
+	if (section == 2) {
 		return @"Notifications: Grindr only pushes to its own app. Free Grind Retro checks your inbox when iOS wakes it in the background (every 15 minutes or more) and shows a local notification.\n\nReal time keeps the app running in the background with a silent audio session, so every message is notified at once, and the inbox is also checked every minute. It uses more battery, and iOS can still close the app when memory runs low.";
 	}
 	return nil;
@@ -92,11 +93,80 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 		[s addTarget:self action:@selector(realtimeToggled:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = s;
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
+	} else if ([title isEqualToString:@"App lock"]) {
+		UISwitch *s = [UISwitch new];
+		s.on = [FGAppLock enabled];
+		[s addTarget:self action:@selector(lockToggled:) forControlEvents:UIControlEventValueChanged];
+		cell.accessoryView = s;
+		cell.selectionStyle = UITableViewCellSelectionStyleNone;
+		cell.detailTextLabel.text = @"Touch ID / passcode";
+	} else if ([title isEqualToString:@"Discreet icon"]) {
+		UISwitch *s = [UISwitch new];
+		if (@available(iOS 10.3, *)) s.on = [UIApplication sharedApplication].alternateIconName != nil;
+		[s addTarget:self action:@selector(iconToggled:) forControlEvents:UIControlEventValueChanged];
+		cell.accessoryView = s;
+		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	} else if ([title isEqualToString:@"Sign out"]) {
 		cell.textLabel.textColor = [FGTheme danger];
 		cell.accessoryType = UITableViewCellAccessoryNone;
+	} else if ([title isEqualToString:@"Clear image cache"] || [title isEqualToString:@"Check for updates"]) {
+		cell.accessoryType = UITableViewCellAccessoryNone;
 	}
 	return cell;
+}
+
+- (void)lockToggled:(UISwitch *)s { [FGAppLock setEnabled:s.on]; }
+
+- (void)iconToggled:(UISwitch *)s {
+	if (@available(iOS 10.3, *)) {
+		[[UIApplication sharedApplication] setAlternateIconName:s.on ? @"Discreet" : nil completionHandler:^(NSError *error) {
+			dispatch_async(dispatch_get_main_queue(), ^{
+				if (error) { [FGUtil alert:self title:@"Icon not changed" message:error.localizedDescription]; [self.tableView reloadData]; }
+			});
+		}];
+	}
+}
+
+- (void)clearCache {
+	NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"fg-images"];
+	unsigned long long size = 0;
+	for (NSString *f in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil]) {
+		size += [[[NSFileManager defaultManager] attributesOfItemAtPath:[dir stringByAppendingPathComponent:f] error:nil] fileSize];
+	}
+	[[NSFileManager defaultManager] removeItemAtPath:dir error:nil];
+	[[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+	[[FGImageLoader shared] clearMemory];
+	[FGUtil alert:self title:@"Cache cleared" message:[NSString stringWithFormat:@"%.1f MB freed.", size / 1048576.0]];
+}
+
+// Compares with the newest .ipa of the free-grind-retro release on GitHub.
+- (void)checkUpdates {
+	NSURL *api = [NSURL URLWithString:@"https://api.github.com/repos/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/releases/tags/free-grind-retro"];
+	NSString *current = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+	[[[NSURLSession sharedSession] dataTaskWithURL:api completionHandler:^(NSData *data, NSURLResponse *r, NSError *e) {
+		NSDictionary *json = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+		NSString *latest = nil;
+		for (NSDictionary *asset in json[@"assets"]) {
+			NSString *name = asset[@"name"];
+			if ([name hasPrefix:@"FreeGrindRetro-"] && [name hasSuffix:@".ipa"]) {
+				latest = [[name stringByReplacingOccurrencesOfString:@"FreeGrindRetro-" withString:@""] stringByReplacingOccurrencesOfString:@".ipa" withString:@""];
+			}
+		}
+		dispatch_async(dispatch_get_main_queue(), ^{
+			if (!latest) { [FGUtil alert:self title:@"Could not check" message:e.localizedDescription]; return; }
+			if ([latest compare:current options:NSNumericSearch] != NSOrderedDescending) {
+				[FGUtil alert:self title:@"Up to date" message:[NSString stringWithFormat:@"Version %@", current]];
+				return;
+			}
+			UIAlertController *a = [UIAlertController alertControllerWithTitle:@"Update available"
+				message:[NSString stringWithFormat:@"Version %@ is available (you have %@).", latest, current] preferredStyle:UIAlertControllerStyleAlert];
+			[a addAction:[UIAlertAction actionWithTitle:@"Later" style:UIAlertActionStyleCancel handler:nil]];
+			[a addAction:[UIAlertAction actionWithTitle:@"Open release" style:UIAlertActionStyleDefault handler:^(UIAlertAction *x) {
+				[[UIApplication sharedApplication] openURL:[NSURL URLWithString:json[@"html_url"]] options:@{} completionHandler:nil];
+			}]];
+			[self presentViewController:a animated:YES completion:nil];
+		});
+	}] resume];
 }
 
 - (void)notifyToggled:(UISwitch *)s {
@@ -130,7 +200,11 @@ static UIImage *FGScaled(UIImage *image, CGFloat max) {
 	UIViewController *vc = nil;
 	if ([title isEqualToString:@"View my profile"]) vc = [[FGProfileViewController alloc] initWithProfileId:[FGCore shared].profileId];
 	else if ([title isEqualToString:@"Edit profile"]) vc = [[FGEditProfileViewController alloc] initWithStyle:UITableViewStyleGrouped];
-	else if ([title isEqualToString:@"My photos"]) vc = [[FGMyPhotosViewController alloc] initWithCollectionViewLayout:[UICollectionViewFlowLayout new]];
+	else if ([title isEqualToString:@"Private photos"]) vc = [FGPrivatePhotosViewController new];
+	else if ([title isEqualToString:@"Hidden profiles"]) vc = [[FGHiddenViewController alloc] initWithStyle:UITableViewStylePlain];
+	else if ([title isEqualToString:@"Display"]) vc = [[FGDisplaySettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];
+	else if ([title isEqualToString:@"Clear image cache"]) { [self clearCache]; return; }
+	else if ([title isEqualToString:@"Check for updates"]) { [self checkUpdates]; return; }
 	else if ([title isEqualToString:@"Albums shared with me"]) vc = [[FGReceivedAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title isEqualToString:@"My albums"]) vc = [[FGAlbumsViewController alloc] initWithStyle:UITableViewStylePlain];
 	else if ([title isEqualToString:@"Account & privacy"]) vc = [[FGAccountSettingsViewController alloc] initWithStyle:UITableViewStyleGrouped];

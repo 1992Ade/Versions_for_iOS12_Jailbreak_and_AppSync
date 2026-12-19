@@ -22,8 +22,17 @@
 				<string>AppIcon60x60</string>
 			</array>
 		</dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>Discreet</key>
+			<dict>
+				<key>CFBundleIconFiles</key><array><string>Discreet60x60</string></array>
+				<key>UIPrerenderedIcon</key><false/>
+			</dict>
+		</dict>
 	</dict>
 	<key>LSRequiresIPhoneOS</key><true/>
+	<key>NSFaceIDUsageDescription</key><string>Unlock the app.</string>
 	<key>MinimumOSVersion</key><string>12.0</string>
 	<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
 	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>

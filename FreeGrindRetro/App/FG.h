@@ -106,6 +106,14 @@ extern NSString *const FGInboxChangedNotification;
 + (void)myProfile:(FGJSONBlock)completion;
 + (void)patchMyProfile:(NSDictionary *)patch completion:(FGJSONBlock)completion;
 + (void)inboxPage:(NSInteger)page completion:(FGJSONBlock)completion;
++ (void)inboxPage:(NSInteger)page filters:(nullable NSDictionary *)filters completion:(FGJSONBlock)completion;
++ (void)profiles:(NSArray *)profileIds completion:(FGJSONBlock)completion;
++ (void)drawer:(FGJSONBlock)completion;
++ (void)saveToDrawer:(NSNumber *)mediaId completion:(FGJSONBlock)completion;
++ (void)deleteFromDrawer:(NSNumber *)mediaId completion:(FGJSONBlock)completion;
++ (void)hidden:(FGJSONBlock)completion;
++ (void)hide:(NSString *)profileId on:(BOOL)on completion:(FGJSONBlock)completion;
++ (void)genders:(FGJSONBlock)completion;
 + (void)messages:(NSString *)conversationId pageKey:(nullable NSString *)pageKey completion:(FGJSONBlock)completion;
 + (void)markRead:(NSString *)conversationId messageId:(nullable NSString *)messageId;
 + (void)sendMessage:(NSDictionary *)message to:(NSString *)profileId completion:(FGJSONBlock)completion;
@@ -240,7 +248,48 @@ extern NSString *const FGInboxChangedNotification;
 
 @interface FGFiltersViewController : UITableViewController
 @property (nonatomic, copy) void (^onChange)(void);
-+ (NSDictionary *)currentFilters;
++ (NSDictionary *)currentFilters;          // cascade query parameters
++ (NSMutableDictionary *)stored;            // raw stored filters
++ (void)store:(NSDictionary *)filters;
+@end
+
+// Multi-choice list (genders, positions, tribes…).
+@interface FGChecklistViewController : UITableViewController
+- (instancetype)initWithTitle:(NSString *)title options:(NSArray<NSArray *> *)options selected:(NSArray *)selected
+	onChange:(void (^)(NSArray *selected))onChange;
+@end
+
+// Profile search by ID and raw API requests.
+@interface FGTerminalViewController : UIViewController
+@end
+
+// "Private photos": Grindr's chat media drawer, synced with the account.
+// In picker mode, tapping a photo sends it in the chat.
+@interface FGPrivatePhotosViewController : UICollectionViewController
+@property (nonatomic, copy, nullable) void (^onPick)(NSDictionary *media, BOOL viewOnce);
+@end
+
+@interface FGHiddenViewController : UITableViewController
+@end
+
+@interface FGDisplaySettingsViewController : UITableViewController
+@end
+
+// Small icons drawn in code (no SF Symbols on iOS 12).
+@interface FGIcons : NSObject
++ (UIImage *)pin;
++ (UIImage *)sliders;
++ (UIImage *)terminal;
++ (UIImage *)star:(BOOL)filled;
++ (UIImage *)dot:(UIColor *)color;
++ (UIImage *)bolt:(UIColor *)color;
+@end
+
+// Optional app lock (Touch ID / passcode) when the app comes back.
+@interface FGAppLock : NSObject
++ (BOOL)enabled;
++ (void)setEnabled:(BOOL)enabled;
++ (void)lockIfNeeded:(UIWindow *)window;
 @end
 
 @interface FGAccountSettingsViewController : UITableViewController
