@@ -62,6 +62,9 @@ after-stage::
 	@# --- 3) App-level Info.plist and icons at the root of the .app bundle.
 	@cp -f Info.plist $(APP_BUNDLE)/Info.plist
 	@find Resources -maxdepth 1 -name 'icon-*.png' -exec cp -f {} $(APP_BUNDLE)/ \; 2>/dev/null || true
+	@# iOS 12 shows no icon without an asset catalog (CFBundleIconName):
+	@# compile Assets.car with actool.
+	@bash scripts/build-app-icon.sh Resources $(APP_BUNDLE)
 	@# Embed haoict's killall binary (from ResolutionSetterSwift 1.1 IPA) so
 	@# ResSetter can respring via rootSpawn $(APP_BUNDLE)/killall SpringBoard.
 	@# Our TBProcessUtils.forceRespring uses in-process kill+sysctl today

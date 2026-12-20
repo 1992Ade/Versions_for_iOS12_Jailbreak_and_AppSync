@@ -7,7 +7,6 @@
 #import <objc/message.h>
 #import "SVMainViewController.h"
 #import "TWMainViewController.h"
-#import "TWLegacyViewController.h"
 #import "TBCompat.h"
 #import "RSMainViewController.h"
 #import "ADMainViewController.h"
@@ -176,18 +175,17 @@ typedef UIViewController *(^TBSectionFactory)(void);
                           tint:[UIColor systemPurpleColor]
                        factory:^UIViewController *{ return [[SVMainViewController alloc] init]; }]];
 
+#if !TB_LEGACY
+    // ios12 build: no Tweaks card — the jailbreak's Cydia Substrate already
+    // loads tweaks, installed from the package manager.
     [s addObject:[self section:TBL(@"Tweaks")
                       subtitle:TBL(@"Inject dylibs / bundles into apps")
                         symbol:@"wrench.and.screwdriver.fill"
                           tint:[UIColor systemOrangeColor]
                        factory:^UIViewController *{
-#if TB_LEGACY
-                           // ios12 build: the jailbreak's injector does this.
-                           return [[TWLegacyViewController alloc] init];
-#else
                            return [[TWMainViewController alloc] init];
-#endif
                        }]];
+#endif
 
     [s addObject:[self section:TBL(@"Saved WiFi")
                       subtitle:TBL(@"View, reveal password, forget networks")
@@ -213,7 +211,10 @@ typedef UIViewController *(^TBSectionFactory)(void);
     NSArray<NSString *> *idents = @[
         @"LocSim", @"Ad Blocking", @"Reclaim Memory", @"AppRepack",
         @"Badge Color", @"ResSetter", @"Supervise",
-        @"Tweaks", @"Saved WiFi", @"About Device", @"About" ];
+#if !TB_LEGACY
+        @"Tweaks",
+#endif
+        @"Saved WiFi", @"About Device", @"About" ];
     for (NSUInteger i = 0; i < s.count && i < idents.count; i++) {
         ((TBSection *)s[i]).ident = idents[i];
     }

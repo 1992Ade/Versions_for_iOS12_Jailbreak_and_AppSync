@@ -197,23 +197,20 @@ Main repository (full documentation of every section):
   (same code as the TrollStore version, with the iOS 12 changes).
 
 **Limitations compared with the TrollStore version**
-- **Tweaks — on iOS 12 we switch to Substrate.** A jailbroken iOS 12 device
-  already loads tweaks through **Cydia Substrate** (or the injector your
-  jailbreak ships: Substitute, libhooker). TrollBox's TrollStore injector
-  (TrollFools method, whose tools need iOS 14+) is not included; the section
-  is a guide:
-  - install tweaks from your package manager;
-  - to load a loose `.dylib`, copy it with its `.plist` filter into
-    `/Library/MobileSubstrate/DynamicLibraries`, then respring;
-  - to choose which apps get which tweaks: **Choicy** (opa334) — or
-    **libhooker-configurator** if your jailbreak uses libhooker.
+- **No Tweaks section.** A jailbroken iOS 12 device already loads tweaks
+  through **Cydia Substrate**: install them from your package manager.
+  TrollBox's TrollStore injector (TrollFools method, iOS 14+) isn't
+  included. On an iPhone 5s some tweaks only start working after a forced
+  restart following their installation (seen with Amethyst too): that's
+  normal there.
 - **Kill All**: no Home Screen widget (iOS 14+) and no *Close all apps*
   button in the app. The kill-all tweaks we tried on iOS 12 (KillApps,
   CloseAll, XSwitcher, KillX) don't work or crash SpringBoard, so this
   repository ships its own: **TrollBox Close All**
   (`com.rockylabs.trollbox.closeall`, [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak)),
   a red *Close all* button centred at the bottom of the app switcher that
-  closes every app one after the other, like swiping each card up. Install
+  ends every app (as swiping its card up does) and clears the switcher in
+  one tap. Install
   it from Reclaim → *Kill All in the app switcher*, or with its `.deb` from
   the [release](../../releases/latest), then respring.
 - **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
@@ -229,7 +226,8 @@ Main repository (full documentation of every section):
   right away (only removing it needs a restart). *Test the list* (Profile
   section) checks that the list is served and blocks.
 - **Badge Color**: colour picked with RGB sliders (the system colour picker
-  is iOS 14+).
+  is iOS 14+). The shape (square → circle) is drawn at the badge's real size
+  on iOS 12.
 - **Supervise**: restart the device after the toggle (a respring isn't
   enough) — same as on the TrollStore version.
 - **Look**: no dark mode for iOS 12's system controls; icons are

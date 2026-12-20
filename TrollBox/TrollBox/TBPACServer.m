@@ -163,6 +163,22 @@ const uint16_t kABLocalPACPort = 47321;
     int rc = posix_spawn(&pid, exe.fileSystemRepresentation, NULL, &attr,
                          (char *const *)argv, environ);
     posix_spawnattr_destroy(&attr);
+#if TB_LEGACY
+    // iOS 12 jailbreaks refuse the persona override (EPERM), as for
+    // TBProcessUtils rootSpawn: start it again without it — the server then
+    // runs with TrollBox's own uid (root after the jailbreakd setuid fix,
+    // mobile otherwise, which is enough to serve 127.0.0.1).
+    if (rc != 0) {
+        NSLog(@"[TrollBox/PAC] persona spawn refused (%s), plain spawn", strerror(rc));
+        posix_spawnattr_t plain;
+        posix_spawnattr_init(&plain);
+        posix_spawnattr_setpgroup(&plain, 0);
+        posix_spawnattr_setflags(&plain, POSIX_SPAWN_SETPGROUP);
+        rc = posix_spawn(&pid, exe.fileSystemRepresentation, NULL, &plain,
+                         (char *const *)argv, environ);
+        posix_spawnattr_destroy(&plain);
+    }
+#endif
     if (rc != 0) {
         NSLog(@"[TrollBox/PAC] spawn failed: %s", strerror(rc));
         return NO;

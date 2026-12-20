@@ -473,19 +473,32 @@ static UIColor *BCHexToColor(NSString *hex) {
                     @"this iOS version.")];
         return;
     }
-    [circle writeToCPBitmapFile:kBadgeBitmapPath flags:1];
 #if TB_LEGACY
-    // iOS 12: the badge cache may carry another size in its name — rewrite
-    // every BadgeBackground bitmap SpringBoard already left in the folder.
+    // iOS 12: SpringBoard takes the cached bitmap at the badge's own size
+    // (the colour changed, but the small-ellipse trick above never changed
+    // the shape there). Draw the shape itself instead: a rounded square at
+    // the size in each cache file's name (BadgeBackground:W:H), corner
+    // radius from square (slider 1) to circle (slider 12). Every
+    // BadgeBackground bitmap SpringBoard left in the folder is rewritten.
     NSString *dir = [kBadgeBitmapPath stringByDeletingLastPathComponent];
+    NSMutableSet<NSString *> *paths = [NSMutableSet setWithObject:kBadgeBitmapPath];
     for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil]) {
-        if (![n containsString:@"BadgeBackground"] || ![n hasSuffix:@".cpbitmap"]) continue;
-        NSString *p = [dir stringByAppendingPathComponent:n];
-        if ([p isEqualToString:kBadgeBitmapPath]) continue;
-        [[NSFileManager defaultManager] removeItemAtPath:p error:nil];
-        [circle writeToCPBitmapFile:p flags:1];
-        NSLog(@"[TrollBox/Badge] iOS 12: also wrote %@", n);
+        if ([n containsString:@"BadgeBackground"] && [n hasSuffix:@".cpbitmap"])
+            [paths addObject:[dir stringByAppendingPathComponent:n]];
     }
+    for (NSString *p in paths) {
+        NSArray<NSString *> *parts = [[p.lastPathComponent stringByDeletingPathExtension] componentsSeparatedByString:@":"];
+        CGFloat w = parts.count >= 3 ? parts[parts.count - 2].doubleValue : 0;
+        CGFloat h = parts.count >= 3 ? parts[parts.count - 1].doubleValue : 0;
+        if (w < 4 || h < 4) { w = 26; h = 26; }
+        UIImage *img = [self badgeImageOfSize:CGSizeMake(w, h) shape:t color:[self effectiveColor]];
+        if (!img) continue;
+        [[NSFileManager defaultManager] removeItemAtPath:p error:nil];
+        [img writeToCPBitmapFile:p flags:1];
+        NSLog(@"[TrollBox/Badge] iOS 12: wrote %@ (%.0fx%.0f, shape %.1f)", p.lastPathComponent, w, h, t);
+    }
+#else
+    [circle writeToCPBitmapFile:kBadgeBitmapPath flags:1];
 #endif
 
     BOOL wrote = [[NSFileManager defaultManager] fileExistsAtPath:kBadgeBitmapPath];
@@ -594,6 +607,24 @@ static UIColor *BCHexToColor(NSString *hex) {
     UIGraphicsEndImageContext();
     return img;
 }
+
+#if TB_LEGACY
+// iOS 12: the badge background drawn at its real size — a rounded square
+// whose corner radius goes from nearly square (shape 1) to a circle (12).
+- (UIImage *)badgeImageOfSize:(CGSize)size shape:(CGFloat)t color:(UIColor *)color {
+    CGFloat side = MIN(size.width, size.height);
+    CGFloat radius = (side / 2.0) * MIN(MAX(t, 1.0), kBCCircleRadius) / kBCCircleRadius;
+    UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    if (!ctx) { UIGraphicsEndImageContext(); return nil; }
+    [color setFill];
+    [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, size.width, size.height)
+                                cornerRadius:radius] fill];
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+#endif
 
 - (void)alert:(NSString *)title message:(NSString *)msg {
     UIAlertController *ac = [UIAlertController alertControllerWithTitle:title

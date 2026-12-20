@@ -1000,7 +1000,31 @@ enum { ABSecStatus = 0, ABSecMode, ABSecSource, ABSecAllow, ABSecBlock,
     UIAlertController *progress = [UIAlertController alertControllerWithTitle:TBL(@"Test the list")
                                                                       message:urlStr
                                                                preferredStyle:UIAlertControllerStyleAlert];
-    [self presentViewController:progress animated:YES completion:nil];
+    // Start only once the "testing" alert is on screen: the local test can
+    // finish before it is, and dismissing an alert still being presented
+    // left it stuck over the screen (iOS 12).
+    [self presentViewController:progress animated:YES completion:^{
+        [self runTestListWithProgress:progress url:urlStr];
+    }];
+}
+
+// The report: a screen of its own, pushed like any other (scrolls, never
+// overlaps the navigation bar, readable on a 4-inch screen).
+- (void)showTestReport:(NSString *)report {
+    UIViewController *vc = [[UIViewController alloc] init];
+    vc.title = TBL(@"Test the list");
+    UITextView *tv = [[UITextView alloc] init];
+    tv.editable = NO;
+    tv.alwaysBounceVertical = YES;
+    tv.font = [UIFont systemFontOfSize:15];
+    tv.textContainerInset = UIEdgeInsetsMake(16, 12, 24, 12);
+    tv.text = report;
+    vc.view = tv;
+    if (self.navigationController) [self.navigationController pushViewController:vc animated:YES];
+    else [self alert:TBL(@"Test the list") message:report];
+}
+
+- (void)runTestListWithProgress:(UIAlertController *)progress url:(NSString *)urlStr {
     if ([self isLocalSource]) {
         // Straight to the local server over a socket (no App Transport
         // Security, no proxy in the way).
@@ -1019,7 +1043,7 @@ enum { ABSecStatus = 0, ABSecMode, ABSecSource, ABSecAllow, ABSecBlock,
                                                      countStyle:NSByteCountFormatterCountStyleFile]] : @""];
             dispatch_async(dispatch_get_main_queue(), ^{
                 [progress dismissViewControllerAnimated:YES completion:^{
-                    [self alert:TBL(@"Test the list") message:report];
+                    [self showTestReport:report];
                 }];
             });
         });
@@ -1034,7 +1058,7 @@ enum { ABSecStatus = 0, ABSecMode, ABSecSource, ABSecAllow, ABSecBlock,
         NSString *report = [self testReportForPAC:data code:code error:error url:urlStr];
         dispatch_async(dispatch_get_main_queue(), ^{
             [progress dismissViewControllerAnimated:YES completion:^{
-                [self alert:TBL(@"Test the list") message:report];
+                [self showTestReport:report];
             }];
         });
     }] resume];
