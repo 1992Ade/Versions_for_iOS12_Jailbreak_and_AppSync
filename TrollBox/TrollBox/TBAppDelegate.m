@@ -35,10 +35,9 @@
     }
 
 
-    // v2.4 — drop the v2.3 refreshed Ad Blocking lists (old names, 3–5 MB).
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        [TBPACServer removeLegacyLists];
-    });
+    // v2.4 — Ad Blocking local list: TrollBox's own server doesn't survive a
+    // reboot, so (re)start it on every launch while the local source is on.
+    [self ensureLocalPACServer];
 
     // 2.1.0 — ResSetter: re-apply the chosen resolution after a reboot
     // (it is only ever written to /var/tmp, which iOS wipes at boot).
@@ -53,6 +52,20 @@
     });
 #endif
     return YES;
+}
+
+- (void)ensureLocalPACServer {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ [TBPACServer removeLegacyLists]; });
+    if (![[NSUserDefaults standardUserDefaults] boolForKey:@"TBABSourceLocal"]) return;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        [TBPACServer ensureRunning];
+    });
+}
+
+// v2.4 — also restart it whenever TrollBox comes back to the foreground.
+- (void)applicationWillEnterForeground:(UIApplication *)application {
+    [self ensureLocalPACServer];
 }
 
 - (void)applyThemeToWindow {

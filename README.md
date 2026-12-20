@@ -183,16 +183,15 @@ Main repository (full documentation of every section):
 - **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
   remembered pin and spoof), rebuilt in UIKit — SwiftUI doesn't exist on
   iOS 12.
-- **Ad Blocking**: same as TrollBox v2.4 — two levels, **MYbloXX** (the
-  original MYbloXX list, Facebook/Instagram login allowed) and
-  **StevenBlack** (StevenBlack's list alone, recommended), read from this
-  repository's release (`…/releases/download/latest/<file>`). Installing
-  the profile takes effect right away (only removing it needs a restart).
-  The **local list** needs the rootful service package
-  `trollbox-pacd_<version>_iphoneos-arm.deb` (in the
-  [release](../../releases/latest), or installable from the app); TrollBox
-  shows its version and flags it when it's outdated. *Test the list*
-  (Profile section) checks that the list is served and blocks.
+- **Ad Blocking**: same as TrollBox v2.4 — three levels, **MYbloXX** (the
+  original MYbloXX list, Facebook/Instagram login allowed), **StevenBlack**
+  (StevenBlack's list alone, recommended) and **No temptation** (+ fake news,
+  gambling, adult, social), read from this repository's release
+  (`…/releases/download/latest/<file>`) or served locally **by TrollBox
+  itself** (no separate service: it keeps running when TrollBox is closed;
+  after a restart, open TrollBox once). Installing the profile takes effect
+  right away (only removing it needs a restart). *Test the list* (Profile
+  section) checks that the list is served and blocks.
 - **Badge Color**: colour picked with RGB sliders (the system colour picker
   is iOS 14+).
 - **Supervise**: restart the device after the toggle (a respring isn't
@@ -246,9 +245,8 @@ third-party files are fetched, so that everything is in one place:
 | File | From | Licence |
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
-| `trollbox-pacd_<version>_iphoneos-arm.deb` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `com.rockylabs.trollbox.closeall_<version>_iphoneos-arm.deb` (TrollBox Close All) | [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak) (built here) | ours |
-| `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
+| `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `MYbloXXNoTemptation.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |

@@ -91,10 +91,6 @@ after-stage::
 	@mkdir -p $(APP_BUNDLE)/AdBlock/Profiles
 	@cp -f MYbloXX/Profiles/*.mobileconfig $(APP_BUNDLE)/AdBlock/Profiles/ 2>/dev/null || echo "WARN: MYbloXX/Profiles/ missing (CI generates them)"
 	@date -u +%Y-%m-%d > $(APP_BUNDLE)/AdBlock/PAC/BUILD_DATE
-	@# v2.3 — jailbreak service packages (trollbox-pacd), built by CI
-	@# (PACDaemon/build-debs.sh) and handed to Sileo/Zebra from Ad Blocking.
-	@mkdir -p $(APP_BUNDLE)/AdBlock/Service
-	@cp -f MYbloXX/Service/*.deb $(APP_BUNDLE)/AdBlock/Service/ 2>/dev/null || echo "WARN: MYbloXX/Service/ missing (CI builds the service .debs)"
 	@# iOS 12 — "TrollBox Close All" tweak (CloseAllTweak/, built first by CI),
 	@# handed to Sileo / Zebra / Filza from Reclaim.
 	@mkdir -p $(APP_BUNDLE)/CloseAll
