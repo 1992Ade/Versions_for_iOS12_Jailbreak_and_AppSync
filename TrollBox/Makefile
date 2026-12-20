@@ -94,10 +94,6 @@ after-stage::
 	@mkdir -p $(APP_BUNDLE)/AdBlock/Profiles
 	@cp -f MYbloXX/Profiles/*.mobileconfig $(APP_BUNDLE)/AdBlock/Profiles/ 2>/dev/null || echo "WARN: MYbloXX/Profiles/ missing (CI generates them)"
 	@date -u +%Y-%m-%d > $(APP_BUNDLE)/AdBlock/PAC/BUILD_DATE
-	@# iOS 12 — "TrollBox Close All" tweak (CloseAllTweak/, built first by CI),
-	@# handed to Sileo / Zebra / Filza from Reclaim.
-	@mkdir -p $(APP_BUNDLE)/CloseAll
-	@cp -f CloseAllTweak/packages/*.deb $(APP_BUNDLE)/CloseAll/ 2>/dev/null || echo "WARN: CloseAllTweak/packages/ missing (CI builds the tweak)"
 	@# --- 4b) Embed the localisation bundles (8 languages, pre-generated).
 	@# TBL10n reads these at runtime: <App>/TBLocalizationBundles/<lang>.lproj/
 	@# TrollBox.strings. Keeping them under TBLocalizationBundles rather than

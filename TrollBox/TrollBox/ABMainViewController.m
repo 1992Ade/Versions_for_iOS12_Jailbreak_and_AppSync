@@ -98,6 +98,15 @@ static NSString *ABSandboxPACPath(NSString *baseName) {
     self.title = TBL(@"Ad Blocking");
     [TBTheme applyToViewController:self];
     self.tableView.backgroundColor = [TBTheme background];
+#if TB_LEGACY
+    // iOS 12: with estimated header/footer heights, a long footer was laid
+    // out from its estimate and rode up over the row above it (the Profile
+    // footer over "Test the list"). Measure them for real instead.
+    self.tableView.estimatedSectionHeaderHeight = 0;
+    self.tableView.estimatedSectionFooterHeight = 0;
+    self.tableView.sectionHeaderHeight = UITableViewAutomaticDimension;
+    self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
+#endif
 
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
 
@@ -294,6 +303,19 @@ enum { ABSecStatus = 0, ABSecMode, ABSecSource, ABSecAllow, ABSecBlock,
     }
     return nil;
 }
+
+#if TB_LEGACY
+// Hidden sections (no rows, no title) take no room; the others are measured.
+- (CGFloat)tableView:(UITableView *)tv heightForHeaderInSection:(NSInteger)s {
+    if ([self tableView:tv numberOfRowsInSection:s] == 0 && ![self tableView:tv titleForHeaderInSection:s]) return CGFLOAT_MIN;
+    return UITableViewAutomaticDimension;
+}
+
+- (CGFloat)tableView:(UITableView *)tv heightForFooterInSection:(NSInteger)s {
+    if ([self tableView:tv numberOfRowsInSection:s] == 0 && ![self tableView:tv titleForFooterInSection:s]) return CGFLOAT_MIN;
+    return UITableViewAutomaticDimension;
+}
+#endif
 
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if ((s == ABSecAllow || s == ABSecBlock) && ![self isLocalSource]) return nil;

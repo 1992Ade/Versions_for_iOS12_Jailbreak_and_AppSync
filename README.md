@@ -77,34 +77,13 @@ installed stays, but you can't re-jailbreak after a reboot).
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
-- **On the iPhone (recommended):** install the original
-  **[ReProvision](https://github.com/Matchstic/ReProvision)** (Matt Clarke,
-  AGPLv3; archived in 2021 but still working; its README documents how it
-  works). Its repo (`repo.incendo.ws`) is offline, so
-  [this repository's release](../../releases/latest) carries its last
-  version, **0.5.2**, from the Internet Archive's copy of that repo:
-  install the .deb with Filza. ReProvision Reborn (the Packix fork) is no
-  longer available. Sign in with your Apple ID (an app-specific password if
-  two-factor authentication is on), then **install `Amethyst.ipa` again
-  from ReProvision** (open the .ipa from Safari or Filza and share it to
-  ReProvision): the apps it installed are re-signed **automatically in the
-  background**, with no computer.
-  - It only re-signs **while the device is jailbroken**. After a reboot the
-    signature keeps its remaining days: open Amethyst, jailbreak, and
-    ReProvision renews it. As long as you re-jailbreak within 7 days of a
-    reboot, the app never expires, so in practice it is permanent.
-  - **Also install `com.rockylabs.reprovisionfix` (ReProvision Fix, from
-    this release).** Since autumn 2026 Apple's sign-in service answers
-    HTTP 503 (or 403 at the code step) to the computer ReProvision 0.5.2
-    presents to it (a 2019 Mac); Plume Impactor, Sideloadly and the others
-    were hit the same way. This tweak presents a current Mac instead, tries
-    the next identity of its list when Apple refuses one, and writes
-    Apple's answers to `/var/mobile/Documents/ReProvisionFix.log` (no
-    password, no token). If Apple changes its rules again, the list can be
-    replaced without a new build: an `Identities` array of `{ ClientInfo,
-    UserAgent, Name }` in
-    `/var/mobile/Library/Preferences/com.rockylabs.reprovisionfix.plist`.
-    Source: [`ReProvisionFix/`](ReProvisionFix).
+- **On the iPhone: ReProvision isn't offered any more.** The original
+  [ReProvision](https://github.com/Matchstic/ReProvision) (Matt Clarke,
+  archived in 2021) re-signed apps on the device, but its last package
+  (0.5.2, only left on the Internet Archive) has a packaging problem and
+  made other things crash in our tests, and since autumn 2026 Apple's
+  sign-in service refuses the identity it presents (HTTP 503).
+  ReProvision Reborn (the Packix fork) has no published build.
 - **From the computer:** Plume Impactor can refresh apps it installed,
   automatically on macOS and Windows. On Linux it only tries while the
   iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
@@ -122,8 +101,7 @@ jailbreak to try if you suspect Amethyst. Our packages are rootful
 
 1. Install `unc0ver_<version>.ipa` with Plume Impactor (steps 1–4 above),
    open **unc0ver** → *Jailbreak*. Cydia appears on the Home Screen.
-2. Install **ReProvision** (the .deb from this release, with Filza), sign in, then **install the
-   unc0ver .ipa again from ReProvision**. From then on it is re-signed automatically, as described
+2. Keep it signed from the computer (Plume Impactor), as described
    above for Amethyst.
 
 - **One jailbreak per device.** unc0ver installs its own bootstrap (Cydia,
@@ -176,8 +154,8 @@ AppSync by hand:
    (`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
    [the release](../../releases/latest) when it's there, or from Karen's repo
    in a browser.
-2. Send it to the iPhone (LocalSend, or AirDrop → **Filza**), tap it in
-   Filza → **Install**, then respring.
+2. Send it to the iPhone (LocalSend, or AirDrop), open it with **Sileo**
+   (*Share* → Sileo) → **Install**, then respring.
 
 ## 4. Install our apps
 
@@ -188,8 +166,9 @@ AppSync by hand:
      LocalSend's folder in Filza.
    - **AirDrop** (from a Mac): choose **Filza**; Filza keeps received files
      in `/var/mobile/Documents/Inbox/`.
-3. In Filza, tap the `.ipa` → **Install**. For a `.deb`: tap it →
-   **Install**, then respring if asked.
+3. In Filza, tap the `.ipa` → **Install**. A `.deb` installs with
+   **Sileo**, not Filza: open it with Sileo (*Share* → Sileo, or from Filza
+   *Open in* → Sileo) → **Install**, then respring if asked.
 
 ---
 
@@ -215,16 +194,13 @@ Main repository (full documentation of every section):
   included. On an iPhone 5s some tweaks only start working after a forced
   restart following their installation (seen with Amethyst too): that's
   normal there.
-- **Kill All**: no Home Screen widget (iOS 14+) and no *Close all apps*
-  button in the app. The kill-all tweaks we tried on iOS 12 (KillApps,
-  CloseAll, XSwitcher, KillX) don't work or crash SpringBoard, so this
-  repository ships its own: **TrollBox Close All**
-  (`com.rockylabs.trollbox.closeall`, [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak)),
-  a red *Close all* button centred at the bottom of the app switcher that
-  ends every app (as swiping its card up does) and clears the switcher in
-  one tap. Install
-  it from Reclaim → *Kill All in the app switcher*, or with its `.deb` from
-  the [release](../../releases/latest), then respring.
+- **Kill All**: no Home Screen widget (iOS 14+). Reclaim → *Close all
+  apps* closes every app (TrollBox and its local Ad Blocking server
+  excepted), empties the app switcher and restarts SpringBoard. No
+  app-switcher button: the kill-all tweaks tried on iOS 12 (KillApps crashes
+  everything, KillX is iOS 13+, XSwitcher and our own attempt don't show
+  their button) aren't offered; install one from your package manager if
+  you find one that works.
 - **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
   remembered pin and spoof), rebuilt in UIKit — SwiftUI doesn't exist on
   iOS 12.
@@ -233,13 +209,17 @@ Main repository (full documentation of every section):
   (StevenBlack's list alone, recommended) and **No temptation** (+ fake news,
   gambling, adult, social), read from this repository's release
   (`…/releases/download/latest/<file>`) or served locally **by TrollBox
-  itself** (no separate service: it keeps running when TrollBox is closed;
-  after a restart, open TrollBox once). Installing the profile takes effect
+  itself** (no separate service: it keeps running when TrollBox is closed).
+  **After every restart of the iPhone, open TrollBox once**: until then the
+  local list isn't served and there is **no internet**. Installing the profile takes effect
   right away (only removing it needs a restart). *Test the list* (Profile
   section) checks that the list is served and blocks.
 - **Badge Color**: colour picked with RGB sliders (the system colour picker
   is iOS 14+). The shape (square → circle) is drawn at the badge's real size
   on iOS 12.
+- **ResSetter**: as on the TrollStore version, the custom resolution is
+  applied again when TrollBox is opened: **after every restart of the
+  iPhone, open TrollBox once**.
 - **Supervise**: restart the device after the toggle (a respring isn't
   enough) — same as on the TrollStore version.
 - **Look**: no dark mode for iOS 12's system controls; icons are
@@ -291,14 +271,11 @@ third-party files are fetched, so that everything is in one place:
 | File | From | Licence |
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
-| `com.rockylabs.trollbox.closeall_<version>_iphoneos-arm.deb` (TrollBox Close All) | [`TrollBox/CloseAllTweak`](TrollBox/CloseAllTweak) (built here) | ours |
 | `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `MYbloXXNoTemptation.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
-| `com.matchstic.reprovision_<version>_iphoneos-arm.deb` (ReProvision 0.5.2, the last release; its repo is offline, so this is the Internet Archive's copy) | Matt Clarke's repo (offline) via the [Internet Archive](https://web.archive.org/web/2021/https://repo.incendo.ws/) · [source](https://github.com/Matchstic/ReProvision) | AGPLv3 |
-| `com.rockylabs.reprovisionfix_<version>_iphoneos-arm.deb` (ReProvision Fix) | [`ReProvisionFix/`](ReProvisionFix) (built here) | ours |
 
 Install from their repos when you can: they bring updates. Linked only:
 **Filza**,
@@ -310,7 +287,7 @@ Install from their repos when you can: they bring updates. Linked only:
 [unc0ver](https://unc0ver.dev/) (pwn20wnd, sbingner) ·
 [Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
-[ReProvision](https://github.com/Matchstic/ReProvision) (Matt Clarke) ·
+
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).

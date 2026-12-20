@@ -71,9 +71,15 @@
         }
         NSLog(@"[TrollBox/ClearAll] killed %lu app processes", (unsigned long)n);
 
-        NSString *layouts = @"/var/mobile/Library/SpringBoard/RecentAppLayouts.pb.lzfse";
-        if (unlink(layouts.fileSystemRepresentation) != 0 && errno != ENOENT) {
-            NSLog(@"[TrollBox/ClearAll] unlink %@ failed: %s", layouts, strerror(errno));
+        // The switcher list's file name changed over iOS versions
+        // (RecentAppLayouts.pb.lzfse on iOS 15): remove every RecentAppLayouts*.
+        NSString *sbDir = @"/var/mobile/Library/SpringBoard";
+        for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:sbDir error:nil]) {
+            if (![n hasPrefix:@"RecentAppLayouts"]) continue;
+            NSString *layouts = [sbDir stringByAppendingPathComponent:n];
+            if (unlink(layouts.fileSystemRepresentation) != 0 && errno != ENOENT) {
+                NSLog(@"[TrollBox/ClearAll] unlink %@ failed: %s", layouts, strerror(errno));
+            }
         }
 
         [TBProcessUtils rootSpawn:bundledKillAll args:@[@"-9", @"SpringBoard"]

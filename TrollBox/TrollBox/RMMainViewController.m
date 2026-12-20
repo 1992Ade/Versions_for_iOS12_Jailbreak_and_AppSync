@@ -209,7 +209,7 @@
 
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
 #if TB_LEGACY
-    if (s == 0) return 1;   // ios12: TrollBox Close All tweak (install from here)
+    if (s == 0) return 1;   // ios12: Close all apps (no widget, no tweak)
 #else
     if (s == 0) return 2;                              // Add widget + Clear All
 #endif
@@ -227,7 +227,7 @@
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (s == 0) {
 #if TB_LEGACY
-        return TBL(@"iOS 12 has no Home Screen widgets. On a jailbroken iOS 12, closing every app is done by the TrollBox Close All tweak, right in the app switcher.");
+        return TBL(@"Close all apps closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched. iOS 12 has no Home Screen widgets; a jailbreak tweak can add the same to the app switcher, from your package manager.");
 #else
         return TBL(@"The widget puts Kill All and Clean up on your Home Screen. Clear All closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched.");
 #endif
@@ -255,14 +255,13 @@
     cell.textLabel.textColor = [TBTheme primaryText];
     cell.detailTextLabel.textColor = [TBTheme secondaryText];
 
-    if (ip.section == 0 && ip.row == 0) {
 #if TB_LEGACY
-        cell.textLabel.text = TBL(@"Kill All in the app switcher");
-        cell.detailTextLabel.text = TBL(@"Jailbreak tweak to install (iOS 12).");
-#else
+    // ios12: the single Quick action is Close all apps (row 0).
+    if (ip.section == 0) ip = [NSIndexPath indexPathForRow:1 inSection:0];
+#endif
+    if (ip.section == 0 && ip.row == 0) {
         cell.textLabel.text = TBL(@"Add the widget");
         cell.detailTextLabel.text = TBL(@"Kill All + Clean up from the Home Screen.");
-#endif
         cell.textLabel.textColor = [UIColor systemBlueColor];
         cell.textLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -321,7 +320,7 @@
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
 #if TB_LEGACY
-    if (ip.section == 0 && ip.row == 0) [self showKillAllTweakHelp];
+    if (ip.section == 0) [self confirmKillAllApps];   // ios12: Close all apps
 #else
     if (ip.section == 0 && ip.row == 0) [self showAddWidgetHelp];
 #endif
@@ -330,70 +329,6 @@
     else if (ip.section == 3 && self.scanned) [self doReclaim];
 }
 
-#pragma mark - Kill All tweak (ios12 build)
-
-#if TB_LEGACY
-// iOS 12 has no WidgetKit, and the kill-all tweaks we tried (KillApps,
-// CloseAll, XSwitcher, KillX) don't work there or crash SpringBoard. So the
-// iOS 12 build ships its own: "TrollBox Close All" (CloseAllTweak/), a red
-// "Close all" button at the bottom of the app switcher. Handed off as a .deb.
-- (void)showKillAllTweakHelp {
-    UIAlertController *ac = [UIAlertController
-        alertControllerWithTitle:TBL(@"Kill All in the app switcher")
-                         message:TBL(@"iOS 12 has no widgets. Install TrollBox's own jailbreak tweak, TrollBox Close All: it adds a red Close all button at the bottom of the app switcher, which closes every app one after the other, like swiping each card up.\n\nInstall opens the package with Sileo, Zebra or Filza; respring afterwards.")
-                  preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Install")
-                                           style:UIAlertActionStyleDefault
-                                         handler:^(UIAlertAction *a) {
-        // Wait for the alert to be gone: presented during its dismissal, the
-        // "Open in…" menu closed by itself before Sileo could be picked.
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{ [self handOffCloseAllDeb]; });
-    }]];
-    [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
-}
-
-static UIDocumentInteractionController *gTBCloseAllHandoff;
-
-- (void)handOffCloseAllDeb {
-    NSString *dir = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"CloseAll"];
-    NSString *name = nil;
-    for (NSString *n in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil])
-        if ([n hasSuffix:@".deb"]) { name = n; break; }
-    if (!name) {
-        [self tbAlert:TBL(@"Package missing")
-              message:TBL(@"This build doesn't contain the tweak. Download it from the iOS 12 versions release instead.")];
-        return;
-    }
-    // Copy out of the bundle so the receiving app gets a plain, readable file.
-    NSString *dst = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
-    [[NSFileManager defaultManager] removeItemAtPath:dst error:nil];
-    [[NSFileManager defaultManager] copyItemAtPath:[dir stringByAppendingPathComponent:name] toPath:dst error:nil];
-    gTBCloseAllHandoff = [UIDocumentInteractionController interactionControllerWithURL:[NSURL fileURLWithPath:dst]];
-    if (![gTBCloseAllHandoff presentOpenInMenuFromRect:self.view.bounds inView:self.view animated:YES]) {
-        [self tbAlert:TBL(@"No package manager")
-              message:TBL(@"No app can open .deb files. Install Sileo or Zebra from your jailbreak first.")];
-    }
-}
-
-- (void)tbAlert:(NSString *)title message:(NSString *)msg {
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:title message:msg
-                                                         preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
-}
-
-- (void)openFirstPackageManager:(NSArray<NSString *> *)urls {
-    if (urls.count == 0) return;
-    NSArray *rest = [urls subarrayWithRange:NSMakeRange(1, urls.count - 1)];
-    [[UIApplication sharedApplication] openURL:[NSURL URLWithString:urls.firstObject]
-                                       options:@{}
-                             completionHandler:^(BOOL ok) {
-        if (!ok) dispatch_async(dispatch_get_main_queue(), ^{ [self openFirstPackageManager:rest]; });
-    }];
-}
-#endif
 
 #pragma mark - Add widget
 
