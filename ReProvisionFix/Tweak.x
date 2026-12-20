@@ -43,6 +43,12 @@ static NSInteger gLastGSAStatus;
 static NSInteger gRetries;
 static BOOL gLocalHooked;
 
+@interface RPVLoginImpl : NSObject
+- (NSString *)clientInfoOverride;
+- (NSDictionary *)defaultRequestHeaders;
+- (void)makeRequestWithParameters:(NSDictionary *)params completion:(void (^)(NSError *, NSDictionary *))completion;
+@end
+
 @interface AKDevice : NSObject
 + (instancetype)currentDevice;
 - (NSString *)serverFriendlyDescription;
