@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds FireGecko-Jailbreak-AppSync.ipa: FireGecko for iOS 12 to 14 on a
+# Builds FireGecko-<version>-Jailbreak-AppSync.ipa: FireGecko for iOS 12 to 14 on a
 # jailbroken device with AppSync Unified (iOS 14: TrollStore works too).
 # Gecko built for iOS 12, Reynard's GeckoView and helper extension, and
 # FireGecko's light UIKit interface (tools/firegecko/ios12-app).
@@ -136,7 +136,9 @@ ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP
 ldid -S"$ROOT_DIR/browser/Helper/Entitlements/Reynard-Helper.private.entitlements" "$APP/PlugIns/$HELPER/$HELPER_EXEC"
 ldid -S"$APP_SRC/FireGecko.entitlements" "$APP/$APP_NAME"
 
+VERSION="$($PB -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")"
+OUTPUT="$ROOT_DIR/dist/FireGecko-$VERSION-Jailbreak-AppSync.ipa"
 mkdir -p "$ROOT_DIR/dist"
-rm -f "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa"
-(cd "$BUILD_DIR" && zip -qr "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa" Payload)
-du -h "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa"
+rm -f "$ROOT_DIR"/dist/FireGecko-*Jailbreak-AppSync.ipa
+(cd "$BUILD_DIR" && zip -qr "$OUTPUT" Payload)
+du -h "$OUTPUT"

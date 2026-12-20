@@ -49,7 +49,21 @@ fi
 	if [ "$DISABLE_JEMALLOC" = true ]; then
 		echo "ac_add_options --disable-jemalloc"
 	fi
+
+	# iOS 12 builds need Xcode 16, whose macOS SDK (15.x) is older than the
+	# 27.2 Firefox asks for; the macOS SDK only builds host tools here. Both
+	# SDKs come from the selected Xcode instead of Mozilla's bootstrap, which
+	# downloads them from Apple (refused with 403).
+	if [ "${GECKO_IOS_TARGET:-15.0}" = "12.0" ]; then
+		echo "ac_add_options --with-macos-sdk=$(xcrun --sdk macosx --show-sdk-path)"
+		echo "ac_add_options --with-ios-sdk=$(xcrun --sdk iphoneos --show-sdk-path)"
+	fi
 } > "$FIREFOX_DIR/.mozconfig"
+
+if [ "${GECKO_IOS_TARGET:-15.0}" = "12.0" ]; then
+	sed -i '' 's/return "27\.2"/return "15.0"/' "$FIREFOX_DIR/build/moz.configure/toolchain.configure"
+	grep -q 'return "15.0"' "$FIREFOX_DIR/build/moz.configure/toolchain.configure"
+fi
 
 if ! rustup target list | grep -q "^$TARGET (installed)"; then
 	rustup target add "$TARGET"

@@ -126,5 +126,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: FireGecko-Jailbreak-AppSync.ipa
-          path: dist/FireGecko-Jailbreak-AppSync.ipa
+          path: dist/FireGecko-*-Jailbreak-AppSync.ipa
           if-no-files-found: error
