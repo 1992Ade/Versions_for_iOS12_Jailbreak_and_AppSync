@@ -776,3 +776,30 @@
 "It takes effect after a restart of the device (a respring isn't enough)." = "Изменение вступит в силу после перезагрузки устройства (respring недостаточно).";
 "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "Порт Muffinstore (mineek). Использует встроенную загрузку App Store в iOS (SKUIItemStateCenter) через вашу активную сессию Apple ID — TrollBox никогда не видит ваш пароль. История версий с apis.bilin.eu.org.";
 "Add to purchases, then pick a version." = "Добавьте в покупки, затем выберите версию.";
+
+/* v2.4 — Ad Blocking (from TrollBox) */
+"Built-in list: %@" = "Встроенный список: %@";
+"Download the latest list" = "Загружать свежий список";
+"Files the service looks for:" = "Файлы, которые ищет служба:";
+"Jailbreak service %@" = "Служба джейлбрейка %@";
+"Jailbreak service outdated" = "Служба джейлбрейка устарела";
+"List in use" = "Используемый список";
+"Loaded in %.0f ms" = "Загружен за %.0f мс";
+"Off: the list built into this version (%@)." = "Выкл: список, встроенный в эту версию (%@).";
+"On: StevenBlack's latest list, downloaded at install and with Refresh." = "Вкл: свежий список StevenBlack, загружается при установке и кнопкой «Обновить».";
+"Size: %@" = "Размер: %@";
+"Test the list" = "Проверить список";
+"The installed jailbreak service is older than this TrollBox and doesn't know its lists: the local profile would block nothing. Install the service of this version first." = "Установленная служба джейлбрейка старше этого TrollBox и не знает его списков: локальный профиль ничего не заблокирует. Сначала установите службу этой версии.";
+"The list doesn't run:" = "Список не выполняется:";
+"The list has no FindProxyForURL function." = "В списке нет функции FindProxyForURL.";
+"The local list now uses the StevenBlack list built into this version (%@). No need to reinstall the profile." = "Локальный список теперь использует список StevenBlack, встроенный в эту версию (%@). Переустанавливать профиль не нужно.";
+"The local list uses the StevenBlack list built into this version of TrollBox, plus your own allowed / blocked domains. Nothing is downloaded. Turn the switch on to download the latest StevenBlack list instead." = "Локальный список использует список StevenBlack, встроенный в эту версию TrollBox, плюс ваши разрешённые / заблокированные домены. Ничего не загружается. Включите переключатель, чтобы вместо этого загрузить свежий список StevenBlack.";
+"blocked" = "заблокирован";
+"not blocked" = "не заблокирован";
+"v2.3 or older" = "v2.3 или старше";
+"⚠️ Jailbreak service %@ — outdated, reinstall it." = "⚠️ Служба джейлбрейка %@ — устарела, переустановите её.";
+"⚠️ Outdated (%@) — tap to install the version of this TrollBox." = "⚠️ Устарела (%@) — нажмите, чтобы установить службу этого TrollBox.";
+"⚠️ The jailbreak service is outdated: it doesn't know this version's lists, so nothing may be blocked. Reinstall it below." = "⚠️ Служба джейлбрейка устарела: она не знает списков этой версии, поэтому может ничего не блокировать. Переустановите её ниже.";
+"✅ Installed and running (%@)." = "✅ Установлена и работает (%@).";
+"❌ The list can't be fetched (HTTP %ld%@). iOS then connects directly: nothing is blocked." = "❌ Не удаётся получить список (HTTP %ld%@). Тогда iOS подключается напрямую: ничего не блокируется.";
+"❌ The list isn't valid text (UTF-8)." = "❌ Список — не корректный текст (UTF-8).";

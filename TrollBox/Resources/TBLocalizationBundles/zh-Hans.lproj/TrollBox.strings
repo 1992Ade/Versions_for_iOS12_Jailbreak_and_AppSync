@@ -776,3 +776,30 @@
 "It takes effect after a restart of the device (a respring isn't enough)." = "重启设备后生效（仅注销重启 SpringBoard 不够）。";
 "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "移植自 Muffinstore（mineek）。通过你当前的 Apple ID 会话使用 iOS 原生的商店下载流程（SKUIItemStateCenter）——TrollBox 永远看不到你的密码。版本历史来自 apis.bilin.eu.org。";
 "Add to purchases, then pick a version." = "添加到已购项目，然后选择版本。";
+
+/* v2.4 — Ad Blocking (from TrollBox) */
+"Built-in list: %@" = "内置列表：%@";
+"Download the latest list" = "下载最新列表";
+"Files the service looks for:" = "服务查找的文件：";
+"Jailbreak service %@" = "越狱服务 %@";
+"Jailbreak service outdated" = "越狱服务已过时";
+"List in use" = "使用中的列表";
+"Loaded in %.0f ms" = "加载用时 %.0f 毫秒";
+"Off: the list built into this version (%@)." = "关：此版本内置的列表（%@）。";
+"On: StevenBlack's latest list, downloaded at install and with Refresh." = "开：StevenBlack 的最新列表，在安装时和点“刷新”时下载。";
+"Size: %@" = "大小：%@";
+"Test the list" = "测试列表";
+"The installed jailbreak service is older than this TrollBox and doesn't know its lists: the local profile would block nothing. Install the service of this version first." = "已安装的越狱服务比此 TrollBox 旧，不认识它的列表：本地描述文件将拦截不了任何内容。请先安装此版本的服务。";
+"The list doesn't run:" = "列表无法运行：";
+"The list has no FindProxyForURL function." = "列表缺少 FindProxyForURL 函数。";
+"The local list now uses the StevenBlack list built into this version (%@). No need to reinstall the profile." = "本地列表现在使用此版本内置的 StevenBlack 列表（%@）。无需重新安装描述文件。";
+"The local list uses the StevenBlack list built into this version of TrollBox, plus your own allowed / blocked domains. Nothing is downloaded. Turn the switch on to download the latest StevenBlack list instead." = "本地列表使用此版本 TrollBox 内置的 StevenBlack 列表，加上你自己的允许 / 拦截域名。不下载任何内容。打开开关即可改为下载最新的 StevenBlack 列表。";
+"blocked" = "已拦截";
+"not blocked" = "未拦截";
+"v2.3 or older" = "v2.3 或更早";
+"⚠️ Jailbreak service %@ — outdated, reinstall it." = "⚠️ 越狱服务 %@——已过时，请重新安装。";
+"⚠️ Outdated (%@) — tap to install the version of this TrollBox." = "⚠️ 已过时（%@）——轻点以安装此 TrollBox 附带的服务。";
+"⚠️ The jailbreak service is outdated: it doesn't know this version's lists, so nothing may be blocked. Reinstall it below." = "⚠️ 越狱服务已过时：它不认识此版本的列表，因此可能什么都拦截不了。请在下方重新安装。";
+"✅ Installed and running (%@)." = "✅ 已安装并运行（%@）。";
+"❌ The list can't be fetched (HTTP %ld%@). iOS then connects directly: nothing is blocked." = "❌ 无法获取列表（HTTP %ld%@）。iOS 随后会直接连接：什么都不会被拦截。";
+"❌ The list isn't valid text (UTF-8)." = "❌ 列表不是有效的文本（UTF-8）。";

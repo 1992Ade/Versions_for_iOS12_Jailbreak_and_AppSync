@@ -776,3 +776,30 @@
 "It takes effect after a restart of the device (a respring isn't enough)." = "La modifica ha effetto dopo un riavvio del dispositivo (un respring non basta).";
 "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "Porting di Muffinstore (mineek). Usa il download nativo dell'App Store di iOS (SKUIItemStateCenter) tramite la tua sessione Apple ID attiva — TrollBox non vede mai la tua password. Cronologia versioni da apis.bilin.eu.org.";
 "Add to purchases, then pick a version." = "Aggiungi agli acquisti, poi scegli una versione.";
+
+/* v2.4 — Ad Blocking (from TrollBox) */
+"Built-in list: %@" = "Lista integrata: %@";
+"Download the latest list" = "Scarica l'ultima lista";
+"Files the service looks for:" = "File che il servizio cerca:";
+"Jailbreak service %@" = "Servizio jailbreak %@";
+"Jailbreak service outdated" = "Servizio jailbreak obsoleto";
+"List in use" = "Lista in uso";
+"Loaded in %.0f ms" = "Caricata in %.0f ms";
+"Off: the list built into this version (%@)." = "Disattivato: la lista integrata in questa versione (%@).";
+"On: StevenBlack's latest list, downloaded at install and with Refresh." = "Attivo: l'ultima lista di StevenBlack, scaricata all'installazione e con Aggiorna.";
+"Size: %@" = "Dimensione: %@";
+"Test the list" = "Prova la lista";
+"The installed jailbreak service is older than this TrollBox and doesn't know its lists: the local profile would block nothing. Install the service of this version first." = "Il servizio jailbreak installato è più vecchio di questo TrollBox e non conosce le sue liste: il profilo locale non bloccherebbe nulla. Installa prima il servizio di questa versione.";
+"The list doesn't run:" = "La lista non viene eseguita:";
+"The list has no FindProxyForURL function." = "Alla lista manca la funzione FindProxyForURL.";
+"The local list now uses the StevenBlack list built into this version (%@). No need to reinstall the profile." = "La lista locale ora usa la lista StevenBlack integrata in questa versione (%@). Non serve reinstallare il profilo.";
+"The local list uses the StevenBlack list built into this version of TrollBox, plus your own allowed / blocked domains. Nothing is downloaded. Turn the switch on to download the latest StevenBlack list instead." = "La lista locale usa la lista StevenBlack integrata in questa versione di TrollBox, più i tuoi domini consentiti / bloccati. Non viene scaricato nulla. Attiva l'interruttore per scaricare invece l'ultima lista StevenBlack.";
+"blocked" = "bloccato";
+"not blocked" = "non bloccato";
+"v2.3 or older" = "v2.3 o precedente";
+"⚠️ Jailbreak service %@ — outdated, reinstall it." = "⚠️ Servizio jailbreak %@ — obsoleto, reinstallalo.";
+"⚠️ Outdated (%@) — tap to install the version of this TrollBox." = "⚠️ Obsoleto (%@) — tocca per installare quello di questo TrollBox.";
+"⚠️ The jailbreak service is outdated: it doesn't know this version's lists, so nothing may be blocked. Reinstall it below." = "⚠️ Il servizio jailbreak è obsoleto: non conosce le liste di questa versione, quindi potrebbe non bloccare nulla. Reinstallalo qui sotto.";
+"✅ Installed and running (%@)." = "✅ Installato e attivo (%@).";
+"❌ The list can't be fetched (HTTP %ld%@). iOS then connects directly: nothing is blocked." = "❌ Impossibile ottenere la lista (HTTP %ld%@). iOS si connette allora direttamente: non viene bloccato nulla.";
+"❌ The list isn't valid text (UTF-8)." = "❌ La lista non è testo valido (UTF-8).";

@@ -830,3 +830,30 @@ Changer la source (ou le niveau) relit une adresse différente, ce qui nécessit
 "StevenBlack list only, about 90,000 domains — recommended" = "Liste StevenBlack seule, environ 90 000 domaines — recommandé";
 "The MYbloXX level uses the original MYbloXX list, which doesn't change. Your allowed / blocked domains were applied. Choose the StevenBlack level to download StevenBlack." = "Le niveau MYbloXX utilise la liste MYbloXX d'origine, qui ne change pas. Tes domaines autorisés / bloqués ont été appliqués. Choisis le niveau StevenBlack pour télécharger StevenBlack.";
 "• MYbloXX: the original MYbloXX list — about 2,300 domains plus some 300 keyword rules (\"ads\", \"banner\", \"track\"…). The keywords also catch ad servers nobody listed, but can block a legitimate site whose address contains one of them (false positives). Very small.\n• StevenBlack: only the StevenBlack list — about 90,000 domains, checked and updated by its maintainers. Only what is listed is blocked (and its subdomains): no keyword rules, so almost no false positives, but a brand-new ad server gets through until it's listed. Bigger (about 1 MB). Recommended.\n\nFacebook/Instagram login works with both." = "• MYbloXX : la liste MYbloXX d'origine — environ 2 300 domaines et quelque 300 règles par mots-clés (« ads », « banner », « track »…). Les mots-clés attrapent aussi des serveurs de pub que personne n'a listés, mais peuvent bloquer un site légitime dont l'adresse contient l'un d'eux (faux positifs). Très petite.\n• StevenBlack : uniquement la liste StevenBlack — environ 90 000 domaines, vérifiés et tenus à jour par ses mainteneurs. Seul ce qui est listé est bloqué (avec ses sous-domaines) : pas de règles par mots-clés, donc presque pas de faux positifs, mais un tout nouveau serveur de pub passe tant qu'il n'est pas listé. Plus grosse (environ 1 Mo). Recommandée.\n\nLa connexion Facebook/Instagram fonctionne avec les deux.";
+
+/* v2.4 — Ad Blocking (from TrollBox) */
+"Built-in list: %@" = "Liste intégrée : %@";
+"Download the latest list" = "Télécharger la dernière liste";
+"Files the service looks for:" = "Fichiers que le service cherche :";
+"Jailbreak service %@" = "Service jailbreak %@";
+"Jailbreak service outdated" = "Service jailbreak obsolète";
+"List in use" = "Liste utilisée";
+"Loaded in %.0f ms" = "Chargée en %.0f ms";
+"Off: the list built into this version (%@)." = "Désactivé : la liste intégrée à cette version (%@).";
+"On: StevenBlack's latest list, downloaded at install and with Refresh." = "Activé : la dernière liste de StevenBlack, téléchargée à l'installation et avec Actualiser.";
+"Size: %@" = "Taille : %@";
+"Test the list" = "Tester la liste";
+"The installed jailbreak service is older than this TrollBox and doesn't know its lists: the local profile would block nothing. Install the service of this version first." = "Le service jailbreak installé est plus ancien que ce TrollBox et ne connaît pas ses listes : le profil local ne bloquerait rien. Installe d'abord le service de cette version.";
+"The list doesn't run:" = "La liste ne s'exécute pas :";
+"The list has no FindProxyForURL function." = "La liste n'a pas de fonction FindProxyForURL.";
+"The local list now uses the StevenBlack list built into this version (%@). No need to reinstall the profile." = "La liste locale utilise maintenant la liste StevenBlack intégrée à cette version (%@). Pas besoin de réinstaller le profil.";
+"The local list uses the StevenBlack list built into this version of TrollBox, plus your own allowed / blocked domains. Nothing is downloaded. Turn the switch on to download the latest StevenBlack list instead." = "La liste locale utilise la liste StevenBlack intégrée à cette version de TrollBox, plus tes domaines autorisés / bloqués. Rien n'est téléchargé. Active l'interrupteur pour télécharger plutôt la dernière liste StevenBlack.";
+"blocked" = "bloqué";
+"not blocked" = "non bloqué";
+"v2.3 or older" = "v2.3 ou antérieur";
+"⚠️ Jailbreak service %@ — outdated, reinstall it." = "⚠️ Service jailbreak %@ — obsolète, réinstalle-le.";
+"⚠️ Outdated (%@) — tap to install the version of this TrollBox." = "⚠️ Obsolète (%@) — touche pour installer celui de ce TrollBox.";
+"⚠️ The jailbreak service is outdated: it doesn't know this version's lists, so nothing may be blocked. Reinstall it below." = "⚠️ Le service jailbreak est obsolète : il ne connaît pas les listes de cette version, donc rien n'est peut-être bloqué. Réinstalle-le ci-dessous.";
+"✅ Installed and running (%@)." = "✅ Installé et actif (%@).";
+"❌ The list can't be fetched (HTTP %ld%@). iOS then connects directly: nothing is blocked." = "❌ Impossible de récupérer la liste (HTTP %ld%@). iOS se connecte alors en direct : rien n'est bloqué.";
+"❌ The list isn't valid text (UTF-8)." = "❌ La liste n'est pas du texte valide (UTF-8).";

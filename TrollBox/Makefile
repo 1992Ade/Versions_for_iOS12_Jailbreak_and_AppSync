@@ -16,7 +16,7 @@ APPLICATION_NAME = TrollBox
 # for shared cells on AppRepack's Settings-style UI) are linked here.
 # ============================================================================
 TrollBox_FILES = $(wildcard TrollBox/*.m)
-TrollBox_FRAMEWORKS = UIKit CoreGraphics QuartzCore Photos CoreLocation IOKit SystemConfiguration Security MapKit CoreImage
+TrollBox_FRAMEWORKS = UIKit CoreGraphics QuartzCore Photos CoreLocation IOKit SystemConfiguration Security MapKit CoreImage JavaScriptCore
 # iOS 12: UniformTypeIdentifiers (iOS 14) is absent and CoreServices isn't
 # guaranteed — weak-link both so dyld doesn't refuse to launch the app.
 TrollBox_LDFLAGS += -Wl,-weak_framework,UniformTypeIdentifiers -Wl,-weak_framework,CoreServices

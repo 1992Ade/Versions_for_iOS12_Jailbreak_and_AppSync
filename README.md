@@ -190,7 +190,9 @@ Main repository (full documentation of every section):
   the profile takes effect right away (only removing it needs a restart).
   The **local list** needs the rootful service package
   `trollbox-pacd_<version>_iphoneos-arm.deb` (in the
-  [release](../../releases/latest), or installable from the app).
+  [release](../../releases/latest), or installable from the app); TrollBox
+  shows its version and flags it when it's outdated. *Test the list*
+  (Profile section) checks that the list is served and blocks.
 - **Badge Color**: colour picked with RGB sliders (the system colour picker
   is iOS 14+).
 - **Supervise**: restart the device after the toggle (a respring isn't
