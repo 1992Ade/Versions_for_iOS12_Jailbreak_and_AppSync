@@ -301,6 +301,15 @@ jobs:
             miss "StoreAuthFix: not found on https://computershik73.github.io/repo/"
           fi
 
+          # ReProvision (Matt Clarke, AGPLv3) — the original, keeps Amethyst /
+          # unc0ver signed on the device. ReProvision Reborn (Packix) is gone.
+          if name="$(fetch_deb https://repo.incendo.ws com.matchstic.reprovision)"; then
+            ok "ReProvision: $name"
+          else
+            echo "repo.incendo.ws: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://repo.incendo.ws/Packages.bz2)"
+            [ -s /tmp/Packages ] && grep -i -B2 -A8 '^Package: .*reprovision' /tmp/Packages | grep -E '^(Package|Version|Architecture|Filename|Name):' || true
+            miss "ReProvision: not found on https://repo.incendo.ws/"
+          fi
 
           # Amethyst (staturnzz, MIT)
           if gh release download --repo staturnzz/amethyst --pattern '*.ipa' --dir dist --clobber; then
@@ -323,9 +332,9 @@ jobs:
             echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when its repo answers, **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision** (\`https://repo.incendo.ws/\`, keeps Amethyst / unc0ver signed; source: github.com/Matchstic/ReProvision) are included; install from those repos when you can, for updates."
             echo
-            echo "**Linked only:** ReProvision Reborn (Packix, keeps Amethyst signed) · Filza · Choicy · Plume Impactor (desktop)."
+            echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
             echo
             echo "### Contents of this build"
             cat /tmp/report.md

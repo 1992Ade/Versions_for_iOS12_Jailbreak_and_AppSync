@@ -77,15 +77,17 @@ installed stays, but you can't re-jailbreak after a reboot).
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
-- **On the iPhone (recommended):** install **ReProvision Reborn**
-  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`), the
-  maintained fork of Matt Clarke's
-  [ReProvision](https://github.com/Matchstic/ReProvision) (archived in 2021;
-  its README documents how it works). Sign in with your Apple ID (an
-  app-specific password if two-factor authentication is on), then
-  **install `Amethyst.ipa` again from ReProvision** (open the .ipa from
-  Safari or Filza and share it to ReProvision): the apps it installed are
-  re-signed **automatically in the background**, with no computer.
+- **On the iPhone (recommended):** install the original
+  **[ReProvision](https://github.com/Matchstic/ReProvision)** (Matt Clarke,
+  AGPLv3; archived in 2021 but still working; its README documents how it
+  works). A copy of its .deb is in [this repository's
+  release](../../releases/latest) (install it with Filza), or add its repo
+  `https://repo.incendo.ws/`. ReProvision Reborn (the Packix fork) is no
+  longer available. Sign in with your Apple ID (an app-specific password if
+  two-factor authentication is on), then **install `Amethyst.ipa` again
+  from ReProvision** (open the .ipa from Safari or Filza and share it to
+  ReProvision): the apps it installed are re-signed **automatically in the
+  background**, with no computer.
   - It only re-signs **while the device is jailbroken**. After a reboot the
     signature keeps its remaining days: open Amethyst, jailbreak, and
     ReProvision renews it. As long as you re-jailbreak within 7 days of a
@@ -107,18 +109,19 @@ jailbreak to try if you suspect Amethyst. Our packages are rootful
 
 1. Install `unc0ver_<version>.ipa` with Plume Impactor (steps 1–4 above),
    open **unc0ver** → *Jailbreak*. Cydia appears on the Home Screen.
-2. In Cydia, add `https://repo.packix.com/` and install **ReProvision
-   Reborn**, sign in, then **install the unc0ver .ipa again from
-   ReProvision**. From then on it is re-signed automatically, as described
+2. Install **ReProvision** (the .deb from this release, with Filza, or
+   from `https://repo.incendo.ws/` in Cydia), sign in, then **install the
+   unc0ver .ipa again from ReProvision**. From then on it is re-signed automatically, as described
    above for Amethyst.
 
 - **One jailbreak per device.** unc0ver installs its own bootstrap (Cydia,
   Substrate), Amethyst installs Procursus (Sileo / Zebra): don't install one
   on top of the other. unc0ver can remove itself (*Settings → Restore
-  RootFS*). Amethyst's README doesn't say how to remove Amethyst, so don't
-  move a device from Amethyst to unc0ver without a way to do it. Restoring
-  from a computer is **not** a way back: it installs the latest iOS Apple
-  still signs, and you lose iOS 12/13.
+  RootFS*). Amethyst also has a rootfs restore, but in our tests it left
+  the installed packages behind; checkra1n's *Restore System* (A11 and
+  older, with a computer) did remove them. Restoring the iPhone from a
+  computer is **not** a way back: it installs the latest iOS Apple still
+  signs, and you lose iOS 12/13.
 - Don't install an iOS update: you can't re-jailbreak an iOS version
   unc0ver doesn't support.
 
@@ -284,9 +287,10 @@ third-party files are fetched, so that everything is in one place:
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
+| `com.matchstic.reprovision_<version>_iphoneos-arm.deb` (ReProvision, when its repo answers) | [Matt Clarke's repo](https://repo.incendo.ws/) · [source](https://github.com/Matchstic/ReProvision) | AGPLv3 |
 
 Install from their repos when you can: they bring updates. Linked only:
-**ReProvision Reborn** (Packix), **Filza**,
+**Filza**,
 **Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
 
 ## Credits
@@ -295,7 +299,7 @@ Install from their repos when you can: they bring updates. Linked only:
 [unc0ver](https://unc0ver.dev/) (pwn20wnd, sbingner) ·
 [Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
-ReProvision Reborn (Soh Satoh, from Matt Clarke's [ReProvision](https://github.com/Matchstic/ReProvision)) ·
+[ReProvision](https://github.com/Matchstic/ReProvision) (Matt Clarke) ·
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).
