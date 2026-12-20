@@ -1,0 +1,9 @@
+Package: com.rockylabs.reprovisionfix
+Name: ReProvision Fix (2026 sign-in)
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Lets ReProvision 0.5.2 sign in to Apple again: presents a current Mac to Apple's sign-in service (which answers HTTP 503 or 403 to the identity ReProvision sends since autumn 2026), tries the next identity when Apple refuses one, and logs Apple's answers to /var/mobile/Documents/ReProvisionFix.log.
+Maintainer: 1992Ade
+Author: 1992Ade
+Section: Tweaks
+Depends: mobilesubstrate, com.matchstic.reprovision

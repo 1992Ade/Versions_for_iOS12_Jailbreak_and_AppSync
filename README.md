@@ -93,6 +93,18 @@ installed stays, but you can't re-jailbreak after a reboot).
     signature keeps its remaining days: open Amethyst, jailbreak, and
     ReProvision renews it. As long as you re-jailbreak within 7 days of a
     reboot, the app never expires, so in practice it is permanent.
+  - **Also install `com.rockylabs.reprovisionfix` (ReProvision Fix, from
+    this release).** Since autumn 2026 Apple's sign-in service answers
+    HTTP 503 (or 403 at the code step) to the computer ReProvision 0.5.2
+    presents to it (a 2019 Mac); Plume Impactor, Sideloadly and the others
+    were hit the same way. This tweak presents a current Mac instead, tries
+    the next identity of its list when Apple refuses one, and writes
+    Apple's answers to `/var/mobile/Documents/ReProvisionFix.log` (no
+    password, no token). If Apple changes its rules again, the list can be
+    replaced without a new build: an `Identities` array of `{ ClientInfo,
+    UserAgent, Name }` in
+    `/var/mobile/Library/Preferences/com.rockylabs.reprovisionfix.plist`.
+    Source: [`ReProvisionFix/`](ReProvisionFix).
 - **From the computer:** Plume Impactor can refresh apps it installed,
   automatically on macOS and Windows. On Linux it only tries while the
   iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
@@ -286,6 +298,7 @@ third-party files are fetched, so that everything is in one place:
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 | `com.matchstic.reprovision_<version>_iphoneos-arm.deb` (ReProvision 0.5.2, the last release; its repo is offline, so this is the Internet Archive's copy) | Matt Clarke's repo (offline) via the [Internet Archive](https://web.archive.org/web/2021/https://repo.incendo.ws/) · [source](https://github.com/Matchstic/ReProvision) | AGPLv3 |
+| `com.rockylabs.reprovisionfix_<version>_iphoneos-arm.deb` (ReProvision Fix) | [`ReProvisionFix/`](ReProvisionFix) (built here) | ours |
 
 Install from their repos when you can: they bring updates. Linked only:
 **Filza**,
