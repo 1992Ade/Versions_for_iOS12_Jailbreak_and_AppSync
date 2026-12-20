@@ -303,12 +303,33 @@ jobs:
 
           # ReProvision (Matt Clarke, AGPLv3) — the original, keeps Amethyst /
           # unc0ver signed on the device. ReProvision Reborn (Packix) is gone.
+          # repo.incendo.ws no longer resolves: fall back to the Internet
+          # Archive's copy of that repo (its Packages index, then any
+          # archived ReProvision .deb), and check it really is a .deb.
+          is_deb() { [ "$(head -c 7 "$1" 2>/dev/null)" = '!<arch>' ]; }
+          wb_reprovision() {
+            for ts in 2021 2020 2022; do
+              rm -f /tmp/Packages
+              if name="$(fetch_deb "https://web.archive.org/web/${ts}id_/https://repo.incendo.ws" com.matchstic.reprovision)" \
+                 && is_deb "dist/$name"; then echo "$name (Internet Archive, $ts)"; return 0; fi
+              [ -s /tmp/Packages ] && grep -i -A8 '^Package: .*reprovision' /tmp/Packages | grep -E '^(Package|Version|Architecture|Filename):' >&2 || true
+            done
+            cdx="$(curl -fsSL -m 90 'https://web.archive.org/cdx/search/cdx?url=repo.incendo.ws/&matchType=prefix&filter=statuscode:200&filter=original:.*[Rr]e[Pp]rovision.*%5C.deb&fl=timestamp,original' || true)"
+            echo "$cdx" | head -20 >&2
+            line="$(echo "$cdx" | grep -i 'iphoneos-arm' | sort | tail -1)"
+            [ -n "$line" ] || line="$(echo "$cdx" | sort | tail -1)"
+            [ -n "$line" ] || return 1
+            ts="${line%% *}"; url="${line#* }"; out="dist/$(basename "$url")"
+            curl -fsSL -m 180 -o "$out" "https://web.archive.org/web/${ts}id_/$url" && is_deb "$out" \
+              && { echo "$(basename "$url") (Internet Archive, $ts)"; return 0; }
+            rm -f "$out"; return 1
+          }
           if name="$(fetch_deb https://repo.incendo.ws com.matchstic.reprovision)"; then
             ok "ReProvision: $name"
+          elif name="$(wb_reprovision)"; then
+            ok "ReProvision: $name"
           else
-            echo "repo.incendo.ws: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://repo.incendo.ws/Packages.bz2)"
-            [ -s /tmp/Packages ] && grep -i -B2 -A8 '^Package: .*reprovision' /tmp/Packages | grep -E '^(Package|Version|Architecture|Filename|Name):' || true
-            miss "ReProvision: not found on https://repo.incendo.ws/"
+            miss "ReProvision: not found (repo.incendo.ws is offline, no archived copy found)"
           fi
 
           # Amethyst (staturnzz, MIT)
