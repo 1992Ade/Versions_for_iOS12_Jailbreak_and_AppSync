@@ -30,7 +30,7 @@ model:
 repositories**, dedicated only to their **iOS 12 versions for jailbroken
 devices with AppSync** (not the regular TrollStore versions). It brings
 together, in one place:
-- a jailbreak tutorial (Amethyst) and how to install AppSync Unified;
+- a jailbreak tutorial (Amethyst, or unc0ver) and how to install AppSync Unified;
 - how to install the apps, and what to do for the App Store on iOS 12;
 - for each app, **what it can't do compared with its main version** — the
   full documentation stays in each app's own repository, linked below;
@@ -78,16 +78,49 @@ installed stays, but you can't re-jailbreak after a reboot).
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
 - **On the iPhone (recommended):** install **ReProvision Reborn**
-  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`). It only
-  works **while the device is jailbroken**. Each re-sign is good for about
-  **6 days**, and it reminds you when it's time to do it again. Sign in with
-  your Apple ID (an app-specific password if two-factor authentication is
-  on).
+  (Soh Satoh, iOS 9–14, Packix repo `https://repo.packix.com/`), the
+  maintained fork of Matt Clarke's
+  [ReProvision](https://github.com/Matchstic/ReProvision) (archived in 2021;
+  its README documents how it works). Sign in with your Apple ID (an
+  app-specific password if two-factor authentication is on), then
+  **install `Amethyst.ipa` again from ReProvision** (open the .ipa from
+  Safari or Filza and share it to ReProvision): the apps it installed are
+  re-signed **automatically in the background**, with no computer.
+  - It only re-signs **while the device is jailbroken**. After a reboot the
+    signature keeps its remaining days: open Amethyst, jailbreak, and
+    ReProvision renews it. As long as you re-jailbreak within 7 days of a
+    reboot, the app never expires, so in practice it is permanent.
 - **From the computer:** Plume Impactor can refresh apps it installed,
   automatically on macOS and Windows. On Linux it only tries while the
   iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
   reinstall `Amethyst.ipa` with it before the 7 days.
 - A paid Apple developer account signs for one year.
+
+### Alternative: unc0ver
+
+[unc0ver](https://unc0ver.dev/) (pwn20wnd and sbingner, last version
+**8.0.2**, December 2021,
+[releases](https://github.com/pwn20wndstuff/Undecimus/releases)) is also
+**semi-untethered**, for iOS 11.0 – 14.3 (A12–A13 up to 14.8). It's the
+jailbreak to try if you suspect Amethyst. Our packages are rootful
+`iphoneos-arm` .debs, so they install on it too.
+
+1. Install `unc0ver_<version>.ipa` with Plume Impactor (steps 1–4 above),
+   open **unc0ver** → *Jailbreak*. Cydia appears on the Home Screen.
+2. In Cydia, add `https://repo.packix.com/` and install **ReProvision
+   Reborn**, sign in, then **install the unc0ver .ipa again from
+   ReProvision**. From then on it is re-signed automatically, as described
+   above for Amethyst.
+
+- **One jailbreak per device.** unc0ver installs its own bootstrap (Cydia,
+  Substrate), Amethyst installs Procursus (Sileo / Zebra): don't install one
+  on top of the other. unc0ver can remove itself (*Settings → Restore
+  RootFS*). Amethyst's README doesn't say how to remove Amethyst, so don't
+  move a device from Amethyst to unc0ver without a way to do it. Restoring
+  from a computer is **not** a way back: it installs the latest iOS Apple
+  still signs, and you lose iOS 12/13.
+- Don't install an iOS update: you can't re-jailbreak an iOS version
+  unc0ver doesn't support.
 
 ## 2. Get the App Store back (StoreAuthFix)
 
@@ -259,9 +292,10 @@ Install from their repos when you can: they bring updates. Linked only:
 ## Credits
 
 [Amethyst](https://github.com/staturnzz/amethyst) (staturnzz) ·
+[unc0ver](https://unc0ver.dev/) (pwn20wnd, sbingner) ·
 [Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
-ReProvision Reborn (Soh Satoh, from Matt Clarke's ReProvision) ·
+ReProvision Reborn (Soh Satoh, from Matt Clarke's [ReProvision](https://github.com/Matchstic/ReProvision)) ·
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).
