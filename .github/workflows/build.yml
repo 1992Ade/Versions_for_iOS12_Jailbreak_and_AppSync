@@ -303,26 +303,22 @@ jobs:
 
           # ReProvision (Matt Clarke, AGPLv3) — the original, keeps Amethyst /
           # unc0ver signed on the device. ReProvision Reborn (Packix) is gone.
-          # repo.incendo.ws no longer resolves: fall back to the Internet
-          # Archive's copy of that repo (its Packages index, then any
-          # archived ReProvision .deb), and check it really is a .deb.
-          is_deb() { [ "$(head -c 7 "$1" 2>/dev/null)" = '!<arch>' ]; }
+          # repo.incendo.ws no longer resolves: take the last release,
+          # 0.5.2~EOL (January 2021), from the Internet Archive's capture of
+          # that repo (0.5.1~EOL as a fallback), and check it is a real .deb.
           wb_reprovision() {
-            for ts in 2021 2020 2022; do
-              rm -f /tmp/Packages
-              if name="$(fetch_deb "https://web.archive.org/web/${ts}id_/https://repo.incendo.ws" com.matchstic.reprovision)" \
-                 && is_deb "dist/$name"; then echo "$name (Internet Archive, $ts)"; return 0; fi
-              [ -s /tmp/Packages ] && grep -i -A8 '^Package: .*reprovision' /tmp/Packages | grep -E '^(Package|Version|Architecture|Filename):' >&2 || true
+            for cap in 20210126120221:0.5.2~EOL 20220903013343:0.5.1~EOL; do
+              ts="${cap%%:*}"; ver="${cap#*:}"
+              out="dist/com.matchstic.reprovision_${ver/\~/-}_iphoneos-arm.deb"
+              if curl -fsSL -m 300 --retry 3 --retry-delay 20 -o "$out" \
+                   "https://web.archive.org/web/${ts}id_/https://repo.incendo.ws/debs/com.matchstic.reprovision_${ver}_iphoneos-arm.deb" \
+                 && [ "$(head -c 7 "$out")" = '!<arch>' ] && [ "$(wc -c < "$out")" -gt 1000000 ]; then
+                shasum -a 256 "$out" >&2
+                echo "$(basename "$out") (Internet Archive copy of repo.incendo.ws)"; return 0
+              fi
+              rm -f "$out"
             done
-            cdx="$(curl -fsSL -m 90 'https://web.archive.org/cdx/search/cdx?url=repo.incendo.ws/&matchType=prefix&filter=statuscode:200&filter=original:.*[Rr]e[Pp]rovision.*%5C.deb&fl=timestamp,original' || true)"
-            echo "$cdx" | head -20 >&2
-            line="$(echo "$cdx" | grep -i 'iphoneos-arm' | sort | tail -1)"
-            [ -n "$line" ] || line="$(echo "$cdx" | sort | tail -1)"
-            [ -n "$line" ] || return 1
-            ts="${line%% *}"; url="${line#* }"; out="dist/$(basename "$url")"
-            curl -fsSL -m 180 -o "$out" "https://web.archive.org/web/${ts}id_/$url" && is_deb "$out" \
-              && { echo "$(basename "$url") (Internet Archive, $ts)"; return 0; }
-            rm -f "$out"; return 1
+            return 1
           }
           if name="$(fetch_deb https://repo.incendo.ws com.matchstic.reprovision)"; then
             ok "ReProvision: $name"
@@ -353,7 +349,7 @@ jobs:
             echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision** (\`https://repo.incendo.ws/\`, keeps Amethyst / unc0ver signed; source: github.com/Matchstic/ReProvision) are included; install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision** 0.5.2 (keeps Amethyst / unc0ver signed; its repo is offline, so this is the Internet Archive's copy; source: github.com/Matchstic/ReProvision) are included; install from those repos when you can, for updates."
             echo
             echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
             echo

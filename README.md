@@ -80,9 +80,10 @@ installed stays, but you can't re-jailbreak after a reboot).
 - **On the iPhone (recommended):** install the original
   **[ReProvision](https://github.com/Matchstic/ReProvision)** (Matt Clarke,
   AGPLv3; archived in 2021 but still working; its README documents how it
-  works). A copy of its .deb is in [this repository's
-  release](../../releases/latest) (install it with Filza), or add its repo
-  `https://repo.incendo.ws/`. ReProvision Reborn (the Packix fork) is no
+  works). Its repo (`repo.incendo.ws`) is offline, so
+  [this repository's release](../../releases/latest) carries its last
+  version, **0.5.2**, from the Internet Archive's copy of that repo:
+  install the .deb with Filza. ReProvision Reborn (the Packix fork) is no
   longer available. Sign in with your Apple ID (an app-specific password if
   two-factor authentication is on), then **install `Amethyst.ipa` again
   from ReProvision** (open the .ipa from Safari or Filza and share it to
@@ -109,8 +110,7 @@ jailbreak to try if you suspect Amethyst. Our packages are rootful
 
 1. Install `unc0ver_<version>.ipa` with Plume Impactor (steps 1–4 above),
    open **unc0ver** → *Jailbreak*. Cydia appears on the Home Screen.
-2. Install **ReProvision** (the .deb from this release, with Filza, or
-   from `https://repo.incendo.ws/` in Cydia), sign in, then **install the
+2. Install **ReProvision** (the .deb from this release, with Filza), sign in, then **install the
    unc0ver .ipa again from ReProvision**. From then on it is re-signed automatically, as described
    above for Amethyst.
 
@@ -287,7 +287,7 @@ third-party files are fetched, so that everything is in one place:
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
-| `com.matchstic.reprovision_<version>_iphoneos-arm.deb` (ReProvision, when its repo answers) | [Matt Clarke's repo](https://repo.incendo.ws/) · [source](https://github.com/Matchstic/ReProvision) | AGPLv3 |
+| `com.matchstic.reprovision_<version>_iphoneos-arm.deb` (ReProvision 0.5.2, the last release; its repo is offline, so this is the Internet Archive's copy) | Matt Clarke's repo (offline) via the [Internet Archive](https://web.archive.org/web/2021/https://repo.incendo.ws/) · [source](https://github.com/Matchstic/ReProvision) | AGPLv3 |
 
 Install from their repos when you can: they bring updates. Linked only:
 **Filza**,
