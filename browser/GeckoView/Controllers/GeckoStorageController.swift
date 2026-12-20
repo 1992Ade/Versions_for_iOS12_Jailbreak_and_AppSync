@@ -18,19 +18,22 @@ public enum GeckoStorageClearFlags {
 }
 
 public enum GeckoStorageController {
-    public static func clearData(flags: Int64) async throws {
+    /// - Parameter defaultContextOnly: keep the cookies and storage of sessions
+    ///   that have a session context id (see GeckoSessionSettings.contextId).
+    public static func clearData(flags: Int64, defaultContextOnly: Bool = false) async throws {
         _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
             type: "GeckoView:ClearData",
-            message: ["flags": flags]
+            message: ["flags": flags, "defaultContextOnly": defaultContextOnly]
         )
     }
     
-    public static func clearData(forSite host: String, flags: Int64) async throws {
+    public static func clearData(forSite host: String, flags: Int64, defaultContextOnly: Bool = false) async throws {
         _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
             type: "GeckoView:ClearBaseDomainData",
             message: [
                 "baseDomain": host,
                 "flags": flags,
+                "defaultContextOnly": defaultContextOnly,
             ]
         )
     }
@@ -46,6 +49,21 @@ public enum GeckoStorageController {
         )
     }
     
+    /// Copies the cookies of the default context for a site into a session
+    /// context (FireGecko: a new web app starts with the browser's sign-in and
+    /// bot-protection clearance for its site; the jars stay separate after).
+    @discardableResult
+    public static func copySiteCookies(host: String, toSessionContextId contextId: String) async throws -> Int {
+        let result = try await GeckoEventDispatcherWrapper.runtimeInstance.query(
+            type: "GeckoView:CopySiteCookiesToSessionContext",
+            message: [
+                "baseDomain": host,
+                "contextId": GeckoSessionSettings.safeSessionContextId(contextId),
+            ]
+        )
+        return ((result as? [String: Any])?["copied"] as? Int) ?? 0
+    }
+
     public static func clearHistory(since startDate: Date?) async throws {
         if let startDate {
             _ = try await GeckoEventDispatcherWrapper.runtimeInstance.query(

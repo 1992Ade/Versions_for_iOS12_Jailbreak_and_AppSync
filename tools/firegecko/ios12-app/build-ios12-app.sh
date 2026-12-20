@@ -1,23 +1,27 @@
 #!/bin/bash
-# Builds FireGecko-iOS12-Test.ipa: Gecko (built for iOS 12) + GeckoView + the
-# helper extension + a one-page test app, for a jailbroken iOS 12 device with
-# AppSync Unified. Needs Xcode 16 and the iOS 12 Gecko dist in engine/.
+# Builds FireGecko-Jailbreak-AppSync.ipa: FireGecko for iOS 12 to 14 on a
+# jailbroken device with AppSync Unified (iOS 14: TrollStore works too).
+# Gecko built for iOS 12, Reynard's GeckoView and helper extension, and
+# FireGecko's light UIKit interface (tools/firegecko/ios12-app).
+# Needs Xcode 16 and the iOS 12 Gecko dist in engine/.
 #
 # GeckoView's Swift layer uses Swift concurrency, which Swift only allows from
-# iOS 13. This test compiles it for iOS 13, embeds the back-deployed concurrency
-# runtime and lowers the declared minimum to 12.0, to find out whether that runs
-# on iOS 12 or whether GeckoView must be rewritten without async/await.
+# iOS 13: everything is compiled for iOS 13, the back-deployed concurrency
+# runtime is embedded, and the declared minimum is lowered to 12.0 (tested on
+# iOS 12 with the feasibility build). The app's own code uses no API newer
+# than iOS 12.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
-TEST_DIR="$ROOT_DIR/tools/firegecko/ios12-test"
-BUILD_DIR="$ROOT_DIR/build/ios12-test"
+APP_SRC="$ROOT_DIR/tools/firegecko/ios12-app"
+BUILD_DIR="$ROOT_DIR/build/ios12-app"
 GECKO_SRC="$ROOT_DIR/engine/firefox"
 GECKO_DIST="$GECKO_SRC/obj-aarch64-apple-ios/dist"
-APP_NAME="FireGeckoTest"
-BUNDLE_ID="com.1992ade.firegecko.ios12test"
+APP_NAME="FireGecko"
+BUNDLE_ID="com.1992ade.firegecko.legacy"
 HELPER="Reynard Helper.appex"
 SWIFT_TARGET="arm64-apple-ios13.0"
+PB=/usr/libexec/PlistBuddy
 
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
@@ -46,27 +50,44 @@ PRODUCTS="$BUILD_DIR/xcode/Release-iphoneos"
 
 APP="$BUILD_DIR/Payload/$APP_NAME.app"
 mkdir -p "$APP/Frameworks" "$APP/PlugIns"
-
-echo "== Test app"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+INCLUDES=(
+	-I "$GECKO_DIST/include" -I "$GECKO_DIST/include/GeckoView"
+	-I "$ROOT_DIR/browser/GeckoView" -I "$ROOT_DIR/browser/GeckoView/Runtime"
+	-I "$ROOT_DIR/browser/GeckoView/Support" -I "$ROOT_DIR/browser/Helper"
+	-I "$ROOT_DIR/browser/Reynard/Bridging" -I "$ROOT_DIR/browser/Reynard/JIT"
+	-I "$ROOT_DIR/browser/Reynard/JIT/RPPairing" -I "$ROOT_DIR/browser/Reynard/Shared"
+	-I "$APP_SRC"
+)
+
+echo "== Entitlement and root spawn helpers (Objective-C)"
+xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -isysroot "$SDK" -fobjc-arc -fmodules -O2 \
+	-c "$APP_SRC/GeckoUtils.m" -o "$BUILD_DIR/GeckoUtils.o"
+
+echo "== FireGecko app"
 xcrun --sdk iphoneos swiftc \
-	-target "$SWIFT_TARGET" -sdk "$SDK" -O -module-name "$APP_NAME" \
+	-target "$SWIFT_TARGET" -sdk "$SDK" -O -swift-version 5 -module-name "$APP_NAME" \
 	-F "$PRODUCTS" -framework GeckoView \
-	-import-objc-header "$TEST_DIR/Bridging.h" \
-	-I "$GECKO_DIST/include" -I "$GECKO_DIST/include/GeckoView" \
-	-I "$ROOT_DIR/browser/GeckoView" -I "$ROOT_DIR/browser/GeckoView/Runtime" \
-	-I "$ROOT_DIR/browser/GeckoView/Support" -I "$ROOT_DIR/browser/Helper" \
-	-I "$ROOT_DIR/browser/Reynard/Bridging" -I "$ROOT_DIR/browser/Reynard/JIT" \
-	-I "$ROOT_DIR/browser/Reynard/JIT/RPPairing" -I "$ROOT_DIR/browser/Reynard/Shared" \
+	-import-objc-header "$APP_SRC/Bridging.h" \
+	"${INCLUDES[@]}" \
 	-L "$GECKO_DIST/bin" "$GECKO_DIST/bin/XUL" \
 	-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks/GeckoView.framework \
-	"$TEST_DIR/main.swift" -o "$APP/$APP_NAME"
+	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" -o "$APP/$APP_NAME"
 
-cp "$TEST_DIR/Info.plist" "$APP/Info.plist"
-xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" "$TEST_DIR/LaunchScreen.storyboard" \
+cp "$APP_SRC/Info.plist" "$APP/Info.plist"
+$PB -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER:-1}" "$APP/Info.plist"
+xcrun ibtool --compile "$APP/LaunchScreen.storyboardc" "$APP_SRC/LaunchScreen.storyboard" \
 	--minimum-deployment-target 12.0
+
+echo "== App icon"
+ICON="$APP_SRC/Resources/AppIcon.png"
+for spec in "AppIcon60x60@2x:120" "AppIcon60x60@3x:180" "AppIcon76x76@2x~ipad:152" "AppIcon83.5x83.5@2x~ipad:167"; do
+	name="${spec%%:*}"
+	size="${spec##*:}"
+	sips -z "$size" "$size" "$ICON" --out "$APP/$name.png" > /dev/null
+done
 
 cp -R "$PRODUCTS/GeckoView.framework" "$APP/Frameworks/"
 cp -R "$PRODUCTS/$HELPER" "$APP/PlugIns/"
@@ -80,33 +101,42 @@ GECKO_DIST="$GECKO_DIST" GECKO_SRC="$GECKO_SRC" TARGET_BUILD_DIR="$BUILD_DIR/Pay
 CONCURRENCY="$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.5/iphoneos/libswift_Concurrency.dylib"
 cp "$CONCURRENCY" "$APP/Frameworks/"
 
-PB=/usr/libexec/PlistBuddy
+echo "== JIT helper for jailbroken devices"
+xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=12.0 -Os \
+	"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.c" -o "$APP/jb_ptrace_jit"
+chmod 0755 "$APP/jb_ptrace_jit"
+
 $PB -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 # com.apple.ar.viewer only exists from iOS 13: installd refuses the helper on
-# iOS 12. Share extensions exist on every version; FALSEPREDICATE keeps it out
-# of the share sheet, and Gecko launches it by identifier as before.
+# iOS 12. Share extensions exist on every version; Gecko launches the helper
+# by identifier.
 $PB -c "Set :NSExtension:NSExtensionPointIdentifier com.apple.share-services" "$APP/PlugIns/$HELPER/Info.plist"
 for plist in "$APP/PlugIns/$HELPER/Info.plist" "$APP/Frameworks/GeckoView.framework/Info.plist"; do
 	$PB -c "Set :MinimumOSVersion 12.0" "$plist" 2>/dev/null || $PB -c "Add :MinimumOSVersion string 12.0" "$plist"
+done
+
+# Debug symbols are not needed on device.
+find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while read -r file; do
+	if file "$file" | grep -q 'Mach-O'; then
+		xcrun strip -S -x "$file" 2>/dev/null || true
+	fi
 done
 
 # Declare iOS 12 as minimum in every Mach-O built for 13 (vtool), then sign.
 HELPER_EXEC="$($PB -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
 for binary in "$APP/$APP_NAME" "$APP/Frameworks/GeckoView.framework/GeckoView" \
 	"$APP/PlugIns/$HELPER/$HELPER_EXEC" "$APP/Frameworks/libswift_Concurrency.dylib"; do
-	echo "minos before: $binary: $(xcrun vtool -show-build "$binary" 2>/dev/null | awk '/minos/ {print $2}' | head -1)"
 	xcrun vtool -set-build-version ios 12.0 18.0 -replace -output "$binary.tmp" "$binary" && mv "$binary.tmp" "$binary"
 done
 chmod +x "$APP/$APP_NAME" "$APP/PlugIns/$HELPER/$HELPER_EXEC"
 
 find "$APP" -type f \( -name '*.dylib' -o -name XUL \) -exec ldid -S {} \;
 ldid -S "$APP/Frameworks/GeckoView.framework/GeckoView"
+ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/jb_ptrace_jit"
 ldid -S"$ROOT_DIR/browser/Helper/Entitlements/Reynard-Helper.private.entitlements" "$APP/PlugIns/$HELPER/$HELPER_EXEC"
-ldid -S"$ROOT_DIR/browser/Reynard/Entitlements/Reynard.private.entitlements" "$APP/$APP_NAME"
-
-echo "== Symbols the test needs that iOS 12 may lack (for diagnosis)"
-xcrun dyld_info -imports "$APP/Frameworks/libswift_Concurrency.dylib" 2>/dev/null | grep -i "swift_task\|swift_job\|swift_continuation" | head -n 20 || true
+ldid -S"$APP_SRC/FireGecko.entitlements" "$APP/$APP_NAME"
 
 mkdir -p "$ROOT_DIR/dist"
-(cd "$BUILD_DIR" && zip -qr "$ROOT_DIR/dist/FireGecko-iOS12-Test.ipa" Payload)
-du -h "$ROOT_DIR/dist/FireGecko-iOS12-Test.ipa"
+rm -f "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa"
+(cd "$BUILD_DIR" && zip -qr "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa" Payload)
+du -h "$ROOT_DIR/dist/FireGecko-Jailbreak-AppSync.ipa"

@@ -1,8 +1,8 @@
 name: FireGecko for iOS 12
 
 # Builds Gecko for iOS 12 (Xcode 16, the last Xcode whose apps still launch on
-# iOS 12) and packages FireGecko-iOS12-Test.ipa for a jailbroken device with
-# AppSync. Gecko is rebuilt only when the engine, its patches or its build
+# iOS 12) and packages FireGecko-Jailbreak-AppSync.ipa for a jailbroken device
+# with AppSync (iOS 12 to 14). Gecko is rebuilt only when the engine, its patches or its build
 # scripts change.
 
 on:
@@ -90,8 +90,8 @@ jobs:
       xcode_version: '16.4'
       ios_target: '12.0'
 
-  test-app:
-    name: Build FireGecko-iOS12-Test.ipa
+  app:
+    name: Build FireGecko-Jailbreak-AppSync.ipa
     needs: [gecko-key, gecko-1, gecko-2, gecko-3]
     if: ${{ !cancelled() && !failure() }}
     runs-on: macos-15
@@ -119,12 +119,12 @@ jobs:
       - name: Install tools
         run: brew install ldid
 
-      - name: Build the test app
-        run: ./tools/firegecko/ios12-test/build-ios12-test.sh
+      - name: Build FireGecko for iOS 12
+        run: ./tools/firegecko/ios12-app/build-ios12-app.sh
 
-      - name: Upload FireGecko-iOS12-Test.ipa
+      - name: Upload FireGecko-Jailbreak-AppSync.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: FireGecko-iOS12-Test.ipa
-          path: dist/FireGecko-iOS12-Test.ipa
+          name: FireGecko-Jailbreak-AppSync.ipa
+          path: dist/FireGecko-Jailbreak-AppSync.ipa
           if-no-files-found: error
