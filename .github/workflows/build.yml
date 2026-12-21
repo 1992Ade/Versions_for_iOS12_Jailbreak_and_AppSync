@@ -255,7 +255,7 @@ jobs:
           fi
 
           # ViPER Player — iOS 12 build, published by the viper-ios12 branch
-          if gh release download viper-ios12 --repo "$GITHUB_REPOSITORY" \
+          if gh release download viper-player-ios12 --repo "$GITHUB_REPOSITORY" \
                --pattern 'ViPER-Player-*-iOS12-Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
             ok "ViPER Player (iOS 12): $(cd dist && ls ViPER-Player-*.ipa | tr '\n' ' ')"
           else
