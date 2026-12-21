@@ -26,10 +26,16 @@ PB=/usr/libexec/PlistBuddy
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
+# iOS 13 code calls ___chkstk_darwin, which iOS 12's libSystem lacks: each
+# binary built for iOS 13 links its own copy (chkstk_darwin.s).
+CHKSTK="$BUILD_DIR/chkstk_darwin.o"
+xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -c "$APP_SRC/chkstk_darwin.s" -o "$CHKSTK"
+
 echo "== GeckoView.framework + helper (iOS 13 Swift)"
 cat > "$BUILD_DIR/ios13.xcconfig" <<XCCONFIG
 #include "$ROOT_DIR/browser/Configuration/Reynard.xcconfig"
 IPHONEOS_DEPLOYMENT_TARGET = 13.0
+OTHER_LDFLAGS = \$(inherited) $CHKSTK
 XCCONFIG
 xcodebuild build \
 	-project "$ROOT_DIR/browser/Reynard.xcodeproj" \
@@ -74,7 +80,7 @@ xcrun --sdk iphoneos swiftc \
 	-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks/GeckoView.framework \
-	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" -o "$APP/$APP_NAME"
+	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$CHKSTK" -o "$APP/$APP_NAME"
 
 cp "$APP_SRC/Info.plist" "$APP/Info.plist"
 $PB -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER:-1}" "$APP/Info.plist"
@@ -121,6 +127,20 @@ find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while r
 		xcrun strip -S -x "$file" 2>/dev/null || true
 	fi
 done
+
+# Nothing may still ask iOS for ___chkstk_darwin (iOS 13 and later): dyld
+# refuses to start the app on iOS 12 otherwise.
+MISSING=""
+while read -r file; do
+	if file "$file" | grep -q 'Mach-O' && xcrun nm -u "$file" 2>/dev/null | grep -qx '___chkstk_darwin'; then
+		MISSING="$MISSING ${file#"$APP"/}"
+	fi
+done < <(find "$APP" -type f)
+if [ -n "$MISSING" ]; then
+	echo "error: these binaries need ___chkstk_darwin from iOS 13:$MISSING"
+	exit 1
+fi
+echo "No binary needs ___chkstk_darwin from iOS."
 
 # Declare iOS 12 as minimum in every Mach-O built for 13 (vtool), then sign.
 HELPER_EXEC="$($PB -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
