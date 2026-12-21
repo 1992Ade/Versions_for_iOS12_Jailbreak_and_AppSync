@@ -1,9 +1,9 @@
 diff --git a/widget/uikit/GeckoVideoFullscreenSupport.mm b/widget/uikit/GeckoVideoFullscreenSupport.mm
 new file mode 100644
-index 000000000000..d03b6a10c991
+index 000000000000..8e244acd8010
 --- /dev/null
 +++ b/widget/uikit/GeckoVideoFullscreenSupport.mm
-@@ -0,0 +1,1186 @@
+@@ -0,0 +1,1191 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -57,6 +57,11 @@ index 000000000000..d03b6a10c991
 +@interface AVPlayerController : NSObject
 +@end
 +
++// FireGecko for iOS 12: AVKit only exports this class from iOS 13. Weak, so
++// that dyld still loads XUL there; the runtime then ignores the subclass
++// below, and native fullscreen video is off on iOS 12 (see
++// openPlayerInScene:).
++__attribute__((weak_import))
 +@interface __AVPlayerLayerView : UIView
 +@property(nonatomic, readonly) AVPlayerLayer* playerLayer;
 +@end
@@ -906,12 +911,14 @@ index 000000000000..d03b6a10c991
 +
 +- (BOOL)openPlayerInScene:(UIWindowScene*)windowScene
 +                    video:(NSDictionary*)video {
-+  // FireGecko for iOS 12: no scenes before iOS 13; the player window goes
-+  // on the main screen.
++  // FireGecko for iOS 12: no scenes, and no __AVPlayerLayerView to build the
++  // player from, before iOS 13. Pages then use their own fullscreen.
 +  if (@available(iOS 13.0, *)) {
 +    if (!windowScene) {
 +      return NO;
 +    }
++  } else {
++    return NO;
 +  }
 +
 +  mExitPending = NO;
@@ -935,8 +942,6 @@ index 000000000000..d03b6a10c991
 +      [[[UIViewController alloc] init] autorelease];
 +  if (@available(iOS 13.0, *)) {
 +    mWindow = [[UIWindow alloc] initWithWindowScene:windowScene];
-+  } else {
-+    mWindow = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
 +  }
 +  mWindow.windowLevel = UIWindowLevelNormal + 1;
 +  mWindow.rootViewController = rootViewController;

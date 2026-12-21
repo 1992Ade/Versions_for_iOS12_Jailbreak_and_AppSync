@@ -1,5 +1,5 @@
 diff --git a/widget/uikit/moz.build b/widget/uikit/moz.build
-index 3f86e230427a..27110cc8acfc 100644
+index 3f86e230427a..b039a338181c 100644
 --- a/widget/uikit/moz.build
 +++ b/widget/uikit/moz.build
 @@ -8,36 +8,67 @@ with Files("**"):
@@ -70,18 +70,20 @@ index 3f86e230427a..27110cc8acfc 100644
  ]
  
  include("/ipc/chromium/chromium-config.mozbuild")
-@@ -55,6 +86,10 @@ XPCOM_MANIFESTS += [
+@@ -55,6 +86,12 @@ XPCOM_MANIFESTS += [
  ]
  
  OS_LIBS += [
 +    "-framework AVKit",
 +    "-framework CoreGraphics",
-+    "-framework CoreHaptics",
++    # FireGecko for iOS 12: CoreHaptics only exists from iOS 13 (used by
++    # gamepads, which are off before).
++    "-weak_framework CoreHaptics",
 +    "-framework GameController",
      "-framework UIKit",
  ]
  
-@@ -68,5 +103,6 @@ SOURCE_HEADERS += [
+@@ -68,5 +105,6 @@ SOURCE_HEADERS += [
      "nsWidgetFactory.h",
      "ScreenHelperUIKit.h",
      "TextInputHandler.h",

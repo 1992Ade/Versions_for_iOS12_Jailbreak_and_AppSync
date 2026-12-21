@@ -30,12 +30,24 @@ mkdir -p "$BUILD_DIR"
 # binary built for iOS 13 links its own copy (chkstk_darwin.s).
 CHKSTK="$BUILD_DIR/chkstk_darwin.o"
 xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -c "$APP_SRC/chkstk_darwin.s" -o "$CHKSTK"
+# Same for the objc_opt_* shortcuts of libobjc (iOS 13 and later).
+OBJC_OPT="$BUILD_DIR/objc_opt_compat.o"
+xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -O2 -c "$APP_SRC/objc_opt_compat.c" -o "$OBJC_OPT"
+# Swift patches for iOS 12's Swift 5.0 runtime, which Xcode links into any
+# app built for iOS 12 (the build for iOS 13 leaves them out).
+SWIFT_COMPAT50="$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphoneos/libswiftCompatibility50.a"
+SWIFT_COMPAT_FLAGS=()
+if [ -f "$SWIFT_COMPAT50" ]; then
+	SWIFT_COMPAT_FLAGS=(-Xlinker -force_load -Xlinker "$SWIFT_COMPAT50")
+else
+	echo "warning: libswiftCompatibility50.a not found"
+fi
 
 echo "== GeckoView.framework + helper (iOS 13 Swift)"
 cat > "$BUILD_DIR/ios13.xcconfig" <<XCCONFIG
 #include "$ROOT_DIR/browser/Configuration/Reynard.xcconfig"
 IPHONEOS_DEPLOYMENT_TARGET = 13.0
-OTHER_LDFLAGS = \$(inherited) $CHKSTK
+OTHER_LDFLAGS = \$(inherited) $CHKSTK $OBJC_OPT
 XCCONFIG
 xcodebuild build \
 	-project "$ROOT_DIR/browser/Reynard.xcodeproj" \
@@ -80,7 +92,8 @@ xcrun --sdk iphoneos swiftc \
 	-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks/GeckoView.framework \
-	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$CHKSTK" -o "$APP/$APP_NAME"
+	${SWIFT_COMPAT_FLAGS[@]+"${SWIFT_COMPAT_FLAGS[@]}"} \
+	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$CHKSTK" "$OBJC_OPT" -o "$APP/$APP_NAME"
 
 cp "$APP_SRC/Info.plist" "$APP/Info.plist"
 $PB -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER:-1}" "$APP/Info.plist"
@@ -128,19 +141,22 @@ find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while r
 	fi
 done
 
-# Nothing may still ask iOS for ___chkstk_darwin (iOS 13 and later): dyld
-# refuses to start the app on iOS 12 otherwise.
+# Nothing may still ask iOS for the functions above (iOS 13 and later): the
+# app crashes on iOS 12 otherwise.
+IOS13_ONLY='^(___chkstk_darwin|_objc_opt_(self|class|new|isKindOfClass|respondsToSelector))$'
 MISSING=""
 while read -r file; do
-	if file "$file" | grep -q 'Mach-O' && xcrun nm -u "$file" 2>/dev/null | grep -qx '___chkstk_darwin'; then
-		MISSING="$MISSING ${file#"$APP"/}"
+	if file "$file" | grep -q 'Mach-O'; then
+		for symbol in $(xcrun nm -u "$file" 2>/dev/null | grep -E "$IOS13_ONLY"); do
+			MISSING="$MISSING ${file#"$APP"/}:$symbol"
+		done
 	fi
 done < <(find "$APP" -type f)
 if [ -n "$MISSING" ]; then
-	echo "error: these binaries need ___chkstk_darwin from iOS 13:$MISSING"
+	echo "error: these binaries need functions that only exist from iOS 13:$MISSING"
 	exit 1
 fi
-echo "No binary needs ___chkstk_darwin from iOS."
+echo "No binary needs ___chkstk_darwin or objc_opt_* from iOS."
 
 # Report (never fails the build): every symbol the app takes from iOS that
 # iOS 12 lacks, from the iOS 12.4 SDK's .tbd files (theos/sdks).
