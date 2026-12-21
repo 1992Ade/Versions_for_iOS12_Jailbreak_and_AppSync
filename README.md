@@ -45,6 +45,7 @@ together, in one place:
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | 🧪 First build, to test — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
+| <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | 🧪 To test — [download](https://github.com/1992Ade/freegrindretro/releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -285,6 +286,24 @@ What differs from the main version:
 - Imports (presets, convolver kernels, DDC files) open the Files picker;
   exported debug logs go to VLC's documents (`ViPER-logs`).
 
+## Free Grind Retro
+
+<img src="docs/icons/freegrindretro.png" width="96" align="right" alt="Free Grind Retro">
+
+Repository (source, full documentation, builds):
+**[1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro)**.
+
+- **Download**: `FreeGrindRetro-<version>.ipa` from
+  [its own latest release](https://github.com/1992Ade/freegrindretro/releases/latest) (it is not copied in the
+  release of this repository).
+- **iOS**: 12 and later. On iOS 12–13, install it like the other apps
+  (step 4); on iOS 14 and later, the same file installs with TrollStore
+  (versions listed in the introduction) or by sideloading.
+- **One version only**: unlike the other apps, it has no separate
+  TrollStore version, so nothing is missing on iOS 12. Its interface is
+  native UIKit; Open Grind and Free Grind need a newer WebKit than iOS 12's.
+- Unofficial, not affiliated with Grindr.
+
 ---
 
 ## Files in the release
@@ -304,7 +323,7 @@ third-party files are fetched, so that everything is in one place:
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only:
-**Filza**,
+**[Free Grind Retro](https://github.com/1992Ade/freegrindretro/releases/latest)** (its own releases), **Filza**,
 **Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
 
 ## Credits
