@@ -42,7 +42,7 @@ together, in one place:
 
 | | App | What it is | iOS 12 version | Main repository |
 |:---:|---|---|---|---|
-| <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Test build — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
+| <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player / ViPER4iOS** | ViPER4Android's audio effects on iOS | 💭 Considered, not started — [details](#viper-player--viper4ios) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 
@@ -179,8 +179,14 @@ AppSync by hand:
 Main repository (full documentation of every section):
 **[1992Ade/TrollBox](https://github.com/1992Ade/TrollBox)**.
 
+- **Status**: ✅ **complete** — every section tested on an iPhone 5s,
+  iOS 12.5.8, jailbroken with Amethyst.
 - **File**: `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa`.
-- **iOS**: 12 (tested on iPhone 5s, iOS 12.5.8, Amethyst). It also
+- **After every restart of the iPhone, open TrollBox once.** It starts the
+  local Ad Blocking list again (until then, with the local profile, there
+  is **no internet**) and applies ResSetter's resolution again. Closing it
+  from the app switcher afterwards is fine.
+- **iOS**: 12. It also
   installs on a jailbroken iOS 13–14 with AppSync (not tested) — but on
   iOS 14, or if your device can update to iOS 15, prefer the TrollStore
   version (see the table in the introduction).
