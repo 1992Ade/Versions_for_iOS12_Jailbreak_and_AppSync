@@ -262,6 +262,14 @@ jobs:
             echo "- 🚧 ViPER Player for iOS 12: not published yet" >> /tmp/report.md
           fi
 
+          # Free Grind Retro — latest release of its own repository
+          if gh release download --repo 1992Ade/freegrindretro \
+               --pattern 'FreeGrindRetro-*.ipa' --dir dist --clobber; then
+            ok "Free Grind Retro: $(cd dist && ls FreeGrindRetro-*.ipa | tr '\n' ' ')"
+          else
+            miss "Free Grind Retro: latest release not found"
+          fi
+
           # Debian packages from a Cydia-style repo: $1 repo URL, $2 package id
           fetch_deb() {
             repo="${1%/}"; pkg="$2"; idx=""
