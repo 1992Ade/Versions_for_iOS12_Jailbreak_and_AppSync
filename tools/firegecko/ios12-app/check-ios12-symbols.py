@@ -121,6 +121,11 @@ def main():
             install_name = line.strip().split(" (")[0]
             if install_name.startswith(("/usr/lib/", "/System/")):
                 libs[short_name(install_name)] = install_name
+                if sdk.tbd_path(install_name) is None and not install_name.startswith("/usr/lib/swift/"):
+                    # Required (LC_LOAD_DYLIB): dyld refuses to start the app;
+                    # weak (LC_LOAD_WEAK_DYLIB): its symbols are NULL.
+                    kind = "optional (weak), fine" if line.rstrip().endswith(", weak)") else "REQUIRED: dyld refuses to start"
+                    missing_libs[rel].add(f"{install_name}  [{kind}]")
         for line in run("xcrun", "nm", "-m", "-u", binary).splitlines():
             match = re.match(r"\s*\(undefined\) (weak )?external (\S+) \(from (\S+)\)", line)
             if not match:
@@ -134,8 +139,6 @@ def main():
                 if install_name.startswith("/usr/lib/swift/"):
                     if not symbol.startswith("_$s"):
                         unchecked[install_name].add(symbol)
-                else:
-                    missing_libs[rel].add(install_name)
                 continue
             if symbol not in exported:
                 (weak if is_weak else strong)[rel].append(f"{symbol}  ({lib})")
