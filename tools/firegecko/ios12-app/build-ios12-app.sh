@@ -134,6 +134,14 @@ for plist in "$APP/PlugIns/$HELPER/Info.plist" "$APP/Frameworks/GeckoView.framew
 	$PB -c "Set :MinimumOSVersion 12.0" "$plist" 2>/dev/null || $PB -c "Add :MinimumOSVersion string 12.0" "$plist"
 done
 
+# Symbol maps of our own code, for reading device crash reports (offsets in
+# the report minus the image's load address): printed before stripping.
+for file in "$APP/$APP_NAME" "$APP/Frameworks/GeckoView.framework/GeckoView" "$APP/PlugIns/$HELPER/${HELPER%.appex}"; do
+	[ -f "$file" ] || continue
+	echo "== symbol map ${file#"$APP"/} $(xcrun dwarfdump --uuid "$file" | awk '{print $2}' | head -1)"
+	xcrun nm -n --defined-only "$file" | awk '$2 ~ /^[tT]$/ {print $1, $3}' | xcrun swift-demangle --simplified | sed 's/^/symbol /'
+done
+
 # Debug symbols are not needed on device.
 find "$APP" -type f \( -name '*.dylib' -o -name 'XUL' -o -perm -u+x \) | while read -r file; do
 	if file "$file" | grep -q 'Mach-O'; then
