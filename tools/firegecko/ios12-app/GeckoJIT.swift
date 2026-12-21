@@ -13,11 +13,13 @@ import GeckoView
 final class GeckoJIT: @unchecked Sendable {
     static let shared = GeckoJIT()
 
-    private let attachQueue = DispatchQueue(label: "FireGecko.GeckoJIT", qos: .userInitiated)
-    /// Attaches run in parallel, so several content processes starting
-    /// together don't wait for each other (Reynard #611).
-    private let attachWorkQueue = DispatchQueue(label: "FireGecko.GeckoJIT.Work", qos: .userInitiated,
-                                                attributes: .concurrent)
+    // iOS 12: no DispatchQueue(label:...) here. On iOS 12.5.8 creating one
+    // from this code (built for iOS 13) aborted in the system's Swift 5.0
+    // Dispatch layer ("free" of a block no allocator owns), at launch. A lock
+    // guards the state, and attaches run on the system's global queue, in
+    // parallel, so several content processes starting together don't wait
+    // for each other (Reynard #611).
+    private let lock = NSLock()
     private var attachedPIDs: Set<Int32> = []
     private(set) var isJITLessModeActive = false
 
@@ -50,15 +52,16 @@ final class GeckoJIT: @unchecked Sendable {
             return
         }
 
-        attachQueue.async {
-            guard self.attachedPIDs.insert(pid).inserted else { return }
-            self.attachWorkQueue.async {
-                let enabled = self.attach(pid: pid)
-                self.attachQueue.sync {
-                    if !enabled { self.isJITLessModeActive = true }
-                    ReportJITStatusForChild(pid, enabled, info)
-                }
-            }
+        lock.lock()
+        let isNew = attachedPIDs.insert(pid).inserted
+        lock.unlock()
+        guard isNew else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let enabled = self.attach(pid: pid)
+            self.lock.lock()
+            if !enabled { self.isJITLessModeActive = true }
+            ReportJITStatusForChild(pid, enabled, info)
+            self.lock.unlock()
         }
     }
 

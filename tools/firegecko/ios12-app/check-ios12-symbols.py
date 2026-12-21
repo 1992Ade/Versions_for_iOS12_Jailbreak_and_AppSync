@@ -106,6 +106,9 @@ def main():
     # not in theos' iOS 12 SDK): their imported runtime functions are listed
     # for reading, unchecked.
     unchecked = defaultdict(set)
+    # What the app calls in iOS's Swift overlays (Dispatch, Foundation,
+    # UIKit...), which are Swift 5.0 on iOS 12: listed, demangled.
+    overlay_calls = defaultdict(set)
 
     binaries = []
     for folder, _, files in os.walk(app):
@@ -139,6 +142,8 @@ def main():
                 if install_name.startswith("/usr/lib/swift/"):
                     if not symbol.startswith("_$s"):
                         unchecked[install_name].add(symbol)
+                    elif not install_name.endswith("/libswiftCore.dylib"):
+                        overlay_calls[install_name].add((rel, symbol))
                 continue
             if symbol not in exported:
                 (weak if is_weak else strong)[rel].append(f"{symbol}  ({lib})")
@@ -156,6 +161,13 @@ def main():
     for lib, symbols in sorted(unchecked.items()):
         print(f"-- not checked (no .tbd), runtime functions imported from {lib}:")
         print("   " + " ".join(sorted(symbols)))
+    for lib, calls in sorted(overlay_calls.items()):
+        names = sorted({symbol for _, symbol in calls})
+        demangled = run("xcrun", "swift-demangle", "--simplified", *names).splitlines() if names else []
+        print(f"-- Swift overlay entry points used from {lib}: {len(names)}")
+        for name, readable in zip(names, demangled):
+            users = sorted({rel for rel, symbol in calls if symbol == name})
+            print(f"   {readable}   [{', '.join(users)}]")
     print(f"-- weak imports missing on iOS 12 (NULL/nil there): {total_weak}")
     for rel, symbols in sorted(weak.items()):
         for symbol in sorted(symbols):
