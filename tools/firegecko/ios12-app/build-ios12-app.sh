@@ -142,6 +142,17 @@ if [ -n "$MISSING" ]; then
 fi
 echo "No binary needs ___chkstk_darwin from iOS."
 
+# Report (never fails the build): every symbol the app takes from iOS that
+# iOS 12 lacks, from the iOS 12.4 SDK's .tbd files (theos/sdks).
+IOS12_SDK_REPO="$BUILD_DIR/theos-sdks"
+if git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/theos/sdks "$IOS12_SDK_REPO" \
+	&& git -C "$IOS12_SDK_REPO" sparse-checkout set --no-cone '/iPhoneOS12.4.sdk/**/*.tbd' \
+	&& git -C "$IOS12_SDK_REPO" checkout -q; then
+	python3 "$APP_SRC/check-ios12-symbols.py" "$APP" "$IOS12_SDK_REPO/iPhoneOS12.4.sdk" || true
+else
+	echo "iOS 12 symbol check skipped: could not fetch theos/sdks."
+fi
+
 # Declare iOS 12 as minimum in every Mach-O built for 13 (vtool), then sign.
 HELPER_EXEC="$($PB -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
 for binary in "$APP/$APP_NAME" "$APP/Frameworks/GeckoView.framework/GeckoView" \
