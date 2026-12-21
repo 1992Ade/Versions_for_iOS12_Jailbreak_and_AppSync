@@ -105,7 +105,6 @@ static NSString *ABSandboxPACPath(NSString *baseName) {
     self.tableView.estimatedSectionHeaderHeight = 0;
     self.tableView.estimatedSectionFooterHeight = 0;
     self.tableView.sectionHeaderHeight = UITableViewAutomaticDimension;
-    self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
 #endif
 
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
@@ -311,9 +310,58 @@ enum { ABSecStatus = 0, ABSecMode, ABSecSource, ABSecAllow, ABSecBlock,
     return UITableViewAutomaticDimension;
 }
 
+// Footers are our own label on iOS 12: UIKit's footer label, once the
+// app-wide justification is applied, could still ride up over the last row
+// ("Test the list"). Same look: footnote font, secondary colour, justified.
+static const CGFloat kABFooterTop = 8, kABFooterBottom = 14;
+
+- (NSAttributedString *)legacyFooterText:(NSString *)t {
+    NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+    ps.alignment = NSTextAlignmentJustified;
+    ps.lineBreakMode = NSLineBreakByWordWrapping;
+    ps.hyphenationFactor = 1.0;
+    return [[NSAttributedString alloc] initWithString:t attributes:@{
+        NSFontAttributeName: [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote],
+        NSForegroundColorAttributeName: [TBTheme secondaryText],
+        NSParagraphStyleAttributeName: ps }];
+}
+
+- (CGFloat)legacyFooterInsetLeft:(UITableView *)tv {
+    return MAX(tv.layoutMargins.left, 15.0);
+}
+
+- (CGFloat)legacyFooterTextWidth:(UITableView *)tv {
+    CGFloat w = tv.bounds.size.width > 0 ? tv.bounds.size.width : UIScreen.mainScreen.bounds.size.width;
+    return MAX(w - [self legacyFooterInsetLeft:tv] - MAX(tv.layoutMargins.right, 15.0), 100);
+}
+
+- (CGFloat)legacyFooterTextHeight:(NSString *)t table:(UITableView *)tv {
+    CGRect r = [[self legacyFooterText:t] boundingRectWithSize:CGSizeMake([self legacyFooterTextWidth:tv], CGFLOAT_MAX)
+                                                        options:NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingUsesFontLeading
+                                                        context:nil];
+    return ceil(r.size.height);
+}
+
 - (CGFloat)tableView:(UITableView *)tv heightForFooterInSection:(NSInteger)s {
-    if ([self tableView:tv numberOfRowsInSection:s] == 0 && ![self tableView:tv titleForFooterInSection:s]) return CGFLOAT_MIN;
-    return UITableViewAutomaticDimension;
+    NSString *t = [self tableView:tv titleForFooterInSection:s];
+    if (t.length) return kABFooterTop + [self legacyFooterTextHeight:t table:tv] + kABFooterBottom;
+    if ([self tableView:tv numberOfRowsInSection:s] == 0) return CGFLOAT_MIN;
+    return 18;
+}
+
+- (UIView *)tableView:(UITableView *)tv viewForFooterInSection:(NSInteger)s {
+    NSString *t = [self tableView:tv titleForFooterInSection:s];
+    if (!t.length) return nil;
+    CGFloat h = [self legacyFooterTextHeight:t table:tv];
+    UIView *v = [[UIView alloc] initWithFrame:CGRectMake(0, 0, tv.bounds.size.width, kABFooterTop + h + kABFooterBottom)];
+    v.backgroundColor = [UIColor clearColor];
+    UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake([self legacyFooterInsetLeft:tv], kABFooterTop,
+                                                           [self legacyFooterTextWidth:tv], h)];
+    l.numberOfLines = 0;
+    l.attributedText = [self legacyFooterText:t];
+    l.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [v addSubview:l];
+    return v;
 }
 #endif
 

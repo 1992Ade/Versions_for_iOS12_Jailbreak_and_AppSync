@@ -31,6 +31,15 @@ static void TBJustifyLabel(UILabel *l) {
 
     NSString *text = l.text;
     l.attributedText = [[NSAttributedString alloc] initWithString:text attributes:attrs];
+#if TB_LEGACY
+    // iOS 12: if the justified text needs more room than UIKit gave the
+    // label, it would spill over the row above — keep UIKit's plain text.
+    if (l.bounds.size.width > 0 &&
+        [l sizeThatFits:CGSizeMake(l.bounds.size.width, CGFLOAT_MAX)].height > l.bounds.size.height + 1) {
+        l.attributedText = nil;
+        l.text = text;
+    }
+#endif
     objc_setAssociatedObject(l, kTBJustifiedMarker, text, OBJC_ASSOCIATION_COPY_NONATOMIC);
 }
 

@@ -82,8 +82,29 @@
             }
         }
 
-        [TBProcessUtils rootSpawn:bundledKillAll args:@[@"-9", @"SpringBoard"]
-                           stdOut:NULL stdErr:NULL];
+#if TB_LEGACY
+        // iOS 12 keeps the switcher list in SpringBoard's preferences
+        // (SBAppSwitcherDefaults), not in a RecentAppLayouts file: clear
+        // those keys through cfprefsd so the relaunched SpringBoard starts
+        // with an empty switcher.
+        CFStringRef sb = CFSTR("com.apple.springboard");
+        for (NSString *k in @[ @"SBRecentAppLayoutsPlistRepresentation", @"SBRecentDisplays",
+                               @"SBRecentDisplayItems", @"SBRecentDisplayItemRoles" ]) {
+            CFPreferencesSetValue((__bridge CFStringRef)k, NULL, sb, CFSTR("mobile"), kCFPreferencesAnyHost);
+        }
+        CFPreferencesSynchronize(sb, CFSTR("mobile"), kCFPreferencesAnyHost);
+#endif
+
+        int rc = [TBProcessUtils rootSpawn:bundledKillAll args:@[@"-9", @"SpringBoard"]
+                                    stdOut:NULL stdErr:NULL];
+#if TB_LEGACY
+        // iOS 12: the bundled killall didn't restart SpringBoard there (as
+        // for ResSetter): always signal SpringBoard from here too.
+        NSUInteger k = [TBProcessUtils killAllProcessesNamed:@"SpringBoard"];
+        NSLog(@"[TrollBox/ClearAll] killall rc=%d, killed %lu SpringBoard from here", rc, (unsigned long)k);
+#else
+        (void)rc;
+#endif
     });
 }
 
