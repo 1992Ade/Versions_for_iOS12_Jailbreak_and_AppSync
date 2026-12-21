@@ -226,13 +226,13 @@ enum WebAppMetadata {
 /// storage, back where it was left. Links outside its site open in the browser.
 final class WebAppViewController: UIViewController, BrowserTabDelegate {
     let app: WebApp
-    private let tab: BrowserTab
+    private let browserTab: BrowserTab
     private let progress = GradientProgressView()
     weak var browser: BrowserViewController?
 
     init(app: WebApp) {
         self.app = app
-        tab = BrowserTab(contextId: app.contextId, displayMode: .standalone)
+        browserTab = BrowserTab(contextId: app.contextId, displayMode: .standalone)
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
     }
@@ -244,16 +244,16 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(cssHex: app.backgroundColor) ?? .white
-        tab.delegate = self
-        tab.translatesAutoresizingMaskIntoConstraints = false
+        browserTab.delegate = self
+        browserTab.translatesAutoresizingMaskIntoConstraints = false
         progress.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(tab)
+        view.addSubview(browserTab)
         view.addSubview(progress)
         NSLayoutConstraint.activate([
-            tab.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            tab.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tab.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tab.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            browserTab.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            browserTab.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            browserTab.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            browserTab.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             progress.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -263,14 +263,14 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
         let leave = UILongPressGestureRecognizer(target: self, action: #selector(leaveGesture(_:)))
         leave.numberOfTouchesRequired = 2
         view.addGestureRecognizer(leave)
-        tab.load(app.lastURL ?? app.startURL)
+        browserTab.load(app.lastURL ?? app.startURL)
     }
 
     @objc private func leaveGesture(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
         let sheet = UIAlertController(title: app.name, message: nil, preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: fgLocalized("Reload", "Recharger"), style: .default) { [weak self] _ in
-            self?.tab.reload()
+            self?.browserTab.reload()
         })
         sheet.addAction(UIAlertAction(title: fgLocalized("Back to the browser", "Revenir au navigateur"), style: .default) { [weak self] _ in
             self?.dismiss(animated: true)
@@ -309,6 +309,9 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
         let controller = WebAppPopupViewController(tab: popup)
         popup.delegate = controller
         controller.parentDelegate = self
+        // Full screen: a sheet (iOS 13 and 14) takes every vertical drag, so
+        // the page in it could not be scrolled.
+        controller.modalPresentationStyle = .fullScreen
         present(controller, animated: true)
         return popup
     }
@@ -320,11 +323,11 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
 
 /// A web app's pop-up (sign-in window), with a Done button.
 private final class WebAppPopupViewController: UIViewController, BrowserTabDelegate {
-    private let tab: BrowserTab
+    private let browserTab: BrowserTab
     weak var parentDelegate: WebAppViewController?
 
     init(tab: BrowserTab) {
-        self.tab = tab
+        self.browserTab = tab
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -338,17 +341,17 @@ private final class WebAppPopupViewController: UIViewController, BrowserTabDeleg
         item.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(close))
         bar.items = [item]
         bar.translatesAutoresizingMaskIntoConstraints = false
-        tab.translatesAutoresizingMaskIntoConstraints = false
+        browserTab.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar)
-        view.addSubview(tab)
+        view.addSubview(browserTab)
         NSLayoutConstraint.activate([
             bar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             bar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tab.topAnchor.constraint(equalTo: bar.bottomAnchor),
-            tab.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tab.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            tab.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            browserTab.topAnchor.constraint(equalTo: bar.bottomAnchor),
+            browserTab.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            browserTab.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            browserTab.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
