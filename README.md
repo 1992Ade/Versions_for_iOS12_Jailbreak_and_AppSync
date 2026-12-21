@@ -44,7 +44,7 @@ together, in one place:
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
-| <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player / ViPER4iOS** | ViPER4Android's audio effects on iOS | 💭 Considered, not started — [details](#viper-player--viper4ios) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
+| <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | 🧪 First build, to test — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -257,14 +257,33 @@ Which iOS versions it is for:
 Its limitations compared with the TrollStore version will be listed here
 once the first build runs on iOS 12.
 
-## ViPER Player / ViPER4iOS
+## ViPER Player
 
 <img src="docs/icons/viper.png" width="96" align="right" alt="ViPER">
 
-Main repository: **[1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)**.
+Main repository (iOS 14+, full documentation):
+**[1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)**.
+Source of the version here: branch [`viper-ios12`](../../tree/viper-ios12)
+of this repository.
 
-💭 **Considered, not started.** The main version needs iOS 14. An iOS 12
-version would be published here, with its limitations, if it is ported.
+🧪 **First build, to test.** ViPER Player is VLC for iOS 3.7.4 with the
+ViPER DSP inside the app: every effect of ViPER4Android (equalizer,
+convolver, ViPER bass and clarity, surround, compressors…) applies to what
+VLC plays. File: `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa`
+(iOS 12.2 and later), installed like the other apps (step 4).
+
+What differs from the main version:
+
+- **Player only.** ViPER processes VLC's own audio. There is no system-wide
+  jailbreak tweak, no ViPER4iOS app and no `.deb` here; the system-audio
+  button of the ViPER tab is gone.
+- **Interface rebuilt with UIKit.** The main version draws the ViPER tab
+  with SwiftUI, which needs iOS 13. Here the same screens, settings and texts
+  are drawn with UIKit; icons are Material Design Icons instead of SF Symbols.
+- **Light or dark** follows VLC's own theme (*Settings → Appearance*):
+  iOS 12 has no system dark mode.
+- Imports (presets, convolver kernels, DDC files) open the Files picker;
+  exported debug logs go to VLC's documents (`ViPER-logs`).
 
 ---
 
@@ -279,6 +298,7 @@ third-party files are fetched, so that everything is in one place:
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `MYbloXXNoTemptation.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
+| `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa` | branch [`viper-ios12`](../../tree/viper-ios12) (built here, from [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)) | GPL-3.0; ViPERDSP non-commercial; VLC MPL-2.0 / GPL-2.0+ |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |

@@ -254,6 +254,14 @@ jobs:
             echo "- 🚧 FireGecko for iOS 12: not published yet" >> /tmp/report.md
           fi
 
+          # ViPER Player — iOS 12 build, published by the viper-ios12 branch
+          if gh release download viper-ios12 --repo "$GITHUB_REPOSITORY" \
+               --pattern 'ViPER-Player-*-iOS12-Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
+            ok "ViPER Player (iOS 12): $(cd dist && ls ViPER-Player-*.ipa | tr '\n' ' ')"
+          else
+            echo "- 🚧 ViPER Player for iOS 12: not published yet" >> /tmp/report.md
+          fi
+
           # Debian packages from a Cydia-style repo: $1 repo URL, $2 package id
           fetch_deb() {
             repo="${1%/}"; pkg="$2"; idx=""
