@@ -1,5 +1,5 @@
 diff --git a/gfx/thebes/CoreTextFontList.cpp b/gfx/thebes/CoreTextFontList.cpp
-index a4ec9ca5f83b..1e03fd22b98c 100644
+index a4ec9ca5f83b..43e7d7e98e88 100644
 --- a/gfx/thebes/CoreTextFontList.cpp
 +++ b/gfx/thebes/CoreTextFontList.cpp
 @@ -385,7 +385,13 @@ gfxFont* CTFontEntry::CreateFontInstance(const gfxFontStyle* aFontStyle) {
@@ -134,7 +134,31 @@ index a4ec9ca5f83b..1e03fd22b98c 100644
  
      SetHasStyles(true);
  
-@@ -1473,6 +1531,22 @@ gfxFontEntry* CoreTextFontList::PlatformGlobalFontFallback(
+@@ -1188,8 +1246,23 @@ void CoreTextFontList::ActivateFontsFromDir(
+     }
+   } while (result != kCFURLEnumeratorEnd);
+ 
++#ifdef XP_IOS
++  // FireGecko for iOS 12: CTFontManagerRegisterFontURLs only exists from
++  // iOS 13; before, register the fonts one URL at a time.
++  if (__builtin_available(iOS 13.0, *)) {
++    CTFontManagerRegisterFontURLs(urls, kCTFontManagerScopeProcess, false,
++                                  nullptr);
++  } else {
++    for (CFIndex i = 0, count = CFArrayGetCount(urls); i < count; i++) {
++      CTFontManagerRegisterFontsForURL(
++          (CFURLRef)CFArrayGetValueAtIndex(urls, i), kCTFontManagerScopeProcess,
++          nullptr);
++    }
++  }
++#else
+   CTFontManagerRegisterFontURLs(urls, kCTFontManagerScopeProcess, false,
+                                 nullptr);
++#endif
+ }
+ 
+ void CoreTextFontList::ReadSystemFontList(dom::SystemFontList* aList)
+@@ -1473,6 +1546,22 @@ gfxFontEntry* CoreTextFontList::PlatformGlobalFontFallback(
            }
          }
        }
@@ -157,7 +181,7 @@ index a4ec9ca5f83b..1e03fd22b98c 100644
      }
    }
  
-@@ -1967,7 +2041,9 @@ void CoreTextFontList::InitSystemFontNames() {
+@@ -1967,7 +2056,9 @@ void CoreTextFontList::InitSystemFontNames() {
    // shared fontlist to manage "normal" fonts, because the hidden system fonts
    // may be excluded from the font list altogether. This family will be
    // populated based on the given NSFont.
@@ -168,7 +192,7 @@ index a4ec9ca5f83b..1e03fd22b98c 100644
    if (fam) {
      nsAutoCString key;
      GenerateFontListKey(mSystemFontFamilyName, key);
-@@ -1978,14 +2054,10 @@ void CoreTextFontList::InitSystemFontNames() {
+@@ -1978,14 +2069,10 @@ void CoreTextFontList::InitSystemFontNames() {
  FontFamily CoreTextFontList::GetDefaultFontForPlatform(
      FontVisibilityProvider* aFontVisibilityProvider, const gfxFontStyle* aStyle,
      nsAtom* aLanguage) {

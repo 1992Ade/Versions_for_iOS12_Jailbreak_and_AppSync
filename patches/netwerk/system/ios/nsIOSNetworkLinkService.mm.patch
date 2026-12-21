@@ -1,9 +1,9 @@
 diff --git a/netwerk/system/ios/nsIOSNetworkLinkService.mm b/netwerk/system/ios/nsIOSNetworkLinkService.mm
 new file mode 100644
-index 000000000000..16b39d1af46a
+index 000000000000..f44f65da3e7a
 --- /dev/null
 +++ b/netwerk/system/ios/nsIOSNetworkLinkService.mm
-@@ -0,0 +1,584 @@
+@@ -0,0 +1,594 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -207,6 +207,9 @@ index 000000000000..16b39d1af46a
 +    return true;
 +  });
 +
++  // FireGecko for iOS 12: nw_path_enumerate_gateways only exists from
++  // iOS 13; there the network ID comes from the interfaces alone.
++  if (__builtin_available(iOS 13.0, *)) {
 +  nw_path_enumerate_gateways(aPath, ^bool(nw_endpoint_t aGateway) {
 +    char* address = nw_endpoint_copy_address_string(aGateway);
 +    if (address) {
@@ -225,6 +228,7 @@ index 000000000000..16b39d1af46a
 +    }
 +    return true;
 +  });
++  }
 +
 +  if (hashKeys->empty()) {
 +    return ""_ns;
@@ -403,7 +407,13 @@ index 000000000000..16b39d1af46a
 +  newState.mStatusKnown = status != nw_path_status_invalid;
 +  newState.mLinkUp = status == nw_path_status_satisfied;
 +  newState.mExpensive = nw_path_is_expensive(aPath);
-+  newState.mConstrained = nw_path_is_constrained(aPath);
++  // FireGecko for iOS 12: nw_path_is_constrained only exists from iOS 13
++  // (Low Data Mode came with it).
++  if (__builtin_available(iOS 13.0, *)) {
++    newState.mConstrained = nw_path_is_constrained(aPath);
++  } else {
++    newState.mConstrained = false;
++  }
 +  newState.mHasIPv4 = nw_path_has_ipv4(aPath);
 +  newState.mHasIPv6 = nw_path_has_ipv6(aPath);
 +  newState.mVPNDetected = VPNDetectedForPath(aPath);

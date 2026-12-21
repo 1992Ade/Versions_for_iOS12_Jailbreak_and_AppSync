@@ -1,9 +1,9 @@
 diff --git a/widget/uikit/GeckoEditableSupport.mm b/widget/uikit/GeckoEditableSupport.mm
 new file mode 100644
-index 000000000000..b62cb095bdb2
+index 000000000000..428307c588af
 --- /dev/null
 +++ b/widget/uikit/GeckoEditableSupport.mm
-@@ -0,0 +1,4474 @@
+@@ -0,0 +1,4491 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -1184,7 +1184,12 @@ index 000000000000..b62cb095bdb2
 +    }
 +
 +    CGFloat red, green, blue, alpha;
-+    if ([[value resolvedColorWithTraitCollection:aTraits] getRed:&red
++    // FireGecko for iOS 12: dynamic colors only exist from iOS 13.
++    UIColor* resolved = value;
++    if (@available(iOS 13.0, *)) {
++      resolved = [value resolvedColorWithTraitCollection:aTraits];
++    }
++    if ([resolved getRed:&red
 +                                                           green:&green
 +                                                            blue:&blue
 +                                                           alpha:&alpha]) {
@@ -3844,8 +3849,15 @@ index 000000000000..b62cb095bdb2
 +      item(@"Underline", @selector(toggleUnderline:))
 +    ];
 +
-+    [menu showMenuFromView:self
-+                      rect:[self firstRectForRange:self.selectedTextRange]];
++    // FireGecko for iOS 12: showMenuFromView:rect: only exists from iOS 13.
++    if (@available(iOS 13.0, *)) {
++      [menu showMenuFromView:self
++                        rect:[self firstRectForRange:self.selectedTextRange]];
++    } else {
++      [menu setTargetRect:[self firstRectForRange:self.selectedTextRange]
++                   inView:self];
++      [menu setMenuVisible:YES animated:YES];
++    }
 +  }
 +}
 +
@@ -3883,7 +3895,12 @@ index 000000000000..b62cb095bdb2
 +    return;
 +  } else {
 +    if (mEditable.mShowingTextStyleOptions && ![self hasSelection]) {
-+      [UIMenuController.sharedMenuController hideMenuFromView:self];
++      if (@available(iOS 13.0, *)) {
++        [UIMenuController.sharedMenuController hideMenuFromView:self];
++      } else {
++        [UIMenuController.sharedMenuController setMenuVisible:NO
++                                                     animated:YES];
++      }
 +    }
 +  }
 +}

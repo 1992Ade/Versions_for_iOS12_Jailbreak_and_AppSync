@@ -1,9 +1,9 @@
 diff --git a/netwerk/protocol/http/AppSSOSupport.mm b/netwerk/protocol/http/AppSSOSupport.mm
 new file mode 100644
-index 000000000000..38ae5d1b7c40
+index 000000000000..6dcd25c58b08
 --- /dev/null
 +++ b/netwerk/protocol/http/AppSSOSupport.mm
-@@ -0,0 +1,557 @@
+@@ -0,0 +1,572 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -407,8 +407,11 @@ index 000000000000..38ae5d1b7c40
 +    if (cookie.isHTTPOnly) {
 +      [header appendString:@"; HttpOnly"];
 +    }
-+    if (cookie.sameSitePolicy) {
-+      [header appendFormat:@"; SameSite=%@", cookie.sameSitePolicy];
++    // FireGecko for iOS 12: sameSitePolicy only exists from iOS 13.
++    if (@available(iOS 13.0, *)) {
++      if (cookie.sameSitePolicy) {
++        [header appendFormat:@"; SameSite=%@", cookie.sameSitePolicy];
++      }
 +    }
 +    cookieService->SetCookieStringFromHttp(
 +        responseURI, nsDependentCString(header.UTF8String), channel);
@@ -419,7 +422,19 @@ index 000000000000..38ae5d1b7c40
 +  MOZ_ALWAYS_SUCCEEDS(httpChannel->GetRequestMethod(method));
 +
 +  NSInteger status = aResponse.statusCode;
-+  NSString* location = [aResponse valueForHTTPHeaderField:@"Location"] ?: @"";
++  // FireGecko for iOS 12: valueForHTTPHeaderField: only exists from iOS 13.
++  NSString* location = nil;
++  if (@available(iOS 13.0, *)) {
++    location = [aResponse valueForHTTPHeaderField:@"Location"];
++  } else {
++    for (NSString* name in aResponse.allHeaderFields) {
++      if ([name caseInsensitiveCompare:@"Location"] == NSOrderedSame) {
++        location = aResponse.allHeaderFields[name];
++        break;
++      }
++    }
++  }
++  location = location ?: @"";
 +  bool isFound = status == 302;
 +  bool isPostRedirect = status == 307 && method.EqualsLiteral("POST");
 +  bool hasPage = status == 200 || (status == 401 && aBody.length);

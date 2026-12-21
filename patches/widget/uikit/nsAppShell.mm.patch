@@ -1,5 +1,5 @@
 diff --git a/widget/uikit/nsAppShell.mm b/widget/uikit/nsAppShell.mm
-index 3883f1ade00b..1b6846d08a84 100644
+index 3883f1ade00b..4bf4d577b7c4 100644
 --- a/widget/uikit/nsAppShell.mm
 +++ b/widget/uikit/nsAppShell.mm
 @@ -3,17 +3,27 @@
@@ -40,7 +40,7 @@ index 3883f1ade00b..1b6846d08a84 100644
  #include "nsIRollupListener.h"
  #include "nsIWidget.h"
  #include "nsMemoryPressure.h"
-@@ -42,25 +54,140 @@ nsAppShell* nsAppShell::gAppShell = NULL;
+@@ -42,25 +54,146 @@ nsAppShell* nsAppShell::gAppShell = NULL;
    fprintf(stderr, "\n")
  
  static void ApplicationWillTerminate(bool aCallExit);
@@ -134,15 +134,21 @@ index 3883f1ade00b..1b6846d08a84 100644
 +
 +  NSNotificationCenter* notificationCenter =
 +      [NSNotificationCenter defaultCenter];
-+  for (NSNotificationName name in @[
-+         UISceneDidActivateNotification, UISceneWillDeactivateNotification,
-+         UISceneWillEnterForegroundNotification,
-+         UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
-+       ]) {
-+    [notificationCenter addObserver:self
-+                           selector:@selector(sceneStateDidChange:)
-+                               name:name
-+                             object:nil];
++  // FireGecko for iOS 12: scenes (and these notification names) only exist
++  // from iOS 13; reading the names crashes on iOS 12. There the application
++  // delegate methods below report the same transitions.
++  if (@available(iOS 13.0, *)) {
++    for (NSNotificationName name in @[
++           UISceneDidActivateNotification, UISceneWillDeactivateNotification,
++           UISceneWillEnterForegroundNotification,
++           UISceneDidEnterBackgroundNotification,
++           UISceneDidDisconnectNotification
++         ]) {
++      [notificationCenter addObserver:self
++                             selector:@selector(sceneStateDidChange:)
++                                 name:name
++                               object:nil];
++    }
 +  }
 +  [notificationCenter addObserver:self
 +                         selector:@selector(thermalStateDidChange:)
@@ -182,7 +188,7 @@ index 3883f1ade00b..1b6846d08a84 100644
  - (void)applicationWillTerminate:(UIApplication*)application {
    ALOG("[AppShellDelegate applicationWillTerminate:]");
    ApplicationWillTerminate(/* aCallExit */ false);
-@@ -68,18 +195,161 @@ static void ApplicationWillTerminate(bool aCallExit);
+@@ -68,18 +201,165 @@ static void ApplicationWillTerminate(bool aCallExit);
  
  - (void)applicationDidBecomeActive:(UIApplication*)application {
    ALOG("[AppShellDelegate applicationDidBecomeActive:]");
@@ -229,11 +235,15 @@ index 3883f1ade00b..1b6846d08a84 100644
 +  dispatch_async(dispatch_get_main_queue(), ^{
 +    BOOL isForeground = NO;
 +    BOOL isActive = NO;
-+    for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
-+      UISceneActivationState state = scene.activationState;
-+      isActive |= state == UISceneActivationStateForegroundActive;
-+      isForeground |= state == UISceneActivationStateForegroundActive ||
-+                      state == UISceneActivationStateForegroundInactive;
++    if (@available(iOS 13.0, *)) {
++      for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++        UISceneActivationState state = scene.activationState;
++        isActive |= state == UISceneActivationStateForegroundActive;
++        isForeground |= state == UISceneActivationStateForegroundActive ||
++                        state == UISceneActivationStateForegroundInactive;
++      }
++    } else {
++      return;
 +    }
 +
 +    if (isForeground) {
@@ -347,7 +357,7 @@ index 3883f1ade00b..1b6846d08a84 100644
  // nsAppShell implementation
  
  NS_IMETHODIMP
-@@ -112,6 +382,7 @@ nsAppShell::~nsAppShell() {
+@@ -112,6 +392,7 @@ nsAppShell::~nsAppShell() {
    }
  
    gAppShell = NULL;
@@ -355,7 +365,7 @@ index 3883f1ade00b..1b6846d08a84 100644
  }
  
  // Init
-@@ -154,6 +425,16 @@ nsresult nsAppShell::Init() {
+@@ -154,6 +435,16 @@ nsresult nsAppShell::Init() {
  
    nsresult rv = nsBaseAppShell::Init();
  
@@ -372,7 +382,7 @@ index 3883f1ade00b..1b6846d08a84 100644
    nsCOMPtr<nsIObserverService> obsServ =
        mozilla::services::GetObserverService();
    if (obsServ) {
-@@ -280,15 +561,48 @@ NS_IMETHODIMP
+@@ -280,15 +571,48 @@ NS_IMETHODIMP
  nsAppShell::Run(void) {
    ALOG("nsAppShell::Run");
  
@@ -423,7 +433,7 @@ index 3883f1ade00b..1b6846d08a84 100644
    return rv;
  }
  
-@@ -298,7 +612,10 @@ nsAppShell::Exit(void) {
+@@ -298,7 +622,10 @@ nsAppShell::Exit(void) {
  
    mTerminated = true;
  
@@ -435,7 +445,7 @@ index 3883f1ade00b..1b6846d08a84 100644
      // Dispatch a native event to the main queue to terminate. XPCOM doesn't
      // like being shut down from within an XPCOM runnable, so we cannot use
      // `NS_DispatchToMainThread` here.
-@@ -318,6 +635,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
+@@ -318,6 +645,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
      return;
    }
  
@@ -447,7 +457,7 @@ index 3883f1ade00b..1b6846d08a84 100644
    // Perform the steps which would normally happen after nsAppShell::Run, such
    // as `~ScopedXPCOMStartup`, as UIApplicationMain will never shutdown.
    if (nsCOMPtr<nsIAppStartup> appStartup = components::AppStartup::Service()) {
-@@ -330,12 +652,18 @@ static void ApplicationWillTerminate(bool aCallExit) {
+@@ -330,12 +662,18 @@ static void ApplicationWillTerminate(bool aCallExit) {
  
    gDirServiceProvider->DoShutdown();
  
@@ -471,7 +481,7 @@ index 3883f1ade00b..1b6846d08a84 100644
  
    // Matches the ScopedLogger initialized in `XRE_main` which will never be
    // cleaned up.
-@@ -345,3 +673,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
+@@ -345,3 +683,11 @@ static void ApplicationWillTerminate(bool aCallExit) {
      _exit(0);
    }
  }

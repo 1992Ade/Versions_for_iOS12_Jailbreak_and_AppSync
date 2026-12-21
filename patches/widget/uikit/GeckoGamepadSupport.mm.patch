@@ -1,9 +1,9 @@
 diff --git a/widget/uikit/GeckoGamepadSupport.mm b/widget/uikit/GeckoGamepadSupport.mm
 new file mode 100644
-index 000000000000..962b3967a970
+index 000000000000..6455eeaf8374
 --- /dev/null
 +++ b/widget/uikit/GeckoGamepadSupport.mm
-@@ -0,0 +1,1040 @@
+@@ -0,0 +1,1047 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this file,
 + * You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -944,6 +944,13 @@ index 000000000000..962b3967a970
 +      GamepadPlatformService::GetParentService();
 +  nsCOMPtr<nsISerialEventTarget> backgroundEventTarget =
 +      GetCurrentSerialEventTarget();
++  // FireGecko for iOS 12: the controller API used here (capture,
++  // buttonMenu, buttonOptions, Core Haptics) needs iOS 13. Before, no
++  // gamepad is reported to pages.
++  if (@available(iOS 13.0, *)) {
++  } else {
++    return;
++  }
 +  dispatch_async(dispatch_get_main_queue(), ^{
 +    if (!gGamepadSupport) {
 +      gGamepadSupport =

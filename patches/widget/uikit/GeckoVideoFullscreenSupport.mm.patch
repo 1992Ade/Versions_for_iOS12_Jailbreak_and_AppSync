@@ -1,9 +1,9 @@
 diff --git a/widget/uikit/GeckoVideoFullscreenSupport.mm b/widget/uikit/GeckoVideoFullscreenSupport.mm
 new file mode 100644
-index 000000000000..cb4d19f77bd3
+index 000000000000..d03b6a10c991
 --- /dev/null
 +++ b/widget/uikit/GeckoVideoFullscreenSupport.mm
-@@ -0,0 +1,1169 @@
+@@ -0,0 +1,1186 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -149,6 +149,14 @@ index 000000000000..cb4d19f77bd3
 +@property(nonatomic) NSTimeInterval currentTimeWithinEndTimes;
 +
 +@end
++
++// FireGecko for iOS 12: UIWindow.windowScene only exists from iOS 13.
++static UIWindowScene* WindowSceneOf(UIWindow* aWindow) {
++  if (@available(iOS 13.0, *)) {
++    return aWindow.windowScene;
++  }
++  return nil;
++}
 +
 +@implementation GeckoAVPlayerController {
 +  double _rate;
@@ -820,7 +828,7 @@ index 000000000000..cb4d19f77bd3
 +
 +  UIView* geckoView = (UIView*)mGeckoChild->GetNativeData(NS_NATIVE_WIDGET);
 +  UIWindow* browserWindow = geckoView.window;
-+  if (![self openPlayerInScene:browserWindow.windowScene video:data]) {
++  if (![self openPlayerInScene:WindowSceneOf(browserWindow) video:data]) {
 +    return;
 +  }
 +
@@ -865,7 +873,8 @@ index 000000000000..cb4d19f77bd3
 +
 +  if (mState == GeckoVideoFullscreenStateNone) {
 +    UIView* geckoView = (UIView*)mGeckoChild->GetNativeData(NS_NATIVE_WIDGET);
-+    if (![self openPlayerInScene:geckoView.window.windowScene video:state]) {
++    if (![self openPlayerInScene:WindowSceneOf(geckoView.window)
++                           video:state]) {
 +      return;
 +    }
 +  } else if (mState != GeckoVideoFullscreenStatePrepared) {
@@ -897,8 +906,12 @@ index 000000000000..cb4d19f77bd3
 +
 +- (BOOL)openPlayerInScene:(UIWindowScene*)windowScene
 +                    video:(NSDictionary*)video {
-+  if (!windowScene) {
-+    return NO;
++  // FireGecko for iOS 12: no scenes before iOS 13; the player window goes
++  // on the main screen.
++  if (@available(iOS 13.0, *)) {
++    if (!windowScene) {
++      return NO;
++    }
 +  }
 +
 +  mExitPending = NO;
@@ -920,7 +933,11 @@ index 000000000000..cb4d19f77bd3
 +
 +  UIViewController* rootViewController =
 +      [[[UIViewController alloc] init] autorelease];
-+  mWindow = [[UIWindow alloc] initWithWindowScene:windowScene];
++  if (@available(iOS 13.0, *)) {
++    mWindow = [[UIWindow alloc] initWithWindowScene:windowScene];
++  } else {
++    mWindow = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
++  }
 +  mWindow.windowLevel = UIWindowLevelNormal + 1;
 +  mWindow.rootViewController = rootViewController;
 +  [rootViewController addChildViewController:mPlayerViewController];

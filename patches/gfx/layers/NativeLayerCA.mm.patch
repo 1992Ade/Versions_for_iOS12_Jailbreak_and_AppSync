@@ -1,5 +1,5 @@
 diff --git a/gfx/layers/NativeLayerCA.mm b/gfx/layers/NativeLayerCA.mm
-index 5833152d1932..19f0cd93b654 100644
+index 5833152d1932..142b5c9c5d30 100644
 --- a/gfx/layers/NativeLayerCA.mm
 +++ b/gfx/layers/NativeLayerCA.mm
 @@ -10,6 +10,9 @@
@@ -12,7 +12,7 @@ index 5833152d1932..19f0cd93b654 100644
  #import <QuartzCore/QuartzCore.h>
  
  #include <algorithm>
-@@ -38,6 +41,22 @@ @interface CALayer (PrivateSetContentsOpaque)
+@@ -38,6 +41,22 @@
  - (void)setContentsOpaque:(BOOL)opaque;
  @end
  
@@ -35,7 +35,7 @@ index 5833152d1932..19f0cd93b654 100644
  namespace mozilla {
  namespace layers {
  
-@@ -150,6 +169,93 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -150,6 +169,93 @@ NativeLayerRootCA::CreateForCALayer(CALayer* aLayer) {
    return layerRoot.forget();
  }
  
@@ -129,7 +129,7 @@ index 5833152d1932..19f0cd93b654 100644
  NativeLayerRootCA::NativeLayerRootCA(CALayer* aLayer)
      : mMutex("NativeLayerRootCA"), mOnscreenRootCALayer([aLayer retain]) {}
  
-@@ -166,6 +272,10 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -166,6 +272,10 @@ NativeLayerRootCA::~NativeLayerRootCA() {
  
    [mOnscreenRootCALayer release];
    [mOffscreenRootCALayer release];
@@ -140,7 +140,7 @@ index 5833152d1932..19f0cd93b654 100644
  }
  
  already_AddRefed<NativeLayer> NativeLayerRootCA::CreateLayer(
-@@ -249,6 +359,15 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -249,6 +359,15 @@ void NativeLayerRootCA::SetLayers(
    }
  }
  
@@ -156,7 +156,7 @@ index 5833152d1932..19f0cd93b654 100644
  void NativeLayerRootCA::SetBackingScale(float aBackingScale) {
    MutexAutoLock lock(mMutex);
  
-@@ -280,18 +399,45 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -280,18 +399,45 @@ bool NativeLayerRootCA::AreOffMainThreadCommitsSuspended() {
  }
  
  bool NativeLayerRootCA::CommitToScreen() {
@@ -202,7 +202,7 @@ index 5833152d1932..19f0cd93b654 100644
    mCommitPending = false;
  
    if (StaticPrefs::gfx_webrender_debug_dump_native_layer_tree_to_file()) {
-@@ -325,6 +471,24 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -325,6 +471,24 @@ bool NativeLayerRootCA::CommitToScreen() {
      EmitTelemetryForVideoLowPower(videoLowPower);
    }
  
@@ -227,7 +227,7 @@ index 5833152d1932..19f0cd93b654 100644
    return true;
  }
  
-@@ -365,6 +529,23 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -365,6 +529,23 @@ void NativeLayerRootCA::CommitOffscreen(CALayer* aRootCALayer) {
    mMutatedOffscreenLayerStructure = false;
  }
  
@@ -251,7 +251,7 @@ index 5833152d1932..19f0cd93b654 100644
  void NativeLayerRootCA::SetMutatedLayerStructure() {
    mMutatedOnscreenLayerStructure = true;
    mMutatedOffscreenLayerStructure = true;
-@@ -430,9 +611,40 @@ static void EmitTelemetryForVideoLowPower(VideoLowPowerType aVideoLowPower) {
+@@ -430,9 +611,40 @@ void NativeLayerRootCA::CommitRepresentation(
      }
    }
  
@@ -292,7 +292,86 @@ index 5833152d1932..19f0cd93b654 100644
  }
  
  SnapshotterCADelegate::~SnapshotterCADelegate() = default;
-@@ -1533,6 +1745,14 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+@@ -501,8 +713,48 @@ void NativeLayerRootCA::SetWindowIsFullscreen(bool aFullscreen) {
+   }
+ }
+ 
++// FireGecko for iOS 12: CGColorGetConstantColor/kCGColorBlack (iOS 14),
++// CGColorCreateSRGB and CGColorCreateGenericRGB (iOS 13) are missing on
++// iOS 12; these build the same colors with CGColorCreate.
++#ifdef XP_IOS
++static CGColorRef CreateColorInSpace(CFStringRef aSpaceName, CGFloat aR,
++                                     CGFloat aG, CGFloat aB, CGFloat aA) {
++  CGColorSpaceRef space = CGColorSpaceCreateWithName(aSpaceName);
++  const CGFloat components[] = {aR, aG, aB, aA};
++  CGColorRef color = CGColorCreate(space, components);
++  CGColorSpaceRelease(space);
++  return color;
++}
++
++static CGColorRef ConstantBlackColor() {
++  if (@available(iOS 14.0, *)) {
++    return CGColorGetConstantColor(kCGColorBlack);
++  }
++  static CGColorRef sBlack =
++      CreateColorInSpace(kCGColorSpaceSRGB, 0, 0, 0, 1);
++  return sBlack;
++}
++
++static CGColorRef CreateGenericRGBColor(CGFloat aR, CGFloat aG, CGFloat aB,
++                                        CGFloat aA) {
++  if (@available(iOS 13.0, *)) {
++    return CGColorCreateGenericRGB(aR, aG, aB, aA);
++  }
++  return CreateColorInSpace(kCGColorSpaceSRGB, aR, aG, aB, aA);
++}
++#else
++static CGColorRef ConstantBlackColor() {
++  return CGColorGetConstantColor(kCGColorBlack);
++}
++
++static CGColorRef CreateGenericRGBColor(CGFloat aR, CGFloat aG, CGFloat aB,
++                                        CGFloat aA) {
++  return CGColorCreateGenericRGB(aR, aG, aB, aA);
++}
++#endif
++
+ /* static */ bool IsCGColorOpaqueBlack(CGColorRef aColor) {
+-  if (CGColorEqualToColor(aColor, CGColorGetConstantColor(kCGColorBlack))) {
++  if (CGColorEqualToColor(aColor, ConstantBlackColor())) {
+     return true;
+   }
+   size_t componentCount = CGColorGetNumberOfComponents(aColor);
+@@ -815,10 +1067,18 @@ NativeLayerCA::NativeLayerCA(bool aIsOpaque)
+ 
+ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+   if (StaticPrefs::gfx_color_management_native_srgb()) {
++#ifdef XP_IOS
++    if (@available(iOS 13.0, *)) {
++      return CGColorCreateSRGB(aColor.r, aColor.g, aColor.b, aColor.a);
++    }
++    return CreateColorInSpace(kCGColorSpaceSRGB, aColor.r, aColor.g, aColor.b,
++                              aColor.a);
++#else
+     return CGColorCreateSRGB(aColor.r, aColor.g, aColor.b, aColor.a);
++#endif
+   }
+ 
+-  return CGColorCreateGenericRGB(aColor.r, aColor.g, aColor.b, aColor.a);
++  return CreateGenericRGBColor(aColor.r, aColor.g, aColor.b, aColor.a);
+ }
+ 
+ NativeLayerCA::NativeLayerCA(gfx::DeviceColor aColor)
+@@ -1265,7 +1525,7 @@ static NSString* NSStringForOSType(OSType type) {
+     NSLog(@"ColorSpace is %@.\n", colorSpace);
+ #endif
+ 
+-    if (@available(macOS 12.0, *)) {
++    if (@available(macOS 12.0, iOS 15.0, *)) {
+       CFDictionaryRef bufferAttachments =
+           CVBufferCopyAttachments(aBuffer, kCVAttachmentMode_ShouldPropagate);
+       NSLog(@"Buffer attachments are %@.\n", bufferAttachments);
+@@ -1533,6 +1793,14 @@ bool NativeLayerCA::ApplyChanges(WhichRepresentation aRepresentation,
    return updateSucceeded;
  }
  
@@ -307,7 +386,7 @@ index 5833152d1932..19f0cd93b654 100644
  CALayer* NativeLayerCA::UnderlyingCALayer(WhichRepresentation aRepresentation) {
    MutexAutoLock lock(mMutex);
    return GetRepresentation(aRepresentation).UnderlyingCALayer();
-@@ -1545,7 +1765,8 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+@@ -1545,7 +1813,8 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
    AVSampleBufferDisplayLayer* videoLayer =
        (AVSampleBufferDisplayLayer*)mContentCALayer;
  
@@ -317,7 +396,7 @@ index 5833152d1932..19f0cd93b654 100644
      if (videoLayer.requiresFlushToResumeDecoding) {
        [videoLayer flush];
      }
-@@ -1651,6 +1872,11 @@ CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
+@@ -1651,6 +1920,11 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
    if (osValue != noErr) {
      MOZ_ASSERT(sampleBuffer == nullptr,
                 "Failed call shouldn't allocate memory.");
@@ -329,3 +408,38 @@ index 5833152d1932..19f0cd93b654 100644
  #ifdef NIGHTLY_BUILD
      if (StaticPrefs::gfx_core_animation_specialize_video_log()) {
        NSLog(@"VIDEO_LOG: EnqueueSurface failed on allocating sample buffer.");
+@@ -1825,15 +2099,18 @@ bool NativeLayerCARepresentation::ApplyChanges(
+         [(AVSampleBufferDisplayLayer*)mContentCALayer
+             setControlTimebase:timebase];
+         CFRelease(timebase);
+-        ((AVSampleBufferDisplayLayer*)mContentCALayer).preventsCapture = aIsDRM;
++        // FireGecko for iOS 12: preventsCapture only exists from iOS 13.
++        if (@available(iOS 13.0, *)) {
++          ((AVSampleBufferDisplayLayer*)mContentCALayer).preventsCapture =
++              aIsDRM;
++        }
+         if (aIsDRM) {
+           mProtectedBackingLayer = [[CALayer layer] retain];
+           mProtectedBackingLayer.position = CGPointZero;
+           mProtectedBackingLayer.anchorPoint = CGPointZero;
+           mProtectedBackingLayer.edgeAntialiasingMask = 0;
+           mProtectedBackingLayer.opaque = YES;
+-          mProtectedBackingLayer.backgroundColor =
+-              CGColorGetConstantColor(kCGColorBlack);
++          mProtectedBackingLayer.backgroundColor = ConstantBlackColor();
+           [mRoundedClipCALayer addSublayer:mProtectedBackingLayer];
+         }
+       } else {
+@@ -1872,10 +2149,10 @@ bool NativeLayerCARepresentation::ApplyChanges(
+     mOpaquenessTintLayer.contentsGravity = kCAGravityTopLeft;
+     if (aIsOpaque) {
+       mOpaquenessTintLayer.backgroundColor =
+-          CGColorCreateGenericRGB(0, 1, 0, 0.5);
++          CreateGenericRGBColor(0, 1, 0, 0.5);
+     } else {
+       mOpaquenessTintLayer.backgroundColor =
+-          CGColorCreateGenericRGB(1, 0, 0, 0.5);
++          CreateGenericRGBColor(1, 0, 0, 0.5);
+     }
+     [mRoundedClipCALayer addSublayer:mOpaquenessTintLayer];
+   } else if (!shouldTintOpaqueness && mOpaquenessTintLayer) {

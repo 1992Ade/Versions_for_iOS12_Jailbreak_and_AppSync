@@ -1,9 +1,9 @@
 diff --git a/ipc/glue/NSExtensionProcessPriority.mm b/ipc/glue/NSExtensionProcessPriority.mm
 new file mode 100644
-index 000000000000..db409809794d
+index 000000000000..8a20c436941e
 --- /dev/null
 +++ b/ipc/glue/NSExtensionProcessPriority.mm
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,291 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -202,27 +202,42 @@ index 000000000000..db409809794d
 +}
 +
 +static bool HasForegroundScene() {
-+  for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
-+    if (scene.activationState == UISceneActivationStateForegroundActive ||
-+        scene.activationState == UISceneActivationStateForegroundInactive) {
-+      return true;
++  // FireGecko for iOS 12: scenes only exist from iOS 13; before, the
++  // application state says the same.
++  if (@available(iOS 13.0, *)) {
++    for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
++      if (scene.activationState == UISceneActivationStateForegroundActive ||
++          scene.activationState == UISceneActivationStateForegroundInactive) {
++        return true;
++      }
 +    }
++    return false;
 +  }
-+  return false;
++  return UIApplication.sharedApplication.applicationState !=
++         UIApplicationStateBackground;
 +}
 +
 +static void ObserveAppState() {
++  NSNotificationName willEnterForeground =
++      UIApplicationWillEnterForegroundNotification;
++  NSArray<NSNotificationName>* didLeaveForeground =
++      @[ UIApplicationDidEnterBackgroundNotification ];
++  if (@available(iOS 13.0, *)) {
++    willEnterForeground = UISceneWillEnterForegroundNotification;
++    didLeaveForeground = @[
++      UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
++    ];
++  }
++
 +  [NSNotificationCenter.defaultCenter
-+      addObserverForName:UISceneWillEnterForegroundNotification
++      addObserverForName:willEnterForeground
 +                  object:nil
 +                   queue:NSOperationQueue.mainQueue
 +              usingBlock:^(NSNotification* notification) {
 +                SetForeground(true);
 +              }];
 +
-+  for (NSNotificationName name in @[
-+         UISceneDidEnterBackgroundNotification, UISceneDidDisconnectNotification
-+       ]) {
++  for (NSNotificationName name in didLeaveForeground) {
 +    [NSNotificationCenter.defaultCenter
 +        addObserverForName:name
 +                    object:nil

@@ -1,9 +1,9 @@
 diff --git a/dom/geolocation/GeolocationSystemUIKit.mm b/dom/geolocation/GeolocationSystemUIKit.mm
 new file mode 100644
-index 000000000000..dacbede11e4c
+index 000000000000..a79dc4873548
 --- /dev/null
 +++ b/dom/geolocation/GeolocationSystemUIKit.mm
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,238 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -80,10 +80,16 @@ index 000000000000..dacbede11e4c
 +      return;
 +    }
 +
++    // FireGecko for iOS 12: UISceneDidActivateNotification only exists from
++    // iOS 13; the application notification is sent at the same moment.
++    NSNotificationName didActivate = UIApplicationDidBecomeActiveNotification;
++    if (@available(iOS 13.0, *)) {
++      didActivate = UISceneDidActivateNotification;
++    }
 +    [[NSNotificationCenter defaultCenter]
 +        addObserver:mLocationManager.delegate
 +           selector:@selector(sceneDidBecomeActive:)
-+               name:UISceneDidActivateNotification
++               name:didActivate
 +             object:nil];
 +
 +    WeakPtr<UIKitGeolocationPermissionRequest> weakRequest(this);
@@ -136,9 +142,15 @@ index 000000000000..dacbede11e4c
 +    RefPtr<UIKitGeolocationPermissionRequest> deathGrip(this);
 +    mIsRunning = false;
 +
++    // FireGecko for iOS 12: UISceneDidActivateNotification only exists from
++    // iOS 13; the application notification is sent at the same moment.
++    NSNotificationName didActivate = UIApplicationDidBecomeActiveNotification;
++    if (@available(iOS 13.0, *)) {
++      didActivate = UISceneDidActivateNotification;
++    }
 +    [[NSNotificationCenter defaultCenter]
 +        removeObserver:mLocationManager.delegate
-+                  name:UISceneDidActivateNotification
++                  name:didActivate
 +                object:nil];
 +    [mLocationManager.delegate release];
 +    mLocationManager.delegate = nil;
