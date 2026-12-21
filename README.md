@@ -11,12 +11,11 @@ FireGecko is built on Firefox for iOS and on Reynard's Gecko port
 Installation, the jailbreak tutorial and this version's limitations are in
 this repository's [main page](https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync).
 
-**Status:** first full version (1.7.0), to be tested. The workflow
-*FireGecko for iOS 12* builds Gecko for iOS 12 (only when the engine or its
-patches change) and produces `FireGecko-Jailbreak-AppSync.ipa` as a workflow
-artifact.
+**Status:** version 1.7.3, to be tested. The workflow *FireGecko for iOS 12*
+builds Gecko for iOS 12 (only when the engine or its patches change) and
+produces `FireGecko-<version>-Jailbreak-AppSync.ipa` as a workflow artifact.
 
-The engine is FireGecko's (TrollStore version 1.7.0): Reynard's Gecko port up
+The engine is FireGecko's (TrollStore version 1.7.3): Reynard's Gecko port up
 to December 20, 2026, with FireGecko's engine fixes (WebGL 2 through OpenGL ES
 3 on older GPUs, no site isolation, data kept apart for web apps). Firefox for
 iOS needs iOS 15, so this version has its own light interface in UIKit, with
@@ -34,7 +33,8 @@ nothing newer than iOS 12:
 - **web apps**: Share or menu → Add to Home Screen installs a Home Screen
   icon through a configuration profile; it opens the site full screen in its
   own storage, starting with the browser's cookies for that site. A long press
-  with two fingers shows Reload / Back to the browser;
+  with two fingers shows Reload / Back to the browser. Its sign-in windows and
+  other pop-ups open full screen, with a Done button;
 - page dialogs (alert, confirm, prompt, sign-in, "leave page?") and `<select>`
   lists; color, date and file pickers are not offered yet;
 - JIT for content processes through Reynard's ptrace helper when the app runs
