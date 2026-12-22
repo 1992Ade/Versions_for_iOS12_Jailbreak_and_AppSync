@@ -79,13 +79,18 @@ installed stays, but you can't re-jailbreak after a reboot).
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
-- **On the iPhone: ReProvision isn't offered any more.** The original
-  [ReProvision](https://github.com/Matchstic/ReProvision) (Matt Clarke,
-  archived in 2021) re-signed apps on the device, but its last package
-  (0.5.2, only left on the Internet Archive) has a packaging problem and
-  made other things crash in our tests, and since autumn 2026 Apple's
-  sign-in service refuses the identity it presents (HTTP 503).
-  ReProvision Reborn (the Packix fork) has no published build.
+- **On the iPhone: ReProvision Reborn.**
+  [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn)
+  (soh_satoh, AGPLv3) re-signs apps on the device. It is on the **Havoc**
+  repo, already listed in Sileo: search *ReProvision Reborn*
+  ([package page](https://havoc.app/package/rpr), id `jp.soh.reprovision`,
+  version 0.8.4~release, iOS 9.0–14.8.1, rootful). The `.deb` is also in
+  [this repository's release](../../releases/latest) when Havoc answers
+  GitHub's servers. Not tested on our side yet: Apple's sign-in service has
+  been refusing several on-device signers since autumn 2026.
+  The original [ReProvision](https://github.com/Matchstic/ReProvision)
+  (Matt Clarke, archived in 2021) isn't offered: its last package (0.5.2)
+  made other things crash in our tests, and the two conflict.
 - **From the computer:** Plume Impactor can refresh apps it installed,
   automatically on macOS and Windows. On Linux it only tries while the
   iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
@@ -354,6 +359,7 @@ third-party files are fetched, so that everything is in one place:
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
+| `jp.soh.reprovision_<version>_iphoneos-arm.deb` (when Havoc answers GitHub's servers) | [Havoc](https://havoc.app/package/rpr) · [source](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3, copied unchanged |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only: **Filza**,
@@ -367,6 +373,7 @@ Install from their repos when you can: they bring updates. Linked only: **Filza*
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
 
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
+[ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).
 Each app's own credits are in its main repository.

@@ -324,6 +324,14 @@ jobs:
             miss "StoreAuthFix: not found on https://computershik73.github.io/repo/"
           fi
 
+          # ReProvision Reborn (soh_satoh, AGPLv3) — Havoc repo
+          if name="$(fetch_deb https://havoc.app jp.soh.reprovision)"; then
+            ok "ReProvision Reborn: $name"
+          else
+            echo "havoc.app: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://havoc.app/Packages.bz2)"
+            miss "ReProvision Reborn: not found on https://havoc.app/"
+          fi
+
 
           # Amethyst (staturnzz, MIT)
           if gh release download --repo staturnzz/amethyst --pattern '*.ipa' --dir dist --clobber; then
@@ -346,7 +354,7 @@ jobs:
             echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision Reborn** (\`https://havoc.app\`) are included; install from those repos when you can, for updates."
             echo
             echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
             echo
