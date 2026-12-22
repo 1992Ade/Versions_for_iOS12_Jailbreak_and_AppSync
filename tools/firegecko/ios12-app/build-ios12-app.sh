@@ -6,10 +6,10 @@
 # Needs Xcode 16 and the iOS 12 Gecko dist in engine/.
 #
 # GeckoView's Swift layer uses Swift concurrency, which Swift only allows from
-# iOS 13: everything is compiled for iOS 13, the back-deployed concurrency
-# runtime is embedded, and the declared minimum is lowered to 12.0 (tested on
-# iOS 12 with the feasibility build). The app's own code uses no API newer
-# than iOS 12.
+# iOS 13: the Swift code is compiled for iOS 12 with that check lifted (see
+# SWIFT_TARGET), the back-deployed concurrency runtime is embedded, and the
+# declared minimum of what is still built for 13 is lowered to 12.0. The
+# app's own code uses no API newer than iOS 12.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -20,13 +20,15 @@ GECKO_DIST="$GECKO_SRC/obj-aarch64-apple-ios/dist"
 APP_NAME="FireGecko"
 BUNDLE_ID="com.1992ade.firegecko.legacy"
 HELPER="Reynard Helper.appex"
-SWIFT_TARGET="arm64-apple-ios13.0"
-# Built for iOS 13, the Swift compiler assumes the Swift 5.1 runtime and its
-# immortal global objects: its ObjectOutliner pass turns constant arrays and
-# objects into static ones. iOS 12's runtime (Swift 5.0) doesn't see them as
-# immortal, releases them, and free() aborts on memory that isn't on the heap
-# (GeckoEventDispatcherWrapper.activate(), DispatchQueue(label:) on 12.5.8).
-SWIFT_IOS12_FLAGS="-Xllvm -sil-disable-pass=object-outliner"
+# Swift is compiled for iOS 12, so that the compiler generates code for iOS
+# 12's Swift 5.0 runtime. Built for iOS 13 (until 1.7.3), it assumed the 5.1
+# runtime, and iOS 12 freed objects it shouldn't have
+# (GeckoEventDispatcherWrapper.activate(), DispatchQueue(label:) on 12.5.8,
+# even without the ObjectOutliner pass). Swift only allows concurrency from
+# iOS 13: -disable-availability-checking lifts that check, and the
+# back-deployed concurrency runtime is embedded below.
+SWIFT_TARGET="arm64-apple-ios12.0"
+SWIFT_IOS12_FLAGS="-Xfrontend -disable-availability-checking -Xllvm -sil-disable-pass=object-outliner"
 PB=/usr/libexec/PlistBuddy
 
 rm -rf "$BUILD_DIR"
@@ -39,20 +41,13 @@ xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -c "$APP_SRC/chkstk_darwin.s"
 # Same for the objc_opt_* shortcuts of libobjc (iOS 13 and later).
 OBJC_OPT="$BUILD_DIR/objc_opt_compat.o"
 xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -O2 -c "$APP_SRC/objc_opt_compat.c" -o "$OBJC_OPT"
-# Swift patches for iOS 12's Swift 5.0 runtime, which Xcode links into any
-# app built for iOS 12 (the build for iOS 13 leaves them out).
-SWIFT_COMPAT50="$(dirname "$(xcrun -f swiftc)")/../lib/swift/iphoneos/libswiftCompatibility50.a"
-SWIFT_COMPAT_FLAGS=()
-if [ -f "$SWIFT_COMPAT50" ]; then
-	SWIFT_COMPAT_FLAGS=(-Xlinker -force_load -Xlinker "$SWIFT_COMPAT50")
-else
-	echo "warning: libswiftCompatibility50.a not found"
-fi
+# Built for iOS 12, swiftc links the Swift 5.0 compatibility libraries
+# (libswiftCompatibility50...) itself.
 
 echo "== GeckoView.framework + helper (iOS 13 Swift)"
-cat > "$BUILD_DIR/ios13.xcconfig" <<XCCONFIG
+cat > "$BUILD_DIR/ios12.xcconfig" <<XCCONFIG
 #include "$ROOT_DIR/browser/Configuration/Reynard.xcconfig"
-IPHONEOS_DEPLOYMENT_TARGET = 13.0
+IPHONEOS_DEPLOYMENT_TARGET = 12.0
 OTHER_LDFLAGS = \$(inherited) $CHKSTK $OBJC_OPT
 OTHER_SWIFT_FLAGS = \$(inherited) $SWIFT_IOS12_FLAGS
 XCCONFIG
@@ -63,9 +58,9 @@ xcodebuild build \
 	-sdk iphoneos \
 	-arch arm64 \
 	-configuration Release \
-	-xcconfig "$BUILD_DIR/ios13.xcconfig" \
+	-xcconfig "$BUILD_DIR/ios12.xcconfig" \
 	SYMROOT="$BUILD_DIR/xcode" \
-	IPHONEOS_DEPLOYMENT_TARGET=13.0 \
+	IPHONEOS_DEPLOYMENT_TARGET=12.0 \
 	CODE_SIGNING_ALLOWED=NO \
 	CODE_SIGNING_REQUIRED=NO \
 	CODE_SIGN_IDENTITY="" \
@@ -100,7 +95,6 @@ xcrun --sdk iphoneos swiftc \
 	-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks/GeckoView.framework \
-	${SWIFT_COMPAT_FLAGS[@]+"${SWIFT_COMPAT_FLAGS[@]}"} \
 	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$CHKSTK" "$OBJC_OPT" -o "$APP/$APP_NAME"
 
 cp "$APP_SRC/Info.plist" "$APP/Info.plist"
