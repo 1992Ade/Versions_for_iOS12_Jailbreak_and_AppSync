@@ -55,7 +55,17 @@ mkdir -p "${TARGETDIR}/universal/${RELDIR}"
 cp -f "${TARGETDIR}/aarch64-apple-ios/${RELDIR}/${STATIC_LIB_NAME}" "${UNIVERSAL_BINARY}"
 '''
 open(p, "w").write(s)
+
+# NSS 3.65 builds with -Werror; Xcode 16's clang has new warnings
+# (-Wunused-but-set-variable in lib/pkcs12/p12d.c).
+p = "libs/build-nss-ios.sh"
+s = open(p).read()
+flag = "  -Dstatic_libs=1 \\\n"
+assert flag in s
+s = s.replace(flag, flag + "  -Ddisable_werror=1 \\\n", 1)
+open(p, "w").write(s)
 PY
+grep -n 'disable_werror' libs/build-nss-ios.sh
 grep -n 'TARGET_ARCHS=\|IOS_MIN_SDK_VERSION=' libs/build-all-ios.sh
 grep -n 'LIBS_ARCHS=\|IOS_TRIPLES=\|UNIVERSAL_BINARY' build-scripts/xc-universal-binary.sh
 

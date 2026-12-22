@@ -1,0 +1,27 @@
+diff --git a/Client/Frontend/Browser/URLBarView.swift b/Client/Frontend/Browser/URLBarView.swift
+index a0cb69c..b2fd2f2 100644
+--- a/Client/Frontend/Browser/URLBarView.swift
++++ b/Client/Frontend/Browser/URLBarView.swift
+@@ -833,7 +833,9 @@ extension URLBarView: PrivateModeUI {
+         }
+         
+         locationActiveBorderColor = UIColor.theme.urlbar.activeBorder(isPrivate)
+-        progressBar.setGradientColors(startColor: UIColor.theme.loadingBar.start(isPrivate), endColor: UIColor.theme.loadingBar.end(isPrivate))
++        // FireGecko: the gecko's green running into the flames' yellow.
++        progressBar.setGradientColors(startColor: UIColor(red: 0.30, green: 0.76, blue: 0.23, alpha: 1),
++                                      endColor: UIColor(red: 1.0, green: 0.82, blue: 0.12, alpha: 1))
+         ToolbarTextField.applyUIMode(isPrivate: isPrivate)
+ 
+         applyTheme()
+diff --git a/Client/Frontend/Settings/AppSettingsTableViewController.swift b/Client/Frontend/Settings/AppSettingsTableViewController.swift
+index 61bce6b..5b77b6a 100644
+--- a/Client/Frontend/Settings/AppSettingsTableViewController.swift
++++ b/Client/Frontend/Settings/AppSettingsTableViewController.swift
+@@ -124,6 +124,7 @@ class AppSettingsTableViewController: SettingsTableViewController {
+             SettingSection(title: NSAttributedString(string: .AppSettingsPrivacyTitle), children: privacySettings),
+             SettingSection(title: NSAttributedString(string: .AppSettingsSupport), children: [
+                 ShowIntroductionSetting(settings: self),
++                FireGeckoDiagnosticsSetting(),
+                 SendFeedbackSetting(),
+                 SendAnonymousUsageDataSetting(prefs: prefs, delegate: settingsDelegate),
+                 StudiesToggleSetting(prefs: prefs, delegate: settingsDelegate),
