@@ -70,6 +70,16 @@ if [ "$ENGINE" = gecko ]; then
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
 	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$FG/"
+	# Its own name and identifier, next to Firefox from the App Store and
+	# FireGecko's light iOS 12 interface (com.1992ade.firegecko.legacy).
+	sed -i '' -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
+		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.ff36/" Client/Configuration/Fennec.xcconfig
+	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
+	# FireGecko's icon in place of Fennec's (same sizes).
+	for png in Client/Assets/Images.xcassets/AppIcon_Developer.appiconset/*.png; do
+		size="$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')"
+		sips -z "$size" "$size" "$IOS12_APP/Resources/AppIcon.png" --out "$png" > /dev/null
+	done
 	python3 - "$SRC/Client/Client-Bridging-Header.h" <<'BRIDGE'
 import sys
 path = sys.argv[1]
@@ -163,7 +173,6 @@ ENABLE_USER_SCRIPT_SANDBOXING = NO
 CODE_SIGNING_ALLOWED = NO
 CODE_SIGNING_REQUIRED = NO
 CODE_SIGN_IDENTITY =
-DEVELOPMENT_TEAM =
 XCCONFIG
 set +e
 XCODE_XCCONFIG_FILE="$APP_XCCONFIG" xcodebuild -project Client.xcodeproj -scheme "$SCHEME" \
@@ -255,28 +264,31 @@ fi
 
 echo "== Signing"
 BUNDLE_ID="$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
-BASE_ID="org.mozilla.ios.Fennec"
+BASE_ID="$BUNDLE_ID"
+# Firefox's keychain group is <MozDevelopmentTeam>.<bundle id> (AppInfo.swift).
+TEAM="$($PB -c 'Print :MozDevelopmentTeam' "$APP/Info.plist" 2>/dev/null || true)"
 ENTITLEMENTS="$WORK/app.entitlements"
-python3 - "$ENTITLEMENTS" "$BUNDLE_ID" "$BASE_ID" "$ENGINE" "$IOS12_APP/FireGecko.entitlements" <<'ENT'
+python3 - "$ENTITLEMENTS" "$BUNDLE_ID" "$BASE_ID" "$ENGINE" "$IOS12_APP/FireGecko.entitlements" "$TEAM" <<'ENT'
 import plistlib, sys
-out, bundle_id, base_id, engine, firegecko = sys.argv[1:]
+out, bundle_id, base_id, engine, firegecko, team = sys.argv[1:]
 ent = {}
 if engine == "gecko":
     with open(firegecko, "rb") as f:
         ent = plistlib.load(f)
 ent["application-identifier"] = bundle_id
 ent["com.apple.security.application-groups"] = ["group." + base_id]
-ent["keychain-access-groups"] = [base_id]
+ent["keychain-access-groups"] = [team + "." + base_id if team else base_id]
 with open(out, "wb") as f:
     plistlib.dump(ent, f)
 ENT
+cat "$ENTITLEMENTS"
 EXT_ENTITLEMENTS="$WORK/extension.entitlements"
-python3 - "$EXT_ENTITLEMENTS" "$BASE_ID" <<'ENT'
+python3 - "$EXT_ENTITLEMENTS" "$BASE_ID" "$TEAM" <<'ENT'
 import plistlib, sys
-out, base_id = sys.argv[1:]
+out, base_id, team = sys.argv[1:]
 with open(out, "wb") as f:
     plistlib.dump({"com.apple.security.application-groups": ["group." + base_id],
-                   "keychain-access-groups": [base_id]}, f)
+                   "keychain-access-groups": [team + "." + base_id if team else base_id]}, f)
 ENT
 find "$APP" -type f \( -name '*.dylib' -o -name XUL \) -exec ldid -S {} \;
 find "$APP/Frameworks" -maxdepth 1 -name '*.framework' | while read -r fw; do
