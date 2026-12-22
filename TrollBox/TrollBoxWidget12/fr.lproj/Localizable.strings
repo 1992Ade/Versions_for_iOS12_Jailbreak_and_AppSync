@@ -1,0 +1,4 @@
+/* TrollBoxWidget — iOS 12 Today widget strings (same keys as the iOS 14 widget). */
+"Close all apps" = "Fermer toutes les applications";
+"Clean up" = "Nettoyer";
+"Kill all apps or clean up, straight from the home screen." = "Fermez toutes les apps ou nettoyez, directement depuis l'écran d'accueil.";

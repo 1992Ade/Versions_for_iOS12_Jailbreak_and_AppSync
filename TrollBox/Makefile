@@ -111,9 +111,28 @@ after-stage::
 	@ls -la $(APP_BUNDLE)
 	@echo "== AdBlock assets =="
 	@ls -la $(APP_BUNDLE)/AdBlock/PAC/ $(APP_BUNDLE)/AdBlock/Templates/ 2>/dev/null
-	@# --- 4c/4d) ios12 build: no WidgetKit extension (iOS 14+) and no
-	@# LocSimUI.dylib (SwiftUI, iOS 15+). LocSim uses the built-in ObjC screen;
-	@# Reclaim points to a jailbreak kill-all tweak instead of the widget.
+	@# --- 4c) ios12 build: the widget is a Today widget (NotificationCenter
+	@# extension, iOS 8+), in Objective-C: WidgetKit and SwiftUI are iOS 14+.
+	@# Same two buttons as the TrollStore widget, opening trollbox://killall
+	@# and trollbox://reclaim. Signed with its own small entitlements set.
+	@# A failed widget build fails the whole build (it is part of the app).
+	@if [ "$(HAS_WIDGET_TOOLCHAIN)" = "yes" ] && [ -d TrollBoxWidget12 ]; then \
+	  echo "========== Today widget build =========="; \
+	  W=$(APP_BUNDLE)/PlugIns/TrollBoxWidget.appex; \
+	  mkdir -p $$W; \
+	  xcrun -sdk iphoneos clang -target arm64-apple-ios12.0 -fobjc-arc -fapplication-extension \
+	    -framework Foundation -framework UIKit -framework NotificationCenter \
+	    -Wl,-e,_NSExtensionMain -Wl,-application_extension \
+	    -o $$W/TrollBoxWidget TrollBoxWidget12/TBTodayViewController.m || exit 1; \
+	  cp TrollBoxWidget12/Info.plist $$W/Info.plist; \
+	  for lp in TrollBoxWidget12/*.lproj; do cp -R "$$lp" $$W/; done; \
+	  ldid -STrollBoxWidget12/entitlements.plist $$W/TrollBoxWidget || exit 1; \
+	  echo "  ✅ Embedded TrollBoxWidget.appex (Today widget, iOS 12)"; \
+	else \
+	  echo "ERROR: xcrun / iphoneos SDK unavailable — cannot build the Today widget."; exit 1; \
+	fi
+	@# --- 4d) No LocSimUI.dylib (SwiftUI, iOS 15+): LocSim uses the built-in
+	@# ObjC screen.
 	@# --- 5) Convert to Payload/ layout for the .tipa. Theos stages the
 	@# app under Applications/; we only want it INSIDE Payload/ for the .tipa,
 	@# so move the .app and drop the leftover staging dirs.

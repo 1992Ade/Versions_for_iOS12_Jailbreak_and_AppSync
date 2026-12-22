@@ -208,11 +208,7 @@
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 4; }
 
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-#if TB_LEGACY
-    if (s == 0) return 1;   // ios12: Close all apps (no widget, no tweak)
-#else
     if (s == 0) return 2;                              // Add widget + Clear All
-#endif
     if (s == 1) return 1;                              // Scan
     if (s == 2) return self.targets.count;             // Targets list
     return 1;                                           // Reclaim
@@ -227,7 +223,8 @@
 - (NSString *)tableView:(UITableView *)tv titleForFooterInSection:(NSInteger)s {
     if (s == 0) {
 #if TB_LEGACY
-        return TBL(@"Close all apps closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched. iOS 12 has no Home Screen widgets; a jailbreak tweak can add the same to the app switcher, from your package manager.");
+        // ios12: Today widget (Today View), same buttons as the iOS 14 widget.
+        return TBL(@"The widget puts Close all apps and Clean up in the Today View (swipe right on the Home Screen). Close all apps closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched.");
 #else
         return TBL(@"The widget puts Kill All and Clean up on your Home Screen. Clear All closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched.");
 #endif
@@ -255,13 +252,13 @@
     cell.textLabel.textColor = [TBTheme primaryText];
     cell.detailTextLabel.textColor = [TBTheme secondaryText];
 
-#if TB_LEGACY
-    // ios12: the single Quick action is Close all apps (row 0).
-    if (ip.section == 0) ip = [NSIndexPath indexPathForRow:1 inSection:0];
-#endif
     if (ip.section == 0 && ip.row == 0) {
         cell.textLabel.text = TBL(@"Add the widget");
+#if TB_LEGACY
+        cell.detailTextLabel.text = TBL(@"Close all apps + Clean up from the Today View.");
+#else
         cell.detailTextLabel.text = TBL(@"Kill All + Clean up from the Home Screen.");
+#endif
         cell.textLabel.textColor = [UIColor systemBlueColor];
         cell.textLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -319,11 +316,7 @@
 
 - (void)tableView:(UITableView *)tv didSelectRowAtIndexPath:(NSIndexPath *)ip {
     [tv deselectRowAtIndexPath:ip animated:YES];
-#if TB_LEGACY
-    if (ip.section == 0) [self confirmKillAllApps];   // ios12: Close all apps
-#else
     if (ip.section == 0 && ip.row == 0) [self showAddWidgetHelp];
-#endif
     else if (ip.section == 0 && ip.row == 1) [self confirmKillAllApps];
     else if (ip.section == 1) [self doScan];
     else if (ip.section == 3 && self.scanned) [self doReclaim];
@@ -335,7 +328,11 @@
 - (void)showAddWidgetHelp {
     UIAlertController *ac = [UIAlertController
         alertControllerWithTitle:TBL(@"Add the TrollBox widget")
+#if TB_LEGACY
+                         message:TBL(@"iOS doesn't let an app add its own widget, so it's a few taps:\n\n1. Go to the Home Screen.\n2. Swipe right to open the Today View.\n3. Scroll to the bottom and tap Edit.\n4. Tap the green + next to TrollBox, then Done.\n\nThe widget's Close all apps does the same as the button here; Clean up runs the cleanup.")
+#else
                          message:TBL(@"iOS doesn't let an app add its own widget, so it's a few taps:\n\n1. Go to the Home Screen.\n2. Long-press an empty area, then tap + (top-left).\n3. Search for TrollBox and pick the medium size (the only one that shows both buttons).\n4. Tap Add Widget.\n\nThe widget's Kill All runs Clear All; Clean up runs the cleanup.")
+#endif
                   preferredStyle:UIAlertControllerStyleAlert];
     [ac addAction:[UIAlertAction actionWithTitle:TBL(@"Go to Home Screen")
                                            style:UIAlertActionStyleDefault

@@ -201,13 +201,14 @@ Main repository (full documentation of every section):
   included. On an iPhone 5s some tweaks only start working after a forced
   restart following their installation (seen with Amethyst too): that's
   normal there.
-- **Kill All**: no Home Screen widget (iOS 14+). Reclaim → *Close all
-  apps* closes every app (TrollBox and its local Ad Blocking server
-  excepted), empties the app switcher and restarts SpringBoard. No
-  app-switcher button: the kill-all tweaks tried on iOS 12 (KillApps crashes
-  everything, KillX is iOS 13+, XSwitcher and our own attempt don't show
-  their button) aren't offered; install one from your package manager if
-  you find one that works.
+- **Widget in the Today View.** The same widget as the TrollStore version
+  (*Close all apps* and *Clean up*), but in the Today View (swipe right on
+  the Home Screen → *Edit* → green + next to TrollBox): Home Screen widgets
+  are iOS 14+. *Close all apps* (widget or Reclaim) closes every app
+  (TrollBox and its local Ad Blocking server excepted), empties the app
+  switcher and restarts SpringBoard. No app-switcher button: the kill-all
+  tweaks tried on iOS 12 (KillApps crashes everything, KillX is iOS 13+,
+  XSwitcher and our own attempt don't show their button) aren't offered.
 - **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
   remembered pin and spoof), rebuilt in UIKit — SwiftUI doesn't exist on
   iOS 12.

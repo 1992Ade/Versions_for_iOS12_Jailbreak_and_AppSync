@@ -182,6 +182,12 @@ jobs:
             exit 1
           fi
           otool -L "$APP/TrollBox"
+          # The Today widget (iOS 12) must be in the bundle, built for iOS 12.
+          W="$APP/PlugIns/TrollBoxWidget.appex/TrollBoxWidget"
+          [ -f "$W" ] || { echo "ERROR: Today widget missing"; exit 1; }
+          xcrun vtool -show-build "$W" | grep -E "minos|platform"
+          /usr/libexec/PlistBuddy -c "Print :NSExtension:NSExtensionPointIdentifier" "$APP/PlugIns/TrollBoxWidget.appex/Info.plist"
+          codesign -d --entitlements :- "$W" 2>/dev/null | grep -A1 application-identifier || true
           # AppSync accepts any signature but refuses a Mach-O with none
           # (installd 0xe800801c): every Mach-O in the bundle must be signed.
           bad=0
