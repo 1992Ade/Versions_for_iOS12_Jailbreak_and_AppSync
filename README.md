@@ -44,7 +44,7 @@ together, in one place:
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
-| <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | 🧪 First build, to test — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
+| <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 
 ## 1. Jailbreak with Amethyst
@@ -268,7 +268,7 @@ Main repository (iOS 14+, full documentation):
 Source of the version here: branch [`viper-ios12`](../../tree/viper-ios12)
 of this repository.
 
-🧪 **First build, to test.** ViPER Player is VLC for iOS 3.7.4 with the
+✅ **Complete, tested.** ViPER Player is VLC for iOS 3.7.4 with the
 ViPER DSP inside the app: every effect of ViPER4Android (equalizer,
 convolver, ViPER bass and clarity, surround, compressors…) applies to what
 VLC plays. File: `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa`
@@ -286,6 +286,10 @@ What differs from the main version:
   iOS 12 has no system dark mode.
 - Imports (presets, convolver kernels, DDC files) open the Files picker;
   exported debug logs go to VLC's documents (`ViPER-logs`).
+- **Settings → Driver version / architecture** describe the ViPER DSP
+  engine inside the app (nothing to install): they show "—" until VLC has
+  played something with ViPER on.
+- VLC's Siri shortcuts (iOS 14+) are not available on iOS 12.
 
 ## Free Grind Retro
 
