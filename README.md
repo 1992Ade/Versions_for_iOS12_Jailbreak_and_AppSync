@@ -46,6 +46,7 @@ together, in one place:
 | <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
+| <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -312,6 +313,29 @@ Repository (source, full documentation, builds):
   ([how](https://github.com/1992Ade/freegrindretro#signing-in-what-works-december-2026)).
 - Unofficial, not affiliated with Grindr.
 
+## RetroBitchat
+
+<img src="docs/icons/retrobitchat.png" width="96" align="right" alt="RetroBitchat">
+
+Repository (source, full documentation, builds):
+**[1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat)**.
+
+- **File**: `RetroBitchat-<version>.ipa`, in the
+  [release](../../releases/latest) of this repository (copied every day) and in
+  [its own latest release](https://github.com/1992Ade/RetroBitchat/releases/latest), where new versions come first.
+- **iOS**: 12.2 and later (iPhone 5s and up). On iOS 12–13, install it like
+  the other apps (step 4); on iOS 14 and later, the same file installs with
+  TrollStore or by sideloading.
+- **One version only**, made for Internet shutdowns: **Bluetooth mesh only**.
+  Text, photos and voice notes pass both ways with the official bitchat app
+  (tested against bitchat 2.2.2 from the App Store, on iOS 12.5.8 and 15.8).
+- **Not included**, compared with the official app: Tor, Wi-Fi Aware, UWB,
+  LoRa, Cashu, groups and the board (their packets are still relayed for
+  others). An experimental Nostr mode exists but is off by default.
+- An old iPhone left plugged in can serve as a **relay** only (energy mode in
+  Settings).
+- Unofficial, not affiliated with the bitchat project.
+
 ---
 
 ## Files in the release
@@ -327,6 +351,7 @@ third-party files are fetched, so that everything is in one place:
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
 | `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa` | branch [`viper-ios12`](../../tree/viper-ios12) (built here, from [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)) | GPL-3.0; ViPERDSP non-commercial; VLC MPL-2.0 / GPL-2.0+ |
 | `FreeGrindRetro-<version>.ipa` | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro/releases/latest) (built there, copied unchanged) | MIT; Agora video SDK under its own terms |
+| `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |

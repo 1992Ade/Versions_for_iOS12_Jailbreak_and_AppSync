@@ -276,6 +276,14 @@ jobs:
             miss "Free Grind Retro: latest release not found"
           fi
 
+          # RetroBitchat — latest release of its own repository
+          if gh release download --repo 1992Ade/RetroBitchat \
+               --pattern 'RetroBitchat-*.ipa' --dir dist --clobber; then
+            ok "RetroBitchat: $(cd dist && ls RetroBitchat-*.ipa | tr '\n' ' ')"
+          else
+            miss "RetroBitchat: latest release not found"
+          fi
+
           # Debian packages from a Cydia-style repo: $1 repo URL, $2 package id
           fetch_deb() {
             repo="${1%/}"; pkg="$2"; idx=""
