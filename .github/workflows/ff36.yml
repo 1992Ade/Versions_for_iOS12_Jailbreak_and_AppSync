@@ -61,8 +61,22 @@ jobs:
           path: build/ff36-deps
           key: ff36-appservices-v80-${{ hashFiles('tools/firegecko/ff36/build-appservices.sh') }}
 
+      - name: Restore Carthage dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: build/ff36-carthage
+          key: ff36-carthage-${{ github.run_id }}
+          restore-keys: ff36-carthage-
+
       - name: Build Firefox 36
         run: bash tools/firegecko/ff36/build-ff36.sh
+
+      - name: Save Carthage dependencies
+        if: always() && hashFiles('build/ff36-carthage/key') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: build/ff36-carthage
+          key: ff36-carthage-${{ github.run_id }}
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

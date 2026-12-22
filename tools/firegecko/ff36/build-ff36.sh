@@ -64,13 +64,29 @@ XCCONFIG
 echo "== Carthage"
 CARTHAGE="$(command -v carthage)"
 carthage version
-XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage bootstrap --platform iOS --use-xcframeworks \
-	--no-use-binaries --log-path "$WORK/carthage.log" || {
-	echo "== Carthage failed, end of its log:"
-	grep -E "error:|\*\* BUILD FAILED" "$WORK/carthage.log" | head -n 80 || true
-	tail -n 60 "$WORK/carthage.log"
-	exit 1
-}
+# Built dependencies are kept between runs (build/ff36-carthage, cached by
+# the workflow) as long as Cartfile.resolved and the settings don't change.
+CARTHAGE_CACHE="$ROOT_DIR/build/ff36-carthage"
+CARTHAGE_KEY="$(cat Cartfile.resolved "$CARTHAGE_XCCONFIG" | shasum | cut -c1-16)"
+if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE_KEY" ]; then
+	echo "Carthage dependencies from cache ($CARTHAGE_KEY)"
+	mkdir -p Carthage
+	cp -R "$CARTHAGE_CACHE/Build" Carthage/
+	# Checkouts are still needed (shavar-prod-lists for the content blocker).
+	carthage checkout
+else
+	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage bootstrap --platform iOS --use-xcframeworks \
+		--no-use-binaries --log-path "$WORK/carthage.log" || {
+		echo "== Carthage failed, end of its log:"
+		grep -E "error:|\*\* BUILD FAILED" "$WORK/carthage.log" | head -n 80 || true
+		tail -n 60 "$WORK/carthage.log"
+		exit 1
+	}
+	rm -rf "$CARTHAGE_CACHE"
+	mkdir -p "$CARTHAGE_CACHE"
+	cp -R Carthage/Build "$CARTHAGE_CACHE/"
+	echo "$CARTHAGE_KEY" > "$CARTHAGE_CACHE/key"
+fi
 
 # The project expects device frameworks in Carthage/Build/iOS.
 mkdir -p Carthage/Build/iOS
