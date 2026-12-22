@@ -21,6 +21,12 @@ APP_NAME="FireGecko"
 BUNDLE_ID="com.1992ade.firegecko.legacy"
 HELPER="Reynard Helper.appex"
 SWIFT_TARGET="arm64-apple-ios13.0"
+# Built for iOS 13, the Swift compiler assumes the Swift 5.1 runtime and its
+# immortal global objects: its ObjectOutliner pass turns constant arrays and
+# objects into static ones. iOS 12's runtime (Swift 5.0) doesn't see them as
+# immortal, releases them, and free() aborts on memory that isn't on the heap
+# (GeckoEventDispatcherWrapper.activate(), DispatchQueue(label:) on 12.5.8).
+SWIFT_IOS12_FLAGS="-Xllvm -sil-disable-pass=object-outliner"
 PB=/usr/libexec/PlistBuddy
 
 rm -rf "$BUILD_DIR"
@@ -48,6 +54,7 @@ cat > "$BUILD_DIR/ios13.xcconfig" <<XCCONFIG
 #include "$ROOT_DIR/browser/Configuration/Reynard.xcconfig"
 IPHONEOS_DEPLOYMENT_TARGET = 13.0
 OTHER_LDFLAGS = \$(inherited) $CHKSTK $OBJC_OPT
+OTHER_SWIFT_FLAGS = \$(inherited) $SWIFT_IOS12_FLAGS
 XCCONFIG
 xcodebuild build \
 	-project "$ROOT_DIR/browser/Reynard.xcodeproj" \
@@ -85,6 +92,7 @@ xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -isysroot "$SDK" -fobjc-arc -
 echo "== FireGecko app"
 xcrun --sdk iphoneos swiftc \
 	-target "$SWIFT_TARGET" -sdk "$SDK" -O -swift-version 5 -module-name "$APP_NAME" \
+	$SWIFT_IOS12_FLAGS \
 	-F "$PRODUCTS" -framework GeckoView \
 	-import-objc-header "$APP_SRC/Bridging.h" \
 	"${INCLUDES[@]}" \
@@ -165,6 +173,15 @@ if [ -n "$MISSING" ]; then
 	exit 1
 fi
 echo "No binary needs ___chkstk_darwin or objc_opt_* from iOS."
+# Static objects need swift_initStaticObject: none should be left in our Swift
+# code (see SWIFT_IOS12_FLAGS).
+for file in "$APP/$APP_NAME" "$APP/Frameworks/GeckoView.framework/GeckoView" "$APP/PlugIns/$HELPER/${HELPER%.appex}"; do
+	if xcrun nm -u "$file" 2>/dev/null | grep -q '_swift_initStaticObject'; then
+		echo "warning: ${file#"$APP"/} still has static Swift objects (swift_initStaticObject)"
+	else
+		echo "No static Swift objects in ${file#"$APP"/}."
+	fi
+done
 
 # Report (never fails the build): every symbol the app takes from iOS that
 # iOS 12 lacks, from the iOS 12.4 SDK's .tbd files (theos/sdks).
