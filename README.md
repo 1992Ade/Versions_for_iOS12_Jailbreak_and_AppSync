@@ -287,8 +287,8 @@ What differs from the main version:
 - Imports (presets, convolver kernels, DDC files) open the Files picker;
   exported debug logs go to VLC's documents (`ViPER-logs`).
 - **Settings → Driver version / architecture** describe the ViPER DSP
-  engine inside the app (nothing to install): they show "—" until VLC has
-  played something with ViPER on.
+  engine built into the app (nothing to install): they are information
+  only, and tapping the version 7 times turns on debug mode.
 - VLC's Siri shortcuts (iOS 14+) are not available on iOS 12.
 
 ## Free Grind Retro
