@@ -1,0 +1,44 @@
+# Adds FireGecko's Gecko layer to Firefox 36's Client target
+# (Client.xcodeproj): the Swift and Objective-C files copied into
+# Client/FireGecko, GeckoView.framework, Gecko's libraries and the settings
+# Swift concurrency needs on iOS 12.
+#
+#   ruby add-gecko-to-project.rb <Client.xcodeproj> <GeckoView products dir> <Gecko dist>
+require "xcodeproj"
+
+project_path, products_dir, gecko_dist = ARGV
+abort "usage: add-gecko-to-project.rb <project> <products> <gecko dist>" unless gecko_dist
+
+project = Xcodeproj::Project.open(project_path)
+target = project.targets.find { |t| t.name == "Client" } or abort "No Client target"
+
+group = project.main_group.find_subpath("Client/FireGecko", true)
+group.set_source_tree("<group>")
+group.set_path("FireGecko")
+sources_dir = File.join(File.dirname(project_path), "Client", "FireGecko")
+files = Dir.glob(File.join(sources_dir, "*.{swift,m}")).sort
+abort "No FireGecko sources in #{sources_dir}" if files.empty?
+refs = files.map { |path| group.new_reference(File.basename(path)) }
+target.add_file_references(refs)
+puts "Client: #{refs.size} FireGecko sources"
+
+swift_flags = "-Xfrontend -disable-availability-checking -Xllvm -sil-disable-pass=object-outliner"
+libs = %w[-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs]
+target.build_configurations.each do |config|
+  settings = config.build_settings
+  add = lambda do |key, values|
+    current = settings[key] || "$(inherited)"
+    current = current.join(" ") if current.is_a?(Array)
+    settings[key] = ([current] + values).join(" ")
+  end
+  add.call("FRAMEWORK_SEARCH_PATHS", ["\"#{products_dir}\""])
+  add.call("HEADER_SEARCH_PATHS", ["\"#{gecko_dist}/include\"", "\"#{gecko_dist}/include/GeckoView\"",
+                                   "\"$(SRCROOT)/Client/FireGecko\""])
+  add.call("LIBRARY_SEARCH_PATHS", ["\"#{gecko_dist}/bin\""])
+  add.call("OTHER_SWIFT_FLAGS", [swift_flags])
+  add.call("OTHER_LDFLAGS", ["-framework", "GeckoView", "\"#{gecko_dist}/bin/XUL\""] + libs)
+  add.call("LD_RUNPATH_SEARCH_PATHS", ["@executable_path/Frameworks/GeckoView.framework"])
+end
+
+project.save
+puts "Saved #{project_path}"

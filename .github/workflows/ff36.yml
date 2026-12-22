@@ -6,6 +6,10 @@ name: FireGecko (Firefox 36) for iOS 12
 
 on:
   workflow_dispatch:
+    inputs:
+      engine:
+        description: "gecko (FireGecko) or webkit (Firefox 36 as Mozilla built it)"
+        default: gecko
   push:
     branches: [firegecko]
     paths:
@@ -21,6 +25,8 @@ jobs:
     name: Firefox 36 (iOS 12, arm64)
     runs-on: macos-15
     timeout-minutes: 300
+    env:
+      FF36_ENGINE: ${{ inputs.engine || 'gecko' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +41,10 @@ jobs:
         with:
           node-version: "16"
 
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
       - name: Tools
         run: |
           python -m pip install --upgrade pip
@@ -42,6 +52,25 @@ jobs:
           brew install ninja carthage ldid
           command -v tclsh || brew install tcl-tk
           which gyp ninja tclsh carthage ldid
+          gem install xcodeproj
+
+      # The iOS 12 Gecko dist built by the "FireGecko for iOS 12" workflow
+      # (same cache key).
+      - name: Gecko key
+        id: gecko
+        run: echo "key=gecko-dist-ios12-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore iOS 12 Gecko dist
+        if: env.FF36_ENGINE == 'gecko'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist.tar
+          key: ${{ steps.gecko.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Extract Gecko dist
+        if: env.FF36_ENGINE == 'gecko'
+        run: tar -xpf "$RUNNER_TEMP/gecko-dist.tar"
 
       - name: Restore application-services
         id: appservices
@@ -82,7 +111,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Firefox36-iOS12-Jailbreak-AppSync
-          path: dist/Firefox36-iOS12-Jailbreak-AppSync.ipa
+          path: dist/Firefox36-*-iOS12-Jailbreak-AppSync.ipa
           retention-days: 30
 
       - name: Upload logs
