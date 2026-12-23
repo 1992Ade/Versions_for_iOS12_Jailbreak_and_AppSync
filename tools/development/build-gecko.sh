@@ -1,0 +1,78 @@
+#!/bin/sh
+
+set -euo pipefail
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/../.." && pwd)"
+FIREFOX_DIR="$ROOT_DIR/engine/firefox"
+
+TARGET="aarch64-apple-ios"
+DISABLE_JEMALLOC=false
+SCCACHE_BIN="${SCCACHE_PATH:-$(command -v sccache)}"
+
+for arg in "$@"; do
+	case "$arg" in
+		--disable-jemalloc)
+			DISABLE_JEMALLOC=true
+			;;
+	esac
+done
+
+cd "$ROOT_DIR"
+
+if [ ! -d "$FIREFOX_DIR" ]; then
+	echo "Missing firefox source at $FIREFOX_DIR"
+	echo "Add the submodule, then run tools/development/update-gecko.sh."
+	exit 1
+fi
+
+if [ -f "$FIREFOX_DIR/.mozconfig" ]; then
+	mv "$FIREFOX_DIR/.mozconfig" "$FIREFOX_DIR/.mozconfig.bak"
+fi
+
+{
+	echo "ac_add_options --enable-application=mobile/ios"
+	echo "ac_add_options --target=$TARGET"
+	echo "ac_add_options --enable-ios-target=${GECKO_IOS_TARGET:-15.0}"
+	echo "ac_add_options --enable-optimize"
+	echo "ac_add_options --enable-release"
+	echo "ac_add_options --enable-rust-simd"
+	echo "ac_add_options --enable-lto"
+	echo "ac_add_options --disable-debug"
+	echo "ac_add_options --disable-tests"
+	echo "ac_add_options --enable-bootstrap"
+	echo "ac_add_options --with-ccache=$SCCACHE_BIN"
+
+	echo "mk_add_options 'export RUSTC_WRAPPER=$SCCACHE_BIN'"
+	echo "mk_add_options AUTOCLOBBER=1"
+
+	if [ "$DISABLE_JEMALLOC" = true ]; then
+		echo "ac_add_options --disable-jemalloc"
+	fi
+
+	# iOS 12 builds need Xcode 16, whose macOS SDK (15.x) is older than the
+	# 27.2 Firefox asks for; the macOS SDK only builds host tools here. Both
+	# SDKs come from the selected Xcode instead of Mozilla's bootstrap, which
+	# downloads them from Apple (refused with 403).
+	if [ "${GECKO_IOS_TARGET:-15.0}" = "12.0" ]; then
+		echo "ac_add_options --with-macos-sdk=$(xcrun --sdk macosx --show-sdk-path)"
+		echo "ac_add_options --with-ios-sdk=$(xcrun --sdk iphoneos --show-sdk-path)"
+	fi
+} > "$FIREFOX_DIR/.mozconfig"
+
+if [ "${GECKO_IOS_TARGET:-15.0}" = "12.0" ]; then
+	sed -i '' 's/return "27\.2"/return "15.0"/' "$FIREFOX_DIR/build/moz.configure/toolchain.configure"
+	grep -q 'return "15.0"' "$FIREFOX_DIR/build/moz.configure/toolchain.configure"
+fi
+
+if ! rustup target list | grep -q "^$TARGET (installed)"; then
+	rustup target add "$TARGET"
+fi
+
+cd "$FIREFOX_DIR"
+./mach build
+
+rm "$FIREFOX_DIR/.mozconfig"
+if [ -f "$FIREFOX_DIR/.mozconfig.bak" ]; then
+	mv "$FIREFOX_DIR/.mozconfig.bak" "$FIREFOX_DIR/.mozconfig"
+fi

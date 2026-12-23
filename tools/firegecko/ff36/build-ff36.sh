@@ -1,0 +1,313 @@
+#!/bin/bash
+# Builds Firefox for iOS 36.0 (the last version for iOS 12, August 2021)
+# with Xcode 16 for iOS 12 on arm64 devices, signed with ldid for jailbreak
+# + AppSync: dist/Firefox36-iOS12-Jailbreak-AppSync.ipa.
+#
+# Mozilla's source at tag v36.0 with tools/firegecko/ff36/patches/*.patch
+# (what Xcode 16 needs). FF36_ENGINE=gecko (the default) also puts Gecko in
+# place of WebKit for browsing (gecko-patches/, gecko/ and FireGecko's
+# iOS 12 Gecko layer from tools/firegecko/ios12-app), and needs the iOS 12
+# Gecko dist in engine/; FF36_ENGINE=webkit builds Firefox 36 as Mozilla did.
+# Needs build/ff36-deps from build-appservices.sh.
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+HERE="$ROOT_DIR/tools/firegecko/ff36"
+WORK="$ROOT_DIR/build/ff36"
+DEPS="$ROOT_DIR/build/ff36-deps"
+SRC="$WORK/src"
+DIST="$ROOT_DIR/dist"
+FF_TAG="v36.0"
+IOS_MIN="12.0"
+SCHEME="Fennec"
+CONFIGURATION="Fennec"
+ENGINE="${FF36_ENGINE:-gecko}"
+IOS12_APP="$ROOT_DIR/tools/firegecko/ios12-app"
+GECKO_SRC="$ROOT_DIR/engine/firefox"
+GECKO_DIST="$GECKO_SRC/obj-aarch64-apple-ios/dist"
+GV_PRODUCTS="$ROOT_DIR/build/ff36-geckoview/xcode/Release-iphoneos"
+HELPER="Reynard Helper.appex"
+PB=/usr/libexec/PlistBuddy
+echo "== Engine: $ENGINE"
+if [ "$ENGINE" = gecko ]; then
+	test -f "$GECKO_DIST/bin/XUL" || { echo "No iOS 12 Gecko dist in engine/" >&2; exit 1; }
+fi
+
+test -d "$DEPS/MozillaAppServices.framework" || {
+	echo "build/ff36-deps is missing: run build-appservices.sh first" >&2
+	exit 1
+}
+
+rm -rf "$WORK"
+mkdir -p "$WORK" "$DIST"
+
+echo "== firefox-ios $FF_TAG"
+git clone -q --depth 1 --branch "$FF_TAG" https://github.com/mozilla-mobile/firefox-ios "$SRC"
+cd "$SRC"
+git log -1 --format='%H %cd'
+
+shopt -s nullglob
+for patch in "$HERE"/patches/*.patch; do
+	echo "== patch $(basename "$patch")"
+	git apply --whitespace=nowarn "$patch"
+done
+if [ "$ENGINE" = gecko ]; then
+	for patch in "$HERE"/gecko-patches/*.patch; do
+		echo "== gecko patch $(basename "$patch")"
+		git apply --whitespace=nowarn "$patch"
+	done
+fi
+shopt -u nullglob
+
+if [ "$ENGINE" = gecko ]; then
+	echo "== FireGecko's Gecko layer"
+	FG="$SRC/Client/FireGecko"
+	mkdir -p "$FG"
+	cp "$HERE"/gecko/*.swift "$FG/"
+	# Shared with FireGecko's own iOS 12 interface.
+	for file in Diagnostics GeckoExternalApps GeckoJIT GeckoPullToRefresh GeckoWebsiteMode Prompts \
+		RuntimePreferences Support; do
+		cp "$IOS12_APP/$file.swift" "$FG/"
+	done
+	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$FG/"
+	# Its own name and identifier, next to Firefox from the App Store and
+	# FireGecko's light iOS 12 interface (com.1992ade.firegecko.legacy).
+	sed -i '' -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
+		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.ff36/" Client/Configuration/Fennec.xcconfig
+	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
+	# FireGecko's icon in place of Fennec's (same sizes).
+	for png in Client/Assets/Images.xcassets/AppIcon_Developer.appiconset/*.png; do
+		size="$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')"
+		sips -z "$size" "$size" "$IOS12_APP/Resources/AppIcon.png" --out "$png" > /dev/null
+	done
+	python3 - "$SRC/Client/Client-Bridging-Header.h" <<'BRIDGE'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n'
+text = text.replace("#endif", imports + "\n#endif", 1) if "#endif" in text else text + imports
+open(path, "w").write(text)
+BRIDGE
+	bash "$HERE/build-geckoview.sh"
+	ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj
+	ruby "$HERE/add-gecko-to-project.rb" "$SRC/Client.xcodeproj" "$GV_PRODUCTS" "$GECKO_DIST"
+fi
+
+# Carthage dependencies the app and its extensions link, at Mozilla's
+# resolved versions, without the test-only ones (KIF, MappaMundi, A-Star).
+# application-services and SwiftProtobuf come from build-appservices.sh,
+# built from source for iOS 12.
+grep -v -E '"(mozilla/application-services|apple/swift-protobuf|kif-framework/KIF|mozilla-mobile/MappaMundi|Dev1an/A-Star)"' \
+	Cartfile.resolved > "$WORK/Cartfile.resolved"
+cp "$WORK/Cartfile.resolved" Cartfile.resolved
+cp "$WORK/Cartfile.resolved" Cartfile
+cat Cartfile.resolved
+
+# Settings for every dependency: iOS 12 minimum (Xcode 16 has no libarclite
+# for older targets), no warnings as errors.
+CARTHAGE_XCCONFIG="$WORK/carthage.xcconfig"
+cat > "$CARTHAGE_XCCONFIG" <<XCCONFIG
+IPHONEOS_DEPLOYMENT_TARGET = $IOS_MIN
+SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
+GCC_TREAT_WARNINGS_AS_ERRORS = NO
+ENABLE_BITCODE = NO
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+CODE_SIGNING_ALLOWED = NO
+XCCONFIG
+
+echo "== Carthage"
+CARTHAGE="$(command -v carthage)"
+carthage version
+# Built dependencies are kept between runs (build/ff36-carthage, cached by
+# the workflow) as long as Cartfile.resolved and the settings don't change.
+CARTHAGE_CACHE="$ROOT_DIR/build/ff36-carthage"
+CARTHAGE_KEY="$(cat Cartfile.resolved "$CARTHAGE_XCCONFIG" | shasum | cut -c1-16)"
+if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE_KEY" ]; then
+	echo "Carthage dependencies from cache ($CARTHAGE_KEY)"
+	mkdir -p Carthage
+	cp -R "$CARTHAGE_CACHE/Build" Carthage/
+	# Checkouts are still needed (shavar-prod-lists for the content blocker).
+	carthage checkout
+else
+	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage bootstrap --platform iOS --use-xcframeworks \
+		--no-use-binaries --log-path "$WORK/carthage.log" || {
+		echo "== Carthage failed, end of its log:"
+		grep -E "error:|\*\* BUILD FAILED" "$WORK/carthage.log" | head -n 80 || true
+		tail -n 60 "$WORK/carthage.log"
+		exit 1
+	}
+	rm -rf "$CARTHAGE_CACHE"
+	mkdir -p "$CARTHAGE_CACHE"
+	cp -R Carthage/Build "$CARTHAGE_CACHE/"
+	echo "$CARTHAGE_KEY" > "$CARTHAGE_CACHE/key"
+fi
+
+# The project expects device frameworks in Carthage/Build/iOS.
+mkdir -p Carthage/Build/iOS
+for xcf in Carthage/Build/*.xcframework; do
+	slice="$(find "$xcf" -maxdepth 1 -type d -name 'ios-arm64*' ! -name '*simulator*' | head -n 1)"
+	test -n "$slice" || { echo "No device slice in $xcf" >&2; exit 1; }
+	cp -R "$slice"/*.framework Carthage/Build/iOS/
+done
+cp -R "$DEPS/MozillaAppServices.framework" "$DEPS/SwiftProtobuf.framework" Carthage/Build/iOS/
+cp "$DEPS/sdk_generator.sh" ./sdk_generator.sh
+ls Carthage/Build/iOS
+
+# carthage copy-frameworks is called by an absolute Intel Homebrew path.
+sed -i '' "s#/usr/local/bin/carthage#$CARTHAGE#g" Client.xcodeproj/project.pbxproj
+
+echo "== User scripts (webpack)"
+npm install --no-audit --no-fund
+npm run build
+
+echo "== Content blocker lists"
+(cd content-blocker-lib-ios/ContentBlockerGen && swift run)
+
+echo "== $SCHEME"
+APP_XCCONFIG="$WORK/app.xcconfig"
+cat > "$APP_XCCONFIG" <<XCCONFIG
+IPHONEOS_DEPLOYMENT_TARGET = $IOS_MIN
+SWIFT_TREAT_WARNINGS_AS_ERRORS = NO
+GCC_TREAT_WARNINGS_AS_ERRORS = NO
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+CODE_SIGNING_ALLOWED = NO
+CODE_SIGNING_REQUIRED = NO
+CODE_SIGN_IDENTITY =
+XCCONFIG
+set +e
+XCODE_XCCONFIG_FILE="$APP_XCCONFIG" xcodebuild -project Client.xcodeproj -scheme "$SCHEME" \
+	-configuration "$CONFIGURATION" -sdk iphoneos -arch arm64 ONLY_ACTIVE_ARCH=NO \
+	-derivedDataPath "$WORK/dd" build > "$WORK/xcodebuild.log" 2>&1
+status=$?
+set -e
+grep -E "error:|\*\* BUILD" "$WORK/xcodebuild.log" | sort -u | head -n 300
+if [ "$status" -ne 0 ]; then
+	echo "== xcodebuild failed ($status), end of log:"
+	tail -n 80 "$WORK/xcodebuild.log"
+	exit 1
+fi
+
+APP_BUILT="$(find "$WORK/dd/Build/Products" -maxdepth 2 -name "$SCHEME.app" -type d | head -n 1)"
+test -n "$APP_BUILT"
+PAYLOAD="$WORK/Payload"
+mkdir -p "$PAYLOAD"
+cp -R "$APP_BUILT" "$PAYLOAD/"
+APP="$PAYLOAD/$SCHEME.app"
+
+if [ "$ENGINE" = gecko ]; then
+	echo "== Gecko in the app"
+	mkdir -p "$APP/Frameworks" "$APP/PlugIns"
+	rm -rf "$APP/Frameworks/GeckoView.framework"
+	cp -R "$GV_PRODUCTS/GeckoView.framework" "$APP/Frameworks/"
+	cp -R "$GV_PRODUCTS/$HELPER" "$APP/PlugIns/"
+	GECKO_DIST="$GECKO_DIST" GECKO_SRC="$GECKO_SRC" TARGET_BUILD_DIR="$PAYLOAD" \
+		WRAPPER_NAME="$SCHEME.app" CODE_SIGNING_ALLOWED=NO \
+		sh "$ROOT_DIR/browser/Scripts/AddGecko.sh" > /dev/null
+	# Back-deployed Swift concurrency runtime (iOS < 15).
+	cp "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.5/iphoneos/libswift_Concurrency.dylib" \
+		"$APP/Frameworks/"
+	SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+	xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=12.0 -Os \
+		"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.c" -o "$APP/jb_ptrace_jit"
+	chmod 0755 "$APP/jb_ptrace_jit"
+	BUNDLE_ID="$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+	$PB -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
+	# com.apple.ar.viewer only exists from iOS 13 (see build-ios12-app.sh).
+	$PB -c "Set :NSExtension:NSExtensionPointIdentifier com.apple.share-services" "$APP/PlugIns/$HELPER/Info.plist"
+	for plist in "$APP/PlugIns/$HELPER/Info.plist" "$APP/Frameworks/GeckoView.framework/Info.plist"; do
+		$PB -c "Set :MinimumOSVersion 12.0" "$plist" 2>/dev/null || $PB -c "Add :MinimumOSVersion string 12.0" "$plist"
+	done
+	HELPER_EXEC="$($PB -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
+	for binary in "$APP/Frameworks/GeckoView.framework/GeckoView" "$APP/PlugIns/$HELPER/$HELPER_EXEC" \
+		"$APP/Frameworks/libswift_Concurrency.dylib"; do
+		xcrun vtool -set-build-version ios 12.0 18.0 -replace -output "$binary.tmp" "$binary" && mv "$binary.tmp" "$binary"
+	done
+	chmod +x "$APP/PlugIns/$HELPER/$HELPER_EXEC"
+
+	echo "== symbol map $SCHEME $(xcrun dwarfdump --uuid "$APP/$SCHEME" | awk '{print $2}' | head -1)"
+	xcrun nm -n --defined-only "$APP/$SCHEME" | awk '$2 ~ /^[tT]$/ {print $1, $3}' | grep -i "gecko" \
+		| xcrun swift-demangle --simplified | sed 's/^/symbol /' || true
+
+	IOS13_ONLY='^(___chkstk_darwin|_objc_opt_(self|class|new|isKindOfClass|respondsToSelector))$'
+	MISSING=""
+	while read -r file; do
+		if file "$file" | grep -q 'Mach-O'; then
+			for symbol in $(xcrun nm -u "$file" 2>/dev/null | grep -E "$IOS13_ONLY"); do
+				MISSING="$MISSING ${file#"$APP"/}:$symbol"
+			done
+		fi
+	done < <(find "$APP" -type f)
+	if [ -n "$MISSING" ]; then
+		echo "error: these binaries need functions that only exist from iOS 13:$MISSING"
+		exit 1
+	fi
+	echo "No binary needs ___chkstk_darwin or objc_opt_* from iOS."
+fi
+
+echo "== Mach-O minimum versions"
+find "$APP" -type f -perm -u+x | while read -r bin; do
+	if file "$bin" | grep -q "Mach-O"; then
+		printf '%s ' "${bin#$PAYLOAD/}"
+		xcrun vtool -show-build "$bin" 2>/dev/null | awk '/minos/ {print $2}' | head -n 1
+	fi
+done
+
+echo "== Imports missing on iOS 12"
+IOS12_SDK_REPO="$WORK/theos-sdks"
+if git clone -q --depth 1 --filter=blob:none --no-checkout https://github.com/theos/sdks "$IOS12_SDK_REPO" \
+	&& git -C "$IOS12_SDK_REPO" sparse-checkout set --no-cone '/iPhoneOS12.4.sdk/**/*.tbd' \
+	&& git -C "$IOS12_SDK_REPO" checkout -q; then
+	python3 "$ROOT_DIR/tools/firegecko/ios12-app/check-ios12-symbols.py" "$APP" "$IOS12_SDK_REPO/iPhoneOS12.4.sdk" || true
+else
+	echo "iOS 12 symbol check skipped: could not fetch theos/sdks."
+fi
+
+echo "== Signing"
+BUNDLE_ID="$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+BASE_ID="$BUNDLE_ID"
+# Firefox's keychain group is <MozDevelopmentTeam>.<bundle id> (AppInfo.swift).
+TEAM="$($PB -c 'Print :MozDevelopmentTeam' "$APP/Info.plist" 2>/dev/null || true)"
+ENTITLEMENTS="$WORK/app.entitlements"
+python3 - "$ENTITLEMENTS" "$BUNDLE_ID" "$BASE_ID" "$ENGINE" "$IOS12_APP/FireGecko.entitlements" "$TEAM" <<'ENT'
+import plistlib, sys
+out, bundle_id, base_id, engine, firegecko, team = sys.argv[1:]
+ent = {}
+if engine == "gecko":
+    with open(firegecko, "rb") as f:
+        ent = plistlib.load(f)
+ent["application-identifier"] = bundle_id
+ent["com.apple.security.application-groups"] = ["group." + base_id]
+ent["keychain-access-groups"] = [team + "." + base_id if team else base_id]
+with open(out, "wb") as f:
+    plistlib.dump(ent, f)
+ENT
+cat "$ENTITLEMENTS"
+EXT_ENTITLEMENTS="$WORK/extension.entitlements"
+python3 - "$EXT_ENTITLEMENTS" "$BASE_ID" "$TEAM" <<'ENT'
+import plistlib, sys
+out, base_id, team = sys.argv[1:]
+with open(out, "wb") as f:
+    plistlib.dump({"com.apple.security.application-groups": ["group." + base_id],
+                   "keychain-access-groups": [team + "." + base_id if team else base_id]}, f)
+ENT
+find "$APP" -type f \( -name '*.dylib' -o -name XUL \) -exec ldid -S {} \;
+find "$APP/Frameworks" -maxdepth 1 -name '*.framework' | while read -r fw; do
+	ldid -S "$fw/$(basename "$fw" .framework)"
+done
+find "$APP/PlugIns" -maxdepth 1 -name '*.appex' 2>/dev/null | while read -r ext; do
+	exec_name="$($PB -c 'Print :CFBundleExecutable' "$ext/Info.plist")"
+	if [ "$(basename "$ext")" = "$HELPER" ]; then
+		ldid -S"$ROOT_DIR/browser/Helper/Entitlements/Reynard-Helper.private.entitlements" "$ext/$exec_name"
+	else
+		ldid -S"$EXT_ENTITLEMENTS" "$ext/$exec_name"
+	fi
+done
+if [ -f "$APP/jb_ptrace_jit" ]; then
+	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/jb_ptrace_jit"
+fi
+ldid -S"$ENTITLEMENTS" "$APP/$SCHEME"
+
+OUTPUT="$DIST/Firefox36-$ENGINE-iOS12-Jailbreak-AppSync.ipa"
+rm -f "$OUTPUT"
+(cd "$WORK" && zip -qry "$OUTPUT" Payload)
+ls -la "$OUTPUT"

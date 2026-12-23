@@ -1,0 +1,165 @@
+name: FireGecko for iOS 12
+
+# Builds Gecko for iOS 12 (Xcode 16, the last Xcode whose apps still launch on
+# iOS 12) and packages FireGecko-Jailbreak-AppSync.ipa for a jailbroken device
+# with AppSync (iOS 12 to 14). Gecko is rebuilt only when the engine, its patches or its build
+# scripts change.
+
+on:
+  push:
+    branches: [main]
+    # Only FireGecko's files: TrollBox/, ViPER/ and the docs don't start it.
+    paths:
+      - 'app/**'
+      - 'browser/**'
+      - 'engine/**'
+      - 'patches/**'
+      - 'tools/development/**'
+      - 'tools/firegecko/**'
+      - '!tools/firegecko/ff36/**'
+      - 'tools/audit/*.py'
+      - 'tools/audit/run-audit.sh'
+      - '.gitmodules'
+      - '.github/workflows/firegecko-ios12.yml'
+      - '.github/workflows/build-gecko.yml'
+      - '.github/workflows/scripts/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  gecko-key:
+    name: Look up cached Gecko
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.hit }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Compute Gecko key
+        id: key
+        run: echo "key=gecko-dist-ios12-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Look up Gecko dist
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          count=$(gh api "repos/${{ github.repository }}/actions/caches?key=$KEY&per_page=100" \
+            --jq "[.actions_caches[] | select(.key == env.KEY and (.ref == \"${{ github.ref }}\" or .ref == \"refs/heads/${{ github.event.repository.default_branch }}\"))] | length")
+          echo "Matching caches: $count"
+          if [ "$count" -gt 0 ]; then echo "hit=true" >> "$GITHUB_OUTPUT"; else echo "hit=false" >> "$GITHUB_OUTPUT"; fi
+
+  gecko-1:
+    name: Gecko iOS 12 (1/3)
+    needs: gecko-key
+    if: ${{ needs.gecko-key.outputs.hit != 'true' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-2:
+    name: Gecko iOS 12 (2/3)
+    needs: [gecko-key, gecko-1]
+    if: ${{ needs.gecko-1.outputs.checkpoint != '' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-1.outputs.checkpoint }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-3:
+    name: Gecko iOS 12 (3/3)
+    needs: [gecko-key, gecko-2]
+    if: ${{ needs.gecko-2.outputs.checkpoint != '' }}
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-2.outputs.checkpoint }}
+      final: true
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  app:
+    name: Build FireGecko-Jailbreak-AppSync.ipa
+    needs: [gecko-key, gecko-1, gecko-2, gecko-3]
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '16.4'
+
+      - name: Restore iOS 12 Gecko dist
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/gecko-dist.tar
+          key: ${{ needs.gecko-key.outputs.key }}
+          fail-on-cache-miss: true
+
+      - name: Extract Gecko dist
+        run: tar -xpf "$RUNNER_TEMP/gecko-dist.tar"
+
+      - name: Install tools
+        run: brew install ldid
+
+      - name: Build FireGecko for iOS 12
+        run: ./tools/firegecko/ios12-app/build-ios12-app.sh
+
+      - name: Upload FireGecko-Jailbreak-AppSync.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: FireGecko-Jailbreak-AppSync.ipa
+          path: dist/FireGecko-*-Jailbreak-AppSync.ipa
+          if-no-files-found: error
+
+  # Selector audit of the IPA (Ubuntu): methods iOS 12 may lack.
+  audit:
+    name: iOS 12 selector audit
+    needs: app
+    # Not success(): it would skip the audit whenever a Gecko stage was skipped.
+    if: ${{ !cancelled() && needs.app.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FireGecko-Jailbreak-AppSync.ipa
+          path: artifact
+      - name: Audit
+        env:
+          AUDIT_OUT: ios12-selector-audit.txt
+        run: tools/audit/run-audit.sh "$(find artifact -name '*.ipa' | head -1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios12-selector-audit
+          path: ios12-selector-audit.txt
+

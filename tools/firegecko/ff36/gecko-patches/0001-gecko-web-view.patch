@@ -1,0 +1,345 @@
+diff --git a/Client/Application/AppDelegate.swift b/Client/Application/AppDelegate.swift
+index 799c02a..7a65fc5 100644
+--- a/Client/Application/AppDelegate.swift
++++ b/Client/Application/AppDelegate.swift
+@@ -2,6 +2,7 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++import GeckoView
+ import Shared
+ import Storage
+ import AVFoundation
+@@ -166,6 +167,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UIViewControllerRestorati
+     }
+ 
+     func applicationWillTerminate(_ application: UIApplication) {
++        defer { GeckoRuntime.applicationWillTerminate() }
+         // We have only five seconds here, so let's hope this doesn't take too long.
+         profile?._shutdown()
+ 
+diff --git a/Client/Application/main.swift b/Client/Application/main.swift
+index 328ae37..8d72dde 100644
+--- a/Client/Application/main.swift
++++ b/Client/Application/main.swift
+@@ -2,7 +2,9 @@
+  * License, v. 2.0. If a copy of the MPL was not distributed with this
+  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+ 
++import GeckoView
+ import Shared
++import UIKit
+ 
+ private var appDelegate: AppDelegate.Type
+ 
+@@ -15,4 +17,6 @@ if AppConstants.IsRunningTest || AppConstants.IsRunningPerfTest {     appDelegat
+ // https://stackoverflow.com/questions/108183/how-to-prevent-sigpipes-or-handle-them-properly
+ signal(SIGPIPE, SIG_IGN)
+ 
+-_ = UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, NSStringFromClass(UIApplication.self), NSStringFromClass(appDelegate))
++// FireGecko: Gecko starts before UIKit and runs UIApplicationMain itself.
++FireGeckoStartup.prepare()
++GeckoRuntime.main(argc: CommandLine.argc, argv: CommandLine.unsafeArgv, appDelegateClass: appDelegate)
+diff --git a/Client/Frontend/Browser/BrowserViewController.swift b/Client/Frontend/Browser/BrowserViewController.swift
+index d5853c0..9746d4b 100644
+--- a/Client/Frontend/Browser/BrowserViewController.swift
++++ b/Client/Frontend/Browser/BrowserViewController.swift
+@@ -114,8 +114,9 @@ class BrowserViewController: UIViewController {
+ 
+     // Tracking navigation items to record history types.
+     // TODO: weak references?
+-    var ignoredNavigation = Set<WKNavigation>()
+-    var typedNavigation = [WKNavigation: VisitType]()
++    // FireGecko: WKNavigation (WebKit) or GeckoNavigation (Gecko).
++    var ignoredNavigation = Set<NSObject>()
++    var typedNavigation = [NSObject: VisitType]()
+     var navigationToolbar: TabToolbarProtocol {
+         return toolbar ?? urlBar
+     }
+@@ -130,7 +131,7 @@ class BrowserViewController: UIViewController {
+ 
+     // This is set when the user taps "Download Link" from the context menu. We then force a
+     // download of the next request through the `WKNavigationDelegate` that matches this web view.
+-    weak var pendingDownloadWebView: WKWebView?
++    weak var pendingDownloadWebView: UIView?
+ 
+     let downloadQueue = DownloadQueue()
+     var isCmdClickForNewTab = false
+@@ -1013,7 +1014,7 @@ class BrowserViewController: UIViewController {
+     }
+ 
+     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+-        guard let webView = object as? WKWebView, let tab = tabManager[webView] else {
++        guard let webView = object as? TabWebView, let tab = tabManager[webView] else {
+             assert(false)
+             return
+         }
+@@ -1242,7 +1243,7 @@ class BrowserViewController: UIViewController {
+         self.present(controller, animated: true, completion: nil)
+     }
+ 
+-    fileprivate func postLocationChangeNotificationForTab(_ tab: Tab, navigation: WKNavigation?) {
++    fileprivate func postLocationChangeNotificationForTab(_ tab: Tab, navigation: NSObject?) {
+         let notificationCenter = NotificationCenter.default
+         var info = [AnyHashable: Any]()
+         info["url"] = tab.url?.displayURL
+@@ -1261,7 +1262,7 @@ class BrowserViewController: UIViewController {
+         case finishedNavigation
+     }
+     
+-    func navigateInTab(tab: Tab, to navigation: WKNavigation? = nil, webViewStatus: WebViewUpdateStatus) {
++    func navigateInTab(tab: Tab, to navigation: NSObject? = nil, webViewStatus: WebViewUpdateStatus) {
+         tabManager.expireSnackbars()
+ 
+         guard let webView = tab.webView else {
+@@ -1368,18 +1369,18 @@ extension BrowserViewController: PresentingModalViewControllerDelegate {
+  * TODO: this should be expanded to track various visit types; see Bug 1166084.
+  */
+ extension BrowserViewController {
+-    func ignoreNavigationInTab(_ tab: Tab, navigation: WKNavigation) {
++    func ignoreNavigationInTab(_ tab: Tab, navigation: NSObject) {
+         self.ignoredNavigation.insert(navigation)
+     }
+ 
+-    func recordNavigationInTab(_ tab: Tab, navigation: WKNavigation, visitType: VisitType) {
++    func recordNavigationInTab(_ tab: Tab, navigation: NSObject, visitType: VisitType) {
+         self.typedNavigation[navigation] = visitType
+     }
+ 
+     /**
+      * Untrack and do the right thing.
+      */
+-    func getVisitTypeForTab(_ tab: Tab, navigation: WKNavigation?) -> VisitType? {
++    func getVisitTypeForTab(_ tab: Tab, navigation: NSObject?) -> VisitType? {
+         guard let navigation = navigation else {
+             // See https://github.com/WebKit/webkit/blob/master/Source/WebKit2/UIProcess/Cocoa/NavigationState.mm#L390
+             return VisitType.link
+@@ -1395,7 +1396,7 @@ extension BrowserViewController {
+ 
+ extension BrowserViewController: TabDelegate {
+ 
+-    func tab(_ tab: Tab, didCreateWebView webView: WKWebView) {
++    func tab(_ tab: Tab, didCreateWebView webView: TabWebView) {
+         webView.frame = webViewContainer.frame
+         // Observers that live as long as the tab. Make sure these are all cleared in willDeleteWebView below!
+         KVOs.forEach { webView.addObserver(self, forKeyPath: $0.rawValue, options: .new, context: nil) }
+@@ -1455,7 +1456,7 @@ extension BrowserViewController: TabDelegate {
+         tab.addContentScript(FocusHelper(tab: tab), name: FocusHelper.name())
+     }
+ 
+-    func tab(_ tab: Tab, willDeleteWebView webView: WKWebView) {
++    func tab(_ tab: Tab, willDeleteWebView webView: TabWebView) {
+         tab.cancelQueuedAlerts()
+         KVOs.forEach { webView.removeObserver(self, forKeyPath: $0.rawValue) }
+         webView.scrollView.removeObserver(self.scrollController, forKeyPath: KVOConstants.contentSize.rawValue)
+diff --git a/Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift b/Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift
+index 0e190c7..7fddaf4 100644
+--- a/Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift
++++ b/Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift
+@@ -59,7 +59,7 @@ extension BrowserViewController: WKUIDelegate {
+ 
+     fileprivate func shouldDisplayJSAlertForWebView(_ webView: WKWebView) -> Bool {
+         // Only display a JS Alert if we are selected and there isn't anything being shown
+-        return ((tabManager.selectedTab == nil ? false : tabManager.selectedTab!.webView == webView)) && (self.presentedViewController == nil)
++        return ((tabManager.selectedTab == nil ? false : tabManager.selectedTab!.webView === webView)) && (self.presentedViewController == nil)
+     }
+ 
+     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+@@ -493,8 +493,8 @@ extension BrowserViewController: WKNavigationDelegate {
+ 
+         // We can only show this content in the web view if this web view is not pending
+         // download via the context menu.
+-        let canShowInWebView = navigationResponse.canShowMIMEType && (webView != pendingDownloadWebView)
+-        let forceDownload = webView == pendingDownloadWebView
++        let canShowInWebView = navigationResponse.canShowMIMEType && (webView !== pendingDownloadWebView)
++        let forceDownload = webView === pendingDownloadWebView
+ 
+         // Check if this response should be handed off to Passbook.
+         if let passbookHelper = OpenPassBookHelper(request: request, response: response, canShowInWebView: canShowInWebView, forceDownload: forceDownload, browserViewController: self) {
+diff --git a/Client/Frontend/Browser/Tab.swift b/Client/Frontend/Browser/Tab.swift
+index 06fabbe..ffaad0c 100644
+--- a/Client/Frontend/Browser/Tab.swift
++++ b/Client/Frontend/Browser/Tab.swift
+@@ -33,8 +33,8 @@ protocol TabDelegate {
+     func tab(_ tab: Tab, didRemoveSnackbar bar: SnackBar)
+     func tab(_ tab: Tab, didSelectFindInPageForSelection selection: String)
+     func tab(_ tab: Tab, didSelectSearchWithFirefoxForSelection selection: String)
+-    @objc optional func tab(_ tab: Tab, didCreateWebView webView: WKWebView)
+-    @objc optional func tab(_ tab: Tab, willDeleteWebView webView: WKWebView)
++    @objc optional func tab(_ tab: Tab, didCreateWebView webView: TabWebView)
++    @objc optional func tab(_ tab: Tab, willDeleteWebView webView: TabWebView)
+ }
+ 
+ @objc
+@@ -128,7 +128,7 @@ class Tab: NSObject {
+ 
+     var userActivity: NSUserActivity?
+ 
+-    var webView: WKWebView?
++    var webView: TabWebView?
+     var tabDelegate: TabDelegate?
+     weak var urlDidChangeDelegate: URLChangeDelegate?     // TODO: generalize this.
+     var bars = [SnackBar]()
+@@ -210,6 +210,7 @@ class Tab: NSObject {
+     /// Whether or not the desktop site was requested with the last request, reload or navigation.
+     var changedUserAgent: Bool = false {
+         didSet {
++            webView?.prefersDesktopSite = changedUserAgent
+             if changedUserAgent != oldValue {
+                 TabEvent.post(.didToggleDesktopMode, for: self)
+             }
+@@ -290,8 +291,11 @@ class Tab: NSObject {
+         if webView == nil {
+             configuration.userContentController = WKUserContentController()
+             configuration.allowsInlineMediaPlayback = true
+-            let webView = TabWebView(frame: .zero, configuration: configuration)
++            let webView = TabWebView(frame: .zero, configuration: configuration, isPrivate: isPrivate)
+             webView.delegate = self
++            // FireGecko: Gecko reports navigation to the browser directly.
++            webView.geckoNavigationDelegate = browserViewController
++            webView.prefersDesktopSite = changedUserAgent
+ 
+             webView.accessibilityLabel = .WebViewAccessibilityLabel
+             webView.allowsBackForwardNavigationGestures = true
+@@ -319,7 +323,7 @@ class Tab: NSObject {
+         }
+     }
+ 
+-    func restore(_ webView: WKWebView) {
++    func restore(_ webView: TabWebView) {
+         // Pulls restored session data from a previous SavedTab to load into the Tab. If it's nil, a session restore
+         // has already been triggered via custom URL, so we use the last request to trigger it again; otherwise,
+         // we extract the information needed to restore the tabs and create a NSURLRequest with the custom session restore URL
+@@ -341,11 +345,16 @@ class Tab: NSObject {
+                 return
+             }
+ 
+-            if let restoreURL = URL(string: "\(InternalURL.baseUrl)/\(SessionRestoreHandler.path)?history=\(json)") {
+-                let request = PrivilegedRequest(url: restoreURL) as URLRequest
++            // FireGecko: Gecko doesn't serve Firefox's internal://local/sessionrestore
++            // page; the tab reopens on its current page (its older history is lost).
++            _ = json
++            let index = max(0, min(urls.count - 1, urls.count - 1 + currentPage))
++            if urls.indices.contains(index), let url = URL(string: urls[index]) {
++                let request = URLRequest(url: url)
+                 webView.load(request)
+                 lastRequest = request
+             }
++            restoring = false
+         } else if let request = lastRequest {
+             webView.load(request)
+         } else {
+@@ -396,16 +405,16 @@ class Tab: NSObject {
+         return webView?.estimatedProgress ?? 0
+     }
+ 
+-    var backList: [WKBackForwardListItem]? {
++    var backList: [GeckoBackForwardItem]? {
+         return webView?.backForwardList.backList
+     }
+ 
+-    var forwardList: [WKBackForwardListItem]? {
++    var forwardList: [GeckoBackForwardItem]? {
+         return webView?.backForwardList.forwardList
+     }
+ 
+     var historyList: [URL] {
+-        func listToUrl(_ item: WKBackForwardListItem) -> URL { return item.url }
++        func listToUrl(_ item: GeckoBackForwardItem) -> URL { return item.url }
+         var tabs = self.backList?.map(listToUrl) ?? [URL]()
+         if let url = url {
+             tabs.append(url)
+@@ -464,11 +473,11 @@ class Tab: NSObject {
+         _ = webView?.goForward()
+     }
+ 
+-    func goToBackForwardListItem(_ item: WKBackForwardListItem) {
++    func goToBackForwardListItem(_ item: GeckoBackForwardItem) {
+         _ = webView?.go(to: item)
+     }
+ 
+-    @discardableResult func loadRequest(_ request: URLRequest) -> WKNavigation? {
++    @discardableResult func loadRequest(_ request: URLRequest) -> GeckoNavigation? {
+         if let webView = webView {
+             // Convert about:reader?url=http://example.com URLs to local ReaderMode URLs
+             if let url = request.url, let syncedReaderModeURL = url.decodeReaderModeURL, let localReaderModeURL = syncedReaderModeURL.encodeReaderModeURL(WebServer.sharedInstance.baseReaderModeURL()) {
+@@ -600,7 +609,7 @@ class Tab: NSObject {
+     }
+ 
+     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+-        guard let webView = object as? WKWebView, webView == self.webView,
++        guard let webView = object as? TabWebView, webView == self.webView,
+             let path = keyPath, path == KVOConstants.URL.rawValue else {
+             return assertionFailure("Unhandled KVO key: \(keyPath ?? "nil")")
+         }
+@@ -671,7 +680,8 @@ extension Tab: ContentBlockerTab {
+     }
+ 
+     func currentWebView() -> WKWebView? {
+-        return webView
++        // FireGecko: no WebKit content blocker lists on Gecko pages.
++        return nil
+     }
+ 
+     func imageContentBlockingEnabled() -> Bool {
+@@ -724,7 +734,7 @@ private protocol TabWebViewDelegate: AnyObject {
+     func tabWebViewSearchWithFirefox(_ tabWebViewSearchWithFirefox: TabWebView, didSelectSearchWithFirefoxForSelection selection: String)
+ }
+ 
+-class TabWebView: WKWebView, MenuHelperInterface {
++class TabWebView: GeckoWebView, MenuHelperInterface {
+     fileprivate weak var delegate: TabWebViewDelegate?
+ 
+     // Updates the `background-color` of the webview to match
+@@ -761,12 +771,6 @@ class TabWebView: WKWebView, MenuHelperInterface {
+         return super.hitTest(point, with: event)
+     }
+     
+-    /// Override evaluateJavascript - should not be called directly on TabWebViews any longer
+-    // We should only be calling evaluateJavascriptInDefaultContentWorld in the future
+-    @available(*, unavailable, message:"Do not call evaluateJavaScript directly on TabWebViews, should only be called on super class")
+-    override func evaluateJavaScript(_ javaScriptString: String, completionHandler: ((Any?, Error?) -> Void)? = nil) {
+-        super.evaluateJavaScript(javaScriptString, completionHandler: completionHandler)
+-    }
+     
+ }
+ 
+diff --git a/Client/Frontend/Browser/TabManager.swift b/Client/Frontend/Browser/TabManager.swift
+index 1ccae0a..fedbb8d 100644
+--- a/Client/Frontend/Browser/TabManager.swift
++++ b/Client/Frontend/Browser/TabManager.swift
+@@ -197,6 +197,16 @@ class TabManager: NSObject, FeatureFlagsProtocol {
+         return nil
+     }
+ 
++    subscript(webView: GeckoWebView) -> Tab? {
++        assert(Thread.isMainThread)
++
++        for tab in tabs where tab.webView === webView {
++            return tab
++        }
++
++        return nil
++    }
++
+     func getTabFor(_ url: URL) -> Tab? {
+         assert(Thread.isMainThread)
+ 
+@@ -399,7 +409,7 @@ class TabManager: NSObject, FeatureFlagsProtocol {
+             case .blankPage:
+                 // If we're showing "about:blank" in a webview, set
+                 // the <html> `background-color` to match the theme.
+-                if let webView = tab.webView as? TabWebView {
++                if let webView = tab.webView {
+                     webView.applyTheme()
+                 }
+                 break
+@@ -741,7 +751,7 @@ extension TabManager: WKNavigationDelegate {
+     /// Called when the WKWebView's content process has gone away. If this happens for the currently selected tab
+     /// then we immediately reload it.
+     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+-        if let tab = selectedTab, tab.webView == webView {
++        if let tab = selectedTab, tab.webView === webView {
+             tab.consecutiveCrashes += 1
+ 
+             // Only automatically attempt to reload the crashed

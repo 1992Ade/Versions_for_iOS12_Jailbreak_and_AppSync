@@ -1,0 +1,254 @@
+diff --git a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
+--- a/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
++++ b/mobile/shared/modules/geckoview/GeckoViewStorageController.sys.mjs
+@@ -99,19 +99,36 @@
+ 
+     switch (aEvent) {
+       case "GeckoView:ClearData": {
+-        this.clearData(aData.flags, aCallback);
++        if (aData.defaultContextOnly) {
++          this.clearDefaultContextData(aData.flags, aCallback);
++        } else {
++          this.clearData(aData.flags, aCallback, aData.from, aData.to);
++        }
+         break;
+       }
+       case "GeckoView:ClearSessionContextData": {
+         this.clearSessionContextData(aData.contextId);
+         break;
+       }
++      case "GeckoView:CopySiteCookiesToSessionContext": {
++        this.copySiteCookiesToSessionContext(
++          aData.baseDomain,
++          aData.contextId,
++          aCallback
++        );
++        break;
++      }
+       case "GeckoView:ClearHostData": {
+         this.clearHostData(aData.host, aData.flags, aCallback);
+         break;
+       }
+       case "GeckoView:ClearBaseDomainData": {
+-        this.clearBaseDomainData(aData.baseDomain, aData.flags, aCallback);
++        this.clearBaseDomainData(
++          aData.baseDomain,
++          aData.flags,
++          aCallback,
++          aData.defaultContextOnly
++        );
+         break;
+       }
+       case "GeckoView:GetAllPermissions": {
+@@ -199,11 +216,100 @@
+         );
+         break;
+       }
++      case "GeckoView:RemovePermission": {
++        const principal = lazy.E10SUtils.deserializePrincipal(aData.principal);
++        let key = aData.perm;
++        if (key == "storage-access") {
++          key = "3rdPartyFrameStorage^" + aData.thirdPartyOrigin;
++        }
++        Services.perms.removeFromPrincipal(principal, key);
++        break;
++      }
++
++      case "GeckoView:RemovePermissionByURI": {
++        const uri = Services.io.newURI(aData.uri);
++        const principal = Services.scriptSecurityManager.createContentPrincipal(
++          uri,
++          {
++            geckoViewSessionContextId: aData.contextId ?? undefined,
++            privateBrowsingId: aData.privateId,
++          }
++        );
++        Services.perms.removeFromPrincipal(principal, aData.perm);
++        break;
++      }
++
++      case "GeckoView:SetCookieBannerModeForDomain": {
++        let exceptionLabel = "SetCookieBannerModeForDomain";
++        try {
++          const uri = Services.io.newURI(aData.uri);
++          if (aData.allowPermanentPrivateBrowsing) {
++            exceptionLabel = "setDomainPrefAndPersistInPrivateBrowsing";
++            Services.cookieBanners.setDomainPrefAndPersistInPrivateBrowsing(
++              uri,
++              aData.mode
++            );
++          } else {
++            Services.cookieBanners.setDomainPref(
++              uri,
++              aData.mode,
++              aData.isPrivateBrowsing
++            );
++          }
++          aCallback.onSuccess();
++        } catch (ex) {
++          debug`Failed ${exceptionLabel} ${ex}`;
++        }
++        break;
++      }
++
++      case "GeckoView:RemoveCookieBannerModeForDomain": {
++        try {
++          const uri = Services.io.newURI(aData.uri);
++          Services.cookieBanners.removeDomainPref(uri, aData.isPrivateBrowsing);
++          aCallback.onSuccess();
++        } catch (ex) {
++          debug`Failed RemoveCookieBannerModeForDomain ${ex}`;
++        }
++        break;
++      }
++
++      case "GeckoView:GetCookieBannerModeForDomain": {
++        try {
++          let globalMode;
++          if (aData.isPrivateBrowsing) {
++            globalMode = lazy.serviceModePBM;
++          } else {
++            globalMode = lazy.serviceMode;
++          }
++
++          if (globalMode === Ci.nsICookieBannerService.MODE_DISABLED) {
++            aCallback.onSuccess({ mode: globalMode });
++            return;
++          }
++
++          const uri = Services.io.newURI(aData.uri);
++          const mode = Services.cookieBanners.getDomainPref(
++            uri,
++            aData.isPrivateBrowsing
++          );
++          if (mode !== Ci.nsICookieBannerService.MODE_UNSET) {
++            aCallback.onSuccess({ mode });
++          } else {
++            aCallback.onSuccess({ mode: globalMode });
++          }
++        } catch (ex) {
++          aCallback.onError(`Unexpected error: ${ex}`);
++          debug`Failed GetCookieBannerModeForDomain ${ex}`;
++        }
++        break;
++      }
+     }
+   },
+ 
+-  async clearData(aFlags, aCallback) {
++  async clearData(aFlags, aCallback, aFrom, aTo) {
+     const flags = convertFlags(aFlags);
++    const from = Number.isFinite(aFrom) ? aFrom : 0;
+ 
+     // storageAccessAPI permissions record every site that the user
+     // interacted with and thus mirror history quite closely. It makes
+@@ -217,13 +323,23 @@
+       await new Promise(resolve => {
+         Services.clearData.deleteUserInteractionForClearingHistory(
+           principals,
+-          0,
++          from,
+           resolve
+         );
+       });
+     }
+ 
+     new Promise(resolve => {
++      if (Number.isFinite(aFrom) && Number.isFinite(aTo)) {
++        Services.clearData.deleteDataInTimeRange(
++          aFrom,
++          aTo,
++          /* isUserRequest */ true,
++          flags,
++          resolve
++        );
++        return;
++      }
+       Services.clearData.deleteData(flags, resolve);
+     }).then(() => {
+       aCallback.onSuccess();
+@@ -243,13 +359,82 @@
+     });
+   },
+ 
+-  clearBaseDomainData(aBaseDomain, aFlags, aCallback) {
++  // Clears data of the default session context only: sessions with a
++  // geckoViewSessionContextId (FireGecko's web apps) keep their cookies and
++  // storage. Data that is not keyed by origin attributes (cache, history,
++  // permissions...) is cleared as usual.
++  // FireGecko: a new web app gets the cookies the browser already has for its
++  // site, so it starts signed in and with the bot-protection clearance the
++  // browser earned (DataDome, Cloudflare...), instead of an empty jar that
++  // those protections challenge or block. The two jars stay separate after.
++  copySiteCookiesToSessionContext(aBaseDomain, aContextId, aCallback) {
++    let copied = 0;
++    try {
++      const cookies = Services.cookies.getCookiesWithOriginAttributes(
++        JSON.stringify({ geckoViewSessionContextId: "" }),
++        aBaseDomain
++      );
++      for (const cookie of cookies) {
++        const originAttributes = {
++          ...cookie.originAttributes,
++          geckoViewSessionContextId: aContextId,
++        };
++        try {
++          Services.cookies.add(
++            cookie.host,
++            cookie.path,
++            cookie.name,
++            cookie.value,
++            cookie.isSecure,
++            cookie.isHttpOnly,
++            cookie.isSession,
++            cookie.expiry,
++            originAttributes,
++            cookie.sameSite,
++            cookie.schemeMap,
++            cookie.isPartitioned
++          );
++          copied++;
++        } catch (e) {
++          warn`Could not copy cookie ${cookie.name}: ${e}`;
++        }
++      }
++    } catch (e) {
++      aCallback.onError(`Could not copy cookies: ${e}`);
++      return;
++    }
++    aCallback.onSuccess({ copied });
++  },
++
++  clearDefaultContextData(aFlags, aCallback) {
++    let flags = convertFlags(aFlags);
++    const pattern = JSON.stringify({ geckoViewSessionContextId: "" });
++    if (flags & Ci.nsIClearDataService.CLEAR_COOKIES) {
++      Services.cookies.removeCookiesWithOriginAttributes(pattern);
++      flags &= ~Ci.nsIClearDataService.CLEAR_COOKIES;
++    }
++    if (flags & Ci.nsIClearDataService.CLEAR_DOM_QUOTA) {
++      Services.qms.clearStoragesForOriginAttributesPattern(pattern);
++      flags &= ~Ci.nsIClearDataService.CLEAR_DOM_QUOTA;
++    }
++    new Promise(resolve => {
++      if (flags) {
++        Services.clearData.deleteData(flags, resolve);
++      } else {
++        resolve();
++      }
++    }).then(() => {
++      aCallback?.onSuccess();
++    });
++  },
++
++  clearBaseDomainData(aBaseDomain, aFlags, aCallback, aDefaultContextOnly) {
+     // Ensure we have a site at this point.
+     let schemelessSite = Services.eTLD.getSchemelessSiteFromHost(aBaseDomain);
+     new Promise(resolve => {
+       Services.clearData.deleteDataFromSite(
+         schemelessSite,
+-        {},
++        aDefaultContextOnly ? { geckoViewSessionContextId: "" } : {},
+         /* isUserRequest */ true,
+         convertFlags(aFlags),
+         resolve

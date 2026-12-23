@@ -6,7 +6,24 @@ name: Build the apps and gather the release
 on:
   push:
     branches: [main]
-    paths-ignore: ["ViPER/**", ".github/workflows/viper-ios12.yml"]
+    # ViPER has its own build; FireGecko (app/, browser/, engine/, patches/,
+    # tools/) its own workflows, and its IPA isn't gathered from here yet.
+    paths-ignore:
+      - "ViPER/**"
+      - ".github/workflows/viper-ios12.yml"
+      - "app/**"
+      - "browser/**"
+      - "engine/**"
+      - "patches/**"
+      - "tools/**"
+      - ".gitmodules"
+      - "LICENSE.firefox"
+      - "docs/FIREGECKO-*"
+      - ".github/workflows/firegecko-ios12.yml"
+      - ".github/workflows/build-gecko.yml"
+      - ".github/workflows/ff36.yml"
+      - ".github/workflows/ios12-diagnostics.yml"
+      - ".github/workflows/scripts/**"
   # A new ViPER build gathers the release again once it is published.
   workflow_run:
     workflows: ["ViPER Player (iOS 12)"]

@@ -1,0 +1,24 @@
+diff --git a/memory/build/Mutex.h b/memory/build/Mutex.h
+index 995d5543972a..57bcf49105aa 100644
+--- a/memory/build/Mutex.h
++++ b/memory/build/Mutex.h
+@@ -114,9 +114,19 @@ struct MOZ_CAPABILITY("mutex") Mutex
+     // kernel to spin on a contested lock if the owning thread is running on
+     // the same physical core (presumably only on x86 CPUs given that ARM
+     // macs don't have cores capable of SMT).
++#  if defined(XP_IOS)
++    // FireGecko for iOS 12: OS_UNFAIR_LOCK_ADAPTIVE_SPIN only exists from
++    // iOS 13, and libplatform on iOS 12 aborts on it ("BUG IN CLIENT OF
++    // LIBPLATFORM: Invalid options") at the first allocation. It only helps
++    // CPUs with SMT (see above), which iPhones and iPads don't have.
++    // OS_UNFAIR_LOCK_DATA_SYNCHRONIZATION exists from iOS 11.
++    os_unfair_lock_lock_with_options(&mMutex,
++                                     OS_UNFAIR_LOCK_DATA_SYNCHRONIZATION);
++#  else
+     os_unfair_lock_lock_with_options(
+         &mMutex,
+         OS_UNFAIR_LOCK_DATA_SYNCHRONIZATION | OS_UNFAIR_LOCK_ADAPTIVE_SPIN);
++#  endif
+ #else
+     pthread_mutex_lock(&mMutex);
+ #endif
