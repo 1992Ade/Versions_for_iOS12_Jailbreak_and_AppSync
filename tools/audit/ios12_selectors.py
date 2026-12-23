@@ -73,7 +73,10 @@ def header_selectors(sdk):
                         selectors.add(word.group(0))
             for match in re.finditer(r"@property\s*(\(([^)]*)\))?([^;]+);", text):
                 attributes = match.group(2) or ""
-                names = re.findall(r"\w+", strip_parens(match.group(3)))
+                # The name is the last identifier that isn't a bare macro
+                # (__TVOS_PROHIBITED, NS_AVAILABLE_IOS, API_UNAVAILABLE...).
+                names = [n for n in re.findall(r"\w+", strip_parens(match.group(3)))
+                         if not (n.startswith("__") or re.fullmatch(r"[A-Z0-9_]+", n))]
                 if not names:
                     continue
                 prop = names[-1]
