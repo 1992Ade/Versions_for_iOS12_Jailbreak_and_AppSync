@@ -256,6 +256,22 @@ void FGCrashCatcherInstall(void) {
   NSSetUncaughtExceptionHandler(UncaughtHandler);
   FGBreadcrumb([NSString stringWithFormat:@"launch: %@", [Header() stringByReplacingOccurrencesOfString:@"\n" withString:@" · "]]);
   RecordImages();
+  // Where the app's files go: Gecko's profile follows NSHomeDirectory(). Files
+  // locked outside the app's own container get it killed when suspended
+  // (0xdead10cc, "locked system files").
+  NSString *container = @"?";
+  Class proxyClass = NSClassFromString(@"LSApplicationProxy");
+  if ([proxyClass respondsToSelector:NSSelectorFromString(@"applicationProxyForIdentifier:")]) {
+    @try {
+      id proxy = [proxyClass performSelector:NSSelectorFromString(@"applicationProxyForIdentifier:")
+                               withObject:NSBundle.mainBundle.bundleIdentifier];
+      NSURL *url = [proxy valueForKey:@"dataContainerURL"];
+      container = url.path ?: @"none";
+    } @catch (__unused id ignored) {
+    }
+  }
+  FGBreadcrumb([NSString stringWithFormat:@"home: HOME=%s · NSHomeDirectory=%@ · data container=%@",
+                                          getenv("HOME") ?: "-", NSHomeDirectory(), container]);
 }
 
 void FGBreadcrumb(NSString *step) {

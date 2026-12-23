@@ -70,12 +70,30 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
         }
     }
 
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+
     func applicationDidEnterBackground(_ application: UIApplication) {
+        FGBreadcrumb("background")
+        // Time for Gecko to finish its writes before the suspension, as the
+        // TrollStore app (Reynard's SessionManager) does.
+        if backgroundTask == .invalid {
+            backgroundTask = application.beginBackgroundTask(withName: "Gecko state") { [weak self] in
+                FGBreadcrumb("background time over: suspended")
+                self?.endBackgroundTask()
+            }
+        }
         browser?.saveTabs()
         FGCrashCatcherMarkCleanExit()
     }
 
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
+    }
+
     func applicationWillEnterForeground(_ application: UIApplication) {
+        endBackgroundTask()
         FGBreadcrumb("foreground")
     }
 
