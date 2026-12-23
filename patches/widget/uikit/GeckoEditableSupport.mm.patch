@@ -3,7 +3,7 @@ new file mode 100644
 index 000000000000..428307c588af
 --- /dev/null
 +++ b/widget/uikit/GeckoEditableSupport.mm
-@@ -0,0 +1,4491 @@
+@@ -0,0 +1,4497 @@
 +/* This Source Code Form is subject to the terms of the Mozilla Public
 + * License, v. 2.0. If a copy of the MPL was not distributed with this
 + * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
@@ -1777,15 +1777,21 @@ index 000000000000..428307c588af
 +  MOZ_RELEASE_ASSERT(traitsClass);
 +  mEditable.mTextInputTraits = [[traitsClass alloc] init];
 +
-+  mEditable.mEditableTextInteraction = [[UITextInteraction
-+      textInteractionForMode:UITextInteractionModeEditable] retain];
-+  mEditable.mEditableTextInteraction.textInput = self;
-+  mEditable.mEditableTextInteraction.delegate = self;
++  // UITextInteraction is public from iOS 13. iOS 12 has a private class of
++  // that name without +textInteractionForMode: (unrecognized selector at
++  // launch), so below iOS 13 there are no text interactions (nil): typing
++  // still goes through UITextInput.
++  if (@available(iOS 13.0, *)) {
++    mEditable.mEditableTextInteraction = [[UITextInteraction
++        textInteractionForMode:UITextInteractionModeEditable] retain];
++    mEditable.mEditableTextInteraction.textInput = self;
++    mEditable.mEditableTextInteraction.delegate = self;
 +
-+  mEditable.mReadOnlyTextInteraction = [[UITextInteraction
-+      textInteractionForMode:UITextInteractionModeNonEditable] retain];
-+  mEditable.mReadOnlyTextInteraction.textInput = self;
-+  mEditable.mReadOnlyTextInteraction.delegate = self;
++    mEditable.mReadOnlyTextInteraction = [[UITextInteraction
++        textInteractionForMode:UITextInteractionModeNonEditable] retain];
++    mEditable.mReadOnlyTextInteraction.textInput = self;
++    mEditable.mReadOnlyTextInteraction.delegate = self;
++  }
 +
 +  [self setupDragDropInteractions];
 +  [self updateTextInteractions];

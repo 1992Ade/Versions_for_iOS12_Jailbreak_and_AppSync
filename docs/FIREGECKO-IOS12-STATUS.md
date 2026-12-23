@@ -37,7 +37,12 @@ Run **51193797114** (version 1.7.3) passed. Its artifact is `FireGecko-Jailbreak
 1. dyld `___chkstk_darwin` missing. Fixed with a ret-only stub.
 2. libplatform "Invalid options" (mozjemalloc `OS_UNFAIR_LOCK_ADAPTIVE_SPIN`). Fixed in `patches/memory/build/Mutex.h.patch`.
 3. `abort` in `free` in `GeckoJIT.init` (`DispatchQueue(label:)`). Fixed with NSLock plus `DispatchQueue.global`.
-4. `abort` in `free` in `GeckoEventDispatcherWrapper.activate()`. Fixed by compiling the Swift for iOS 12 (above). **Waiting for the device test.**
+4. `abort` in `free` in `GeckoEventDispatcherWrapper.activate()`. Fixed by compiling the Swift for iOS 12 (above). Confirmed on the device (2026-12-23): launch goes further.
+5. Unrecognized selector `+[UITextInteraction textInteractionForMode:]` (XUL, `GeckoEditableSupport.mm`, called from `BrowserTab.didMoveToWindow()` at launch). iOS 12 has a *private* `UITextInteraction` class without this method, so the symbol check passed. Fixed: the text interactions are only created from iOS 13 (`@available`); below that they are nil (typing still works through UITextInput; no native selection handles/loupe). **Waiting for the device test.**
+   - Lesson: the symbol check can't see Objective-C selectors that iOS 12 lacks; other such crashes are possible.
+
+### Symbolizing a crash (no macOS runner needed)
+The IPA's XUL and app binary are stripped. Workflow `.github/workflows/symbolize.yml` (Ubuntu): edit `tools/symbolize/request.env` (`RUN_ID`, `ARTIFACT`, `LOOKUPS="Frameworks/XUL:<offset> FireGecko:<offset>"`, offset = address minus load address, decimal or hex) and push it on `firegecko`. It prints the nearest exported symbol and, with `tools/symbolize/disasm.py`, the instructions before the address with the Objective-C selectors used (an unknown selector names the iOS 13+ API at fault).
 
 The symbol check had also found these, fixed before any device crash:
 - `objc_opt_*`;
