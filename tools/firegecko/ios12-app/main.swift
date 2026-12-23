@@ -17,13 +17,33 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        FGBreadcrumb("didFinishLaunching")
         let window = UIWindow(frame: UIScreen.main.bounds)
+        self.window = window
+        // The report on a crashed previous run comes before the browser, so it
+        // can be read and copied even if the browser crashes again at launch.
+        if let report = FGCrashCatcherTakePendingReport() {
+            FGBreadcrumb("showing the previous run's crash report")
+            GeckoDiagnostics.log("crash", "previous run: " + (report.split(separator: "\n").dropFirst().first.map(String.init) ?? "?"))
+            window.rootViewController = CrashReportViewController(report: report) { [weak self] in
+                self?.startBrowser()
+            }
+            window.makeKeyAndVisible()
+        } else {
+            startBrowser()
+        }
+        return true
+    }
+
+    private func startBrowser() {
+        guard let window else { return }
+        FGBreadcrumb("browser: creating")
         let browser = BrowserViewController()
         window.rootViewController = browser
-        window.makeKeyAndVisible()
-        self.window = window
         self.browser = browser
-        return true
+        FGBreadcrumb("browser: showing the window")
+        window.makeKeyAndVisible()
+        FGBreadcrumb("browser: on screen")
     }
 
     func application(_ app: UIApplication, open url: URL,
@@ -52,14 +72,21 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         browser?.saveTabs()
+        FGCrashCatcherMarkCleanExit()
+    }
+
+    func applicationWillEnterForeground(_ application: UIApplication) {
+        FGBreadcrumb("foreground")
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
         browser?.saveTabs()
+        FGCrashCatcherMarkCleanExit()
         GeckoRuntime.applicationWillTerminate()
     }
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
+        FGBreadcrumb("memory warning")
         GeckoRuntime.applicationDidReceiveMemoryWarning()
     }
 }
@@ -76,10 +103,15 @@ private func configureUnsandboxedAppDataDirectories() {
     setenv("MOZ_LOCAL_APP_DATA", appData.path, 1)
 }
 
+// First: exceptions and the launch steps are recorded from here on.
+FGCrashCatcherInstall()
+
 if #available(iOS 14.0, *) {} else if getEntitlementValue("com.apple.private.security.no-sandbox") {
     configureUnsandboxedAppDataDirectories()
 }
 // JIT for content processes through the bundled ptrace helper when the app
 // runs unsandboxed; otherwise each content process is told to run without JIT.
+FGBreadcrumb("GeckoJIT: starting")
 GeckoJIT.shared.start()
+FGBreadcrumb("GeckoRuntime.main")
 GeckoRuntime.main(argc: CommandLine.argc, argv: CommandLine.unsafeArgv, appDelegateClass: FireGeckoAppDelegate.self)

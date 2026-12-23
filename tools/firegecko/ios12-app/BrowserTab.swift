@@ -103,16 +103,26 @@ final class BrowserTab: UIView {
 
     func openSessionIfNeeded() {
         guard !session.isOpen() else { return }
+        FGBreadcrumb("tab: preferences")
         GeckoRuntimePreferences.applyOnce()
+        FGBreadcrumb("tab: session.open")
         session.open(windowId: pendingWindowId)
+        FGBreadcrumb("tab: attaching the session to the view")
         geckoView.session = session
+        FGBreadcrumb("tab: session ready")
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        FGBreadcrumb("tab: didMoveToWindow (window: \(window != nil))")
         openSessionIfNeeded()
+        FGBreadcrumb("tab: setActive(\(window != nil))")
         session.setActive(window != nil)
-        if window != nil { session.setFocused(true) }
+        if window != nil {
+            FGBreadcrumb("tab: setFocused")
+            session.setFocused(true)
+        }
+        FGBreadcrumb("tab: didMoveToWindow done")
     }
 
     // MARK: - Navigation

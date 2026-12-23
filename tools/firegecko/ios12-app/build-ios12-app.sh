@@ -83,6 +83,8 @@ INCLUDES=(
 echo "== Entitlement and root spawn helpers (Objective-C)"
 xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -isysroot "$SDK" -fobjc-arc -fmodules -O2 \
 	-c "$APP_SRC/GeckoUtils.m" -o "$BUILD_DIR/GeckoUtils.o"
+xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -isysroot "$SDK" -fobjc-arc -fmodules -O2 \
+	-c "$APP_SRC/CrashCatcher.m" -o "$BUILD_DIR/CrashCatcher.o"
 
 echo "== FireGecko app"
 xcrun --sdk iphoneos swiftc \
@@ -95,7 +97,7 @@ xcrun --sdk iphoneos swiftc \
 	-lmozglue -lnss3 -lfreebl3 -lsoftokn3 -llgpllibs -lmozavcodec -lmozavutil -lgkcodecs \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks \
 	-Xlinker -rpath -Xlinker @executable_path/Frameworks/GeckoView.framework \
-	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$CHKSTK" "$OBJC_OPT" -o "$APP/$APP_NAME"
+	"$APP_SRC"/*.swift "$BUILD_DIR/GeckoUtils.o" "$BUILD_DIR/CrashCatcher.o" "$CHKSTK" "$OBJC_OPT" -o "$APP/$APP_NAME"
 
 cp "$APP_SRC/Info.plist" "$APP/Info.plist"
 $PB -c "Set :CFBundleVersion ${GITHUB_RUN_NUMBER:-1}" "$APP/Info.plist"

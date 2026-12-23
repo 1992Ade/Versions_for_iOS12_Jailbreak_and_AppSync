@@ -2,3 +2,4 @@
 // entitlement / root spawn helpers for FireGecko on iOS 12.
 #import <GeckoView/IOSBootstrap.h>
 #import "GeckoUtils.h"
+#import "CrashCatcher.h"

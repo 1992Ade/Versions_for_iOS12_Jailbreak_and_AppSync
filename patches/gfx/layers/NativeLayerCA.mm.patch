@@ -35,7 +35,7 @@ index 5833152d1932..142b5c9c5d30 100644
  namespace mozilla {
  namespace layers {
  
-@@ -150,6 +169,93 @@ NativeLayerRootCA::CreateForCALayer(CALayer* aLayer) {
+@@ -150,6 +169,99 @@ NativeLayerRootCA::CreateForCALayer(CALayer* aLayer) {
    return layerRoot.forget();
  }
  
@@ -70,6 +70,12 @@ index 5833152d1932..142b5c9c5d30 100644
 +  RefPtr<MacIOSurface> surface = MacIOSurface::CreateIOSurface(
 +      aSize.width, aSize.height, MacIOSurface::AllowAlpha::No);
 +  if (!surface) {
++    return nullptr;
++  }
++
++  // +[CARenderer rendererWithMTLTexture:options:] isn't declared before
++  // iOS 13: no snapshot rather than an unrecognized selector on iOS 12.
++  if (![CARenderer respondsToSelector:@selector(rendererWithMTLTexture:options:)]) {
 +    return nullptr;
 +  }
 +
@@ -129,7 +135,7 @@ index 5833152d1932..142b5c9c5d30 100644
  NativeLayerRootCA::NativeLayerRootCA(CALayer* aLayer)
      : mMutex("NativeLayerRootCA"), mOnscreenRootCALayer([aLayer retain]) {}
  
-@@ -166,6 +272,10 @@ NativeLayerRootCA::~NativeLayerRootCA() {
+@@ -166,6 +278,10 @@ NativeLayerRootCA::~NativeLayerRootCA() {
  
    [mOnscreenRootCALayer release];
    [mOffscreenRootCALayer release];
@@ -140,7 +146,7 @@ index 5833152d1932..142b5c9c5d30 100644
  }
  
  already_AddRefed<NativeLayer> NativeLayerRootCA::CreateLayer(
-@@ -249,6 +359,15 @@ void NativeLayerRootCA::SetLayers(
+@@ -249,6 +365,15 @@ void NativeLayerRootCA::SetLayers(
    }
  }
  
@@ -156,7 +162,7 @@ index 5833152d1932..142b5c9c5d30 100644
  void NativeLayerRootCA::SetBackingScale(float aBackingScale) {
    MutexAutoLock lock(mMutex);
  
-@@ -280,18 +399,45 @@ bool NativeLayerRootCA::AreOffMainThreadCommitsSuspended() {
+@@ -280,18 +405,45 @@ bool NativeLayerRootCA::AreOffMainThreadCommitsSuspended() {
  }
  
  bool NativeLayerRootCA::CommitToScreen() {
@@ -202,7 +208,7 @@ index 5833152d1932..142b5c9c5d30 100644
    mCommitPending = false;
  
    if (StaticPrefs::gfx_webrender_debug_dump_native_layer_tree_to_file()) {
-@@ -325,6 +471,24 @@ bool NativeLayerRootCA::CommitToScreen() {
+@@ -325,6 +477,24 @@ bool NativeLayerRootCA::CommitToScreen() {
      EmitTelemetryForVideoLowPower(videoLowPower);
    }
  
@@ -227,7 +233,7 @@ index 5833152d1932..142b5c9c5d30 100644
    return true;
  }
  
-@@ -365,6 +529,23 @@ void NativeLayerRootCA::CommitOffscreen(CALayer* aRootCALayer) {
+@@ -365,6 +535,23 @@ void NativeLayerRootCA::CommitOffscreen(CALayer* aRootCALayer) {
    mMutatedOffscreenLayerStructure = false;
  }
  
@@ -251,7 +257,7 @@ index 5833152d1932..142b5c9c5d30 100644
  void NativeLayerRootCA::SetMutatedLayerStructure() {
    mMutatedOnscreenLayerStructure = true;
    mMutatedOffscreenLayerStructure = true;
-@@ -430,9 +611,40 @@ void NativeLayerRootCA::CommitRepresentation(
+@@ -430,9 +617,40 @@ void NativeLayerRootCA::CommitRepresentation(
      }
    }
  
@@ -292,7 +298,7 @@ index 5833152d1932..142b5c9c5d30 100644
  }
  
  SnapshotterCADelegate::~SnapshotterCADelegate() = default;
-@@ -501,8 +713,48 @@ void NativeLayerRootCA::SetWindowIsFullscreen(bool aFullscreen) {
+@@ -501,8 +719,48 @@ void NativeLayerRootCA::SetWindowIsFullscreen(bool aFullscreen) {
    }
  }
  
@@ -342,7 +348,7 @@ index 5833152d1932..142b5c9c5d30 100644
      return true;
    }
    size_t componentCount = CGColorGetNumberOfComponents(aColor);
-@@ -815,10 +1067,18 @@ NativeLayerCA::NativeLayerCA(bool aIsOpaque)
+@@ -815,10 +1073,18 @@ NativeLayerCA::NativeLayerCA(bool aIsOpaque)
  
  CGColorRef CGColorCreateForDeviceColor(const gfx::DeviceColor& aColor) {
    if (StaticPrefs::gfx_color_management_native_srgb()) {
@@ -362,7 +368,7 @@ index 5833152d1932..142b5c9c5d30 100644
  }
  
  NativeLayerCA::NativeLayerCA(gfx::DeviceColor aColor)
-@@ -1265,7 +1525,7 @@ static NSString* NSStringForOSType(OSType type) {
+@@ -1265,7 +1531,7 @@ static NSString* NSStringForOSType(OSType type) {
      NSLog(@"ColorSpace is %@.\n", colorSpace);
  #endif
  
@@ -371,7 +377,7 @@ index 5833152d1932..142b5c9c5d30 100644
        CFDictionaryRef bufferAttachments =
            CVBufferCopyAttachments(aBuffer, kCVAttachmentMode_ShouldPropagate);
        NSLog(@"Buffer attachments are %@.\n", bufferAttachments);
-@@ -1533,6 +1793,14 @@ bool NativeLayerCA::ApplyChanges(WhichRepresentation aRepresentation,
+@@ -1533,6 +1799,14 @@ bool NativeLayerCA::ApplyChanges(WhichRepresentation aRepresentation,
    return updateSucceeded;
  }
  
@@ -386,7 +392,7 @@ index 5833152d1932..142b5c9c5d30 100644
  CALayer* NativeLayerCA::UnderlyingCALayer(WhichRepresentation aRepresentation) {
    MutexAutoLock lock(mMutex);
    return GetRepresentation(aRepresentation).UnderlyingCALayer();
-@@ -1545,7 +1813,8 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
+@@ -1545,7 +1819,8 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
    AVSampleBufferDisplayLayer* videoLayer =
        (AVSampleBufferDisplayLayer*)mContentCALayer;
  
@@ -396,7 +402,7 @@ index 5833152d1932..142b5c9c5d30 100644
      if (videoLayer.requiresFlushToResumeDecoding) {
        [videoLayer flush];
      }
-@@ -1651,6 +1920,11 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
+@@ -1651,6 +1926,11 @@ bool NativeLayerCARepresentation::EnqueueSurface(IOSurfaceRef aSurfaceRef,
    if (osValue != noErr) {
      MOZ_ASSERT(sampleBuffer == nullptr,
                 "Failed call shouldn't allocate memory.");
@@ -408,7 +414,7 @@ index 5833152d1932..142b5c9c5d30 100644
  #ifdef NIGHTLY_BUILD
      if (StaticPrefs::gfx_core_animation_specialize_video_log()) {
        NSLog(@"VIDEO_LOG: EnqueueSurface failed on allocating sample buffer.");
-@@ -1825,15 +2099,18 @@ bool NativeLayerCARepresentation::ApplyChanges(
+@@ -1825,15 +2105,18 @@ bool NativeLayerCARepresentation::ApplyChanges(
          [(AVSampleBufferDisplayLayer*)mContentCALayer
              setControlTimebase:timebase];
          CFRelease(timebase);
@@ -430,7 +436,7 @@ index 5833152d1932..142b5c9c5d30 100644
            [mRoundedClipCALayer addSublayer:mProtectedBackingLayer];
          }
        } else {
-@@ -1872,10 +2149,10 @@ bool NativeLayerCARepresentation::ApplyChanges(
+@@ -1872,10 +2155,10 @@ bool NativeLayerCARepresentation::ApplyChanges(
      mOpaquenessTintLayer.contentsGravity = kCAGravityTopLeft;
      if (aIsOpaque) {
        mOpaquenessTintLayer.backgroundColor =

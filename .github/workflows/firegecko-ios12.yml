@@ -14,6 +14,8 @@ on:
       - 'tools/firegecko/ff36/**'
       - '.github/workflows/ff36.yml'
       - 'tools/symbolize/**'
+      - 'tools/audit/request.env'
+      - '.github/workflows/audit-ios12.yml'
       - '.github/workflows/symbolize.yml'
   workflow_dispatch:
 
@@ -132,3 +134,24 @@ jobs:
           name: FireGecko-Jailbreak-AppSync.ipa
           path: dist/FireGecko-*-Jailbreak-AppSync.ipa
           if-no-files-found: error
+
+  # Selector audit of the IPA (Ubuntu): methods iOS 12 may lack.
+  audit:
+    name: iOS 12 selector audit
+    needs: app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FireGecko-Jailbreak-AppSync.ipa
+          path: artifact
+      - name: Audit
+        env:
+          AUDIT_OUT: ios12-selector-audit.txt
+        run: tools/audit/run-audit.sh "$(find artifact -name '*.ipa' | head -1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios12-selector-audit
+          path: ios12-selector-audit.txt
+

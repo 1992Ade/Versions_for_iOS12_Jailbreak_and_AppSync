@@ -2,7 +2,7 @@ diff --git a/third_party/libwebrtc/sdk/objc/components/capturer/RTCCameraVideoCa
 index 60b1dbbfb5a2..f646e5c9f762 100644
 --- a/third_party/libwebrtc/sdk/objc/components/capturer/RTCCameraVideoCapturer.m
 +++ b/third_party/libwebrtc/sdk/objc/components/capturer/RTCCameraVideoCapturer.m
-@@ -19,12 +19,63 @@
+@@ -19,12 +19,68 @@
  #import "helpers/UIDevice+RTCDevice.h"
  #endif
  
@@ -14,6 +14,11 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  
 +#if TARGET_OS_IPHONE
 +static UIWindowScene *RTCActiveWindowScene(void) {
++  // Scenes are iOS 13+: on iOS 12, nil (the status bar orientation is used).
++  if (@available(iOS 13.0, *)) {
++  } else {
++    return nil;
++  }
 +  NSSet<UIScene *> *connectedScenes = UIApplication.sharedApplication.connectedScenes;
 +  for (UIScene *scene in connectedScenes) {
 +    if (![scene isKindOfClass:[UIWindowScene class]]) {
@@ -67,7 +72,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  @interface RTC_OBJC_TYPE (RTCCameraVideoCapturer)
  ()<AVCaptureVideoDataOutputSampleBufferDelegate> @property(nonatomic, readonly)
      dispatch_queue_t frameQueue;
-@@ -41,9 +92,8 @@ @implementation RTC_OBJC_TYPE (RTCCameraVideoCapturer) {
+@@ -41,9 +97,8 @@ @implementation RTC_OBJC_TYPE (RTCCameraVideoCapturer) {
    AVCaptureSession *_captureSession;
    FourCharCode _preferredOutputPixelFormat;
    FourCharCode _outputPixelFormat;
@@ -78,7 +83,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
    BOOL _generatingOrientationNotifications;
  #endif
  }
-@@ -81,8 +131,10 @@ - (instancetype)initWithDelegate:
+@@ -81,8 +136,10 @@ - (instancetype)initWithDelegate:
      }
      NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
  #if TARGET_OS_IPHONE
@@ -91,7 +96,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
      [center addObserver:self
                 selector:@selector(deviceOrientationDidChange:)
                     name:UIDeviceOrientationDidChangeNotification
-@@ -99,6 +151,10 @@ - (instancetype)initWithDelegate:
+@@ -99,6 +156,10 @@ - (instancetype)initWithDelegate:
                 selector:@selector(handleApplicationDidBecomeActive:)
                     name:UIApplicationDidBecomeActiveNotification
                   object:[UIApplication sharedApplication]];
@@ -102,7 +107,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  #endif
      [center addObserver:self
                 selector:@selector(handleCaptureSessionRuntimeError:)
-@@ -134,15 +190,25 @@ - (void)dealloc {
+@@ -134,15 +195,25 @@ - (void)dealloc {
  }
  
  + (NSArray<AVCaptureDeviceType> *)defaultCaptureDeviceTypes {
@@ -130,7 +135,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  }
  
  + (NSArray<AVCaptureDeviceFormat *> *)supportedFormatsForDevice:
-@@ -175,6 +241,16 @@ - (void)startCaptureWithDevice:(AVCaptureDevice *)device
+@@ -175,6 +246,16 @@ - (void)startCaptureWithDevice:(AVCaptureDevice *)device
               completionHandler:(nullable void (^)(NSError *_Nullable error))
                                     completionHandler {
    _willBeRunning = YES;
@@ -147,7 +152,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
    [RTC_OBJC_TYPE(RTCDispatcher)
        dispatchAsyncOnType:RTCDispatcherTypeCaptureSession
                      block:^{
-@@ -193,6 +269,9 @@ - (void)startCaptureWithDevice:(AVCaptureDevice *)device
+@@ -193,6 +274,9 @@ - (void)startCaptureWithDevice:(AVCaptureDevice *)device
  #endif
  
                        self.currentDevice = device;
@@ -157,7 +162,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  
                        NSError *error = nil;
                        if (![self.currentDevice lockForConfiguration:&error]) {
-@@ -252,10 +331,11 @@ - (void)stopCaptureWithCompletionHandler:
+@@ -252,10 +336,11 @@ - (void)stopCaptureWithCompletionHandler:
  
  #if TARGET_OS_IPHONE
  - (void)deviceOrientationDidChange:(NSNotification *)notification {
@@ -170,7 +175,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
                      }];
  }
  #endif
-@@ -278,55 +358,15 @@ - (void)captureOutput:(AVCaptureOutput *)captureOutput
+@@ -278,55 +363,15 @@ - (void)captureOutput:(AVCaptureOutput *)captureOutput
      return;
    }
  
@@ -228,7 +233,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
                                                 timeStampNs:timeStampNs];
    [self.delegate capturer:self didCaptureVideoFrame:videoFrame];
  }
-@@ -443,9 +483,11 @@ - (void)handleNonFatalError {
+@@ -443,9 +488,11 @@ - (void)handleNonFatalError {
  #pragma mark - UIApplication notifications
  
  - (void)handleApplicationDidBecomeActive:(NSNotification *)notification {
@@ -240,7 +245,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
                        if (self.isRunning && !self.captureSession.isRunning) {
                          RTCLog(@"Restarting capture session on active.");
                          [self.captureSession startRunning];
-@@ -505,23 +547,23 @@ - (void)setupVideoDataOutput {
+@@ -505,23 +552,23 @@ - (void)setupVideoDataOutput {
    _outputPixelFormat = _preferredOutputPixelFormat;
    videoDataOutput.videoSettings =
        @{(NSString *)kCVPixelBufferPixelFormatTypeKey : pixelFormat};
@@ -271,7 +276,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
    // Update videoSettings with dimensions, as some virtual cameras, e.g. Snap
    // Camera, may not work otherwise.
    CMVideoDimensions dimensions =
-@@ -531,6 +573,7 @@ - (void)updateVideoDataOutputPixelFormat:(AVCaptureDeviceFormat *)format {
+@@ -531,6 +578,7 @@ - (void)updateVideoDataOutputPixelFormat:(AVCaptureDeviceFormat *)format {
      (id)kCVPixelBufferHeightKey : @(dimensions.height),
      (id)kCVPixelBufferPixelFormatTypeKey : @(_outputPixelFormat),
    };
@@ -279,7 +284,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
  }
  
  #pragma mark - Private, called inside capture queue
-@@ -543,6 +586,7 @@ - (void)updateDeviceCaptureFormat:(AVCaptureDeviceFormat *)format
+@@ -543,6 +591,7 @@ - (void)updateDeviceCaptureFormat:(AVCaptureDeviceFormat *)format
    @try {
      _currentDevice.activeFormat = format;
      _currentDevice.activeVideoMinFrameDuration = CMTimeMake(1, fps);
@@ -287,7 +292,7 @@ index 60b1dbbfb5a2..f646e5c9f762 100644
    } @catch (NSException *exception) {
      RTCLogError(@"Failed to set active format!\n User info:%@",
                  exception.userInfo);
-@@ -580,7 +624,25 @@ - (void)updateOrientation {
+@@ -580,7 +629,25 @@ - (void)updateOrientation {
                 isOnQueueForType:RTCDispatcherTypeCaptureSession],
             @"updateOrientation must be called on the capture queue.");
  #if TARGET_OS_IPHONE
