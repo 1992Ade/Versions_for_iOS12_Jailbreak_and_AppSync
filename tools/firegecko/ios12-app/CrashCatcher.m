@@ -207,7 +207,7 @@ static void InstallSignalHandlers(void) {
 
 /// Load address and UUID of the app's own images, to read offsets later.
 static void RecordImages(void) {
-  for (uint32_t i = 0; i < _dyld_get_image_count(); i++) {
+  for (uint32_t i = 0; i < _dyld_image_count(); i++) {
     const char *name = _dyld_get_image_name(i);
     if (!name || !strstr(name, ".app/")) continue;
     const char *slash = strrchr(name, '/');
