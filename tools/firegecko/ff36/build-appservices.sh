@@ -41,14 +41,37 @@ RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 export CARGO_BIN RUSTUP_HOME_DIR CARGO_HOME_DIR
 echo "cargo: $CARGO_BIN"
-# Xcode 15+'s linker rejects the rlibs of Rust 1.52 ("archive member 'lib.rmeta'
-# not a mach-o file") when cargo links the host build scripts and proc macros:
-# link those (aarch64-apple-darwin only) with the classic linker.
-HOST_CC="$WORK/host-cc-ld-classic.sh"
-printf '#!/bin/sh\nexec /usr/bin/cc -Wl,-ld_classic "$@"\n' > "$HOST_CC"
+# Xcode 15+'s linkers (ld_classic included) reject the rlibs of Rust 1.52 when
+# cargo links the host build scripts and proc macros: the rlib's metadata
+# member ("lib.rmeta") isn't an object file. The host linker (aarch64-apple-
+# darwin only; the iOS staticlib isn't linked by cargo) is a wrapper that links
+# copies of the rlibs without that member. rustc still reads the originals.
+HOST_CC="$WORK/host-cc-strip-rmeta.sh"
+cat > "$HOST_CC" <<'WRAPPER'
+#!/bin/bash
+cache="${TMPDIR:-/tmp}/rlib-without-rmeta"
+mkdir -p "$cache"
+args=()
+for arg in "$@"; do
+	if [[ "$arg" == *.rlib && -f "$arg" ]]; then
+		copy="$cache/$(printf '%s' "$arg" | shasum | cut -c1-16)-$(basename "$arg")"
+		if [[ ! -f "$copy" || "$arg" -nt "$copy" ]]; then
+			tmp="$copy.$$"
+			cp "$arg" "$tmp"
+			/usr/bin/ar d "$tmp" lib.rmeta 2>/dev/null
+			/usr/bin/ranlib "$tmp" 2>/dev/null
+			mv -f "$tmp" "$copy"
+		fi
+		args+=("$copy")
+	else
+		args+=("$arg")
+	fi
+done
+exec /usr/bin/cc "${args[@]}"
+WRAPPER
 chmod +x "$HOST_CC"
 echo 'int main(void){return 0;}' > "$WORK/t.c"
-"$HOST_CC" "$WORK/t.c" -o "$WORK/t" 2>&1 | grep -v "deprecated" || true
+"$HOST_CC" "$WORK/t.c" -o "$WORK/t"
 test -x "$WORK/t"
 export HOST_CC
 
