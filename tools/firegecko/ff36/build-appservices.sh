@@ -66,6 +66,13 @@ flag = "  -Dstatic_libs=1 \\\n"
 assert flag in s
 s = s.replace(flag, flag + "  -Ddisable_werror=1 \\\n", 1)
 open(p, "w").write(s)
+
+# No bitcode with Xcode 16.
+p = "libs/build-sqlcipher-ios.sh"
+s = open(p).read()
+assert "  -fembed-bitcode \\\n" in s
+s = s.replace("  -fembed-bitcode \\\n", "", 1)
+open(p, "w").write(s)
 PY
 grep -n 'disable_werror' libs/build-nss-ios.sh
 grep -n 'TARGET_ARCHS=\|IOS_MIN_SDK_VERSION=' libs/build-all-ios.sh
