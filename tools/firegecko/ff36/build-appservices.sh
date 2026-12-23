@@ -42,6 +42,8 @@ p = "libs/build-all-ios.sh"
 s = open(p).read()
 s = s.replace('IOS_MIN_SDK_VERSION="11.0"', 'IOS_MIN_SDK_VERSION="12.0"')
 s = s.replace('TARGET_ARCHS=("x86_64" "arm64")', 'TARGET_ARCHS=("arm64")')
+# The x86_64-only NSS libraries (simulator) aren't built.
+s = "\n".join(l for l in s.split("\n") if not l.rstrip().endswith('"x86_64"'))
 open(p, "w").write(s)
 
 p = "build-scripts/xc-universal-binary.sh"
