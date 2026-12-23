@@ -114,7 +114,7 @@ The job's steps:
 - Run 51196345150 failed in NSS (`-Werror`). Fixed.
 - Run 51198660777 got NSS built, then failed at the lipo of x86_64 libraries. Fixed.
 - Then SQLCipher bitcode was removed.
-- **Run 51284979941** (commit "SQLCipher without bitcode") is waiting for a macOS runner. It is the first one that can get past application-services.
+- Run 51284979941 (commit "SQLCipher without bitcode", rerun after a runner shortage) built NSS, SQLCipher and SwiftProtobuf, then failed in 2 s in the MozillaAppServices cargo phase. Mozilla's `xc-universal-binary.sh` and `xc-cargo.sh` call `~/.cargo/bin/cargo`, but on macos-15 rustup comes from Homebrew (`/opt/homebrew/opt/rustup/bin`). Fixed: `build-appservices.sh` writes the real cargo path (and `RUSTUP_HOME`/`CARGO_HOME`/`HOME`) into both scripts, and on failure prints the error lines and the last 120 lines of `appservices-build.log` (the grep filter used to hide them).
 - The Firefox 36 compile itself (Carthage, then Swift with Xcode 16, then the Gecko port) has **never run yet**. Expect several rounds:
   - Swift 5.3 code under the Swift 6 compiler;
   - iOS 18 SDK conflicts, for example `UIViewController.tab`;
