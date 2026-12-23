@@ -32,6 +32,8 @@ final class BrowserTab: UIView {
         return self.delegate?.presenter(for: self)
     })
     private var pendingWindowId: String?
+    /// Short id of this tab in the crash catcher's steps.
+    private(set) lazy var debugId = String(UInt(bitPattern: ObjectIdentifier(self).hashValue) & 0xFFFF, radix: 16)
     private(set) var isPopup = false
     weak var delegate: BrowserTabDelegate?
 
@@ -103,26 +105,26 @@ final class BrowserTab: UIView {
 
     func openSessionIfNeeded() {
         guard !session.isOpen() else { return }
-        FGBreadcrumb("tab: preferences")
+        FGBreadcrumb("tab \(debugId): preferences")
         GeckoRuntimePreferences.applyOnce()
-        FGBreadcrumb("tab: session.open")
+        FGBreadcrumb("tab \(debugId): session.open")
         session.open(windowId: pendingWindowId)
-        FGBreadcrumb("tab: attaching the session to the view")
+        FGBreadcrumb("tab \(debugId): attaching the session to the view")
         geckoView.session = session
-        FGBreadcrumb("tab: session ready")
+        FGBreadcrumb("tab \(debugId): session ready")
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        FGBreadcrumb("tab: didMoveToWindow (window: \(window != nil))")
+        FGBreadcrumb("tab \(debugId): didMoveToWindow (window: \(window != nil))")
         openSessionIfNeeded()
-        FGBreadcrumb("tab: setActive(\(window != nil))")
+        FGBreadcrumb("tab \(debugId): setActive(\(window != nil))")
         session.setActive(window != nil)
         if window != nil {
-            FGBreadcrumb("tab: setFocused")
+            FGBreadcrumb("tab \(debugId): setFocused")
             session.setFocused(true)
         }
-        FGBreadcrumb("tab: didMoveToWindow done")
+        FGBreadcrumb("tab \(debugId): didMoveToWindow done")
     }
 
     // MARK: - Navigation
@@ -134,6 +136,7 @@ final class BrowserTab: UIView {
     }
 
     func load(_ url: URL) {
+        FGBreadcrumb("tab \(debugId): load \(url.host ?? url.scheme ?? "?")")
         openSessionIfNeeded()
         beginLoading()
         applyWebsiteMode(for: url)
@@ -230,6 +233,7 @@ final class BrowserTab: UIView {
     }
 
     fileprivate func onPageStart(_ string: String) {
+        FGBreadcrumb("tab \(debugId): page start \(URL(string: string)?.host ?? String(string.prefix(12)))")
         webAppManifest = nil
         isLoading = true
         progress = 0.1
@@ -240,6 +244,7 @@ final class BrowserTab: UIView {
     }
 
     fileprivate func onPageStop(_ success: Bool) {
+        FGBreadcrumb("tab \(debugId): page stop (\(success ? "ok" : "failed"))")
         progress = 1
         isLoading = false
         changed()
@@ -343,10 +348,12 @@ final class BrowserTab: UIView {
     }
 
     fileprivate func onClose() {
+        FGBreadcrumb("tab \(debugId): closed by the page")
         delegate?.browserTabDidClose(self)
     }
 
     fileprivate func onCrash() {
+        FGBreadcrumb("tab \(debugId): content process crashed")
         GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
         isLoading = false
         changed()

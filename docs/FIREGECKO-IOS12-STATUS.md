@@ -48,6 +48,7 @@ Run **51193797114** (version 1.7.3) passed. Its artifact is `FireGecko-Jailbreak
    - every Objective-C exception is written at once with name, **reason** (the crash reports lack it) and stack as image + offset + UUID (`objc_setExceptionPreprocessor` + uncaught handler);
    - breadcrumbs: the launch steps (main, GeckoJIT, GeckoRuntime.main, didFinishLaunching, browser, tab session open/setActive/setFocused...) written as they happen; a clean exit is marked at background/termination;
    - files in `Caches/FireGeckoCrash/` and `/var/mobile/Documents/FireGecko/` (Filza);
+   - native crashes too (signal handler: signal, faulting address, pc/lr and stack as image + offset), the app's image load addresses at launch, and per-tab steps (tab id, new/select/close, load, page start/stop, content process crash);
    - next launch: if the previous run died (uncaught exception, or no clean exit), a screen shows the report **before the browser starts**, with Copy / Share / Continue, so a crash at launch can still be read. One line also goes to the diagnostic journal.
 
 ### Symbolizing a crash (no macOS runner needed)

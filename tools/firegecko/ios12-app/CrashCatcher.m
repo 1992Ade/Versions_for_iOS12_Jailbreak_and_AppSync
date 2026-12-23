@@ -6,6 +6,12 @@
 
 #import <UIKit/UIKit.h>
 #import <dlfcn.h>
+#import <execinfo.h>
+#import <signal.h>
+#import <sys/ucontext.h>
+#if defined(__arm64__)
+#import <mach/arm/thread_status.h>
+#endif
 #import <fcntl.h>
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
@@ -134,6 +140,83 @@ static void UncaughtHandler(NSException *exception) {
   if (gPreviousUncaughtHandler) gPreviousUncaughtHandler(exception);
 }
 
+// Native crashes (bad access, abort, Swift traps): the signal, the faulting
+// address, pc / lr as image + offset, and the stack, written straight to the
+// breadcrumb files, then the previous handler (Gecko's, the system's) runs.
+static const int kSignals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP};
+static struct sigaction gPreviousActions[NSIG];
+
+static void WriteRaw(const char *text) {
+  size_t length = strlen(text);
+  if (gBreadcrumbFD >= 0) write(gBreadcrumbFD, text, length);
+  if (gPublicBreadcrumbFD >= 0) write(gPublicBreadcrumbFD, text, length);
+}
+
+static void WriteAddress(const char *label, uintptr_t address) {
+  char line[400];
+  Dl_info info = {0};
+  if (address && dladdr((const void *)address, &info) && info.dli_fbase) {
+    const char *slash = info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
+    snprintf(line, sizeof line, "%s 0x%lx = %s + 0x%lx%s%s\n", label, (unsigned long)address,
+             slash ? slash + 1 : (info.dli_fname ?: "?"),
+             (unsigned long)(address - (uintptr_t)info.dli_fbase),
+             info.dli_sname ? "  " : "", info.dli_sname ?: "");
+  } else {
+    snprintf(line, sizeof line, "%s 0x%lx\n", label, (unsigned long)address);
+  }
+  WriteRaw(line);
+}
+
+static void SignalHandler(int signal, siginfo_t *info, void *context) {
+  char line[200];
+  snprintf(line, sizeof line, "=== signal %d (%s), address %p: the app stops ===\n", signal,
+           strsignal(signal), info ? info->si_addr : NULL);
+  WriteRaw(line);
+#if defined(__arm64__)
+  if (context) {
+    _STRUCT_MCONTEXT64 *mcontext = ((ucontext_t *)context)->uc_mcontext;
+    WriteAddress("pc", (uintptr_t)arm_thread_state64_get_pc(mcontext->__ss));
+    WriteAddress("lr", (uintptr_t)arm_thread_state64_get_lr(mcontext->__ss));
+  }
+#endif
+  void *frames[64];
+  int count = backtrace(frames, 64);
+  for (int i = 0; i < count; i++) {
+    char label[16];
+    snprintf(label, sizeof label, "#%d", i);
+    WriteAddress(label, (uintptr_t)frames[i]);
+  }
+  WriteRaw("=== end of signal ===\n");
+  // The previous handler, or the default one (the system's crash report).
+  sigaction(signal, &gPreviousActions[signal], NULL);
+  raise(signal);
+}
+
+static void InstallSignalHandlers(void) {
+  static char alternateStack[64 * 1024];
+  stack_t stack = {.ss_sp = alternateStack, .ss_size = sizeof alternateStack, .ss_flags = 0};
+  sigaltstack(&stack, NULL);
+  struct sigaction action = {0};
+  action.sa_sigaction = SignalHandler;
+  action.sa_flags = SA_SIGINFO | SA_ONSTACK;
+  sigemptyset(&action.sa_mask);
+  for (size_t i = 0; i < sizeof kSignals / sizeof kSignals[0]; i++) {
+    sigaction(kSignals[i], &action, &gPreviousActions[kSignals[i]]);
+  }
+}
+
+/// Load address and UUID of the app's own images, to read offsets later.
+static void RecordImages(void) {
+  for (uint32_t i = 0; i < _dyld_get_image_count(); i++) {
+    const char *name = _dyld_get_image_name(i);
+    if (!name || !strstr(name, ".app/")) continue;
+    const char *slash = strrchr(name, '/');
+    const struct mach_header *header = _dyld_get_image_header(i);
+    FGBreadcrumb([NSString stringWithFormat:@"image %s at %p (%@)", slash ? slash + 1 : name, header,
+                                            ImageUUID(header)]);
+  }
+}
+
 static int OpenAppend(NSString *path) {
   return open(path.fileSystemRepresentation, O_WRONLY | O_CREAT | O_APPEND, 0644);
 }
@@ -167,10 +250,12 @@ void FGCrashCatcherInstall(void) {
     gPublicBreadcrumbFD = OpenAppend([gPublicDirectory stringByAppendingPathComponent:@"breadcrumbs.txt"]);
   }
 
+  InstallSignalHandlers();
   gPreviousPreprocessor = objc_setExceptionPreprocessor(Preprocess);
   gPreviousUncaughtHandler = NSGetUncaughtExceptionHandler();
   NSSetUncaughtExceptionHandler(UncaughtHandler);
   FGBreadcrumb([NSString stringWithFormat:@"launch: %@", [Header() stringByReplacingOccurrencesOfString:@"\n" withString:@" · "]]);
+  RecordImages();
 }
 
 void FGBreadcrumb(NSString *step) {
@@ -196,6 +281,7 @@ NSString *FGCrashCatcherTakePendingReport(void) {
   NSString *breadcrumbs = ReadFile(@"breadcrumbs-previous.txt");
   NSString *exception = ReadFile(@"exception-previous.txt");
   BOOL uncaught = [exception containsString:@"UNCAUGHT"];
+  BOOL signaled = [breadcrumbs containsString:@"=== signal "];
   NSArray<NSString *> *steps = [breadcrumbs componentsSeparatedByString:@"\n"];
   NSString *lastStep = nil;
   for (NSString *step in steps.reverseObjectEnumerator) {
@@ -209,12 +295,14 @@ NSString *FGCrashCatcherTakePendingReport(void) {
 
   NSMutableString *report = [NSMutableString string];
   [report appendString:@"=== FireGecko: report on the previous run ===\n"];
-  [report appendString:uncaught ? @"The app stopped on an Objective-C exception.\n"
-                                : @"The previous run stopped before reaching the background (crash, or killed while open).\n"];
+  [report appendString:uncaught   ? @"The app stopped on an Objective-C exception.\n"
+                       : signaled ? @"The app stopped on a native crash (signal, see the steps).\n"
+                                  : @"The previous run stopped before reaching the background (crash, or killed while open).\n"];
   if (exception.length) {
     [report appendFormat:@"\n--- last exception thrown%@ ---\n%@\n", uncaught ? @" (uncaught)" : @" (it may have been caught)", exception];
   }
-  NSUInteger start = steps.count > 60 ? steps.count - 60 : 0;
+  // Images and launch first, then the last steps (with a signal's stack).
+  NSUInteger start = steps.count > 140 ? steps.count - 140 : 0;
   NSArray *lastSteps = [steps subarrayWithRange:NSMakeRange(start, steps.count - start)];
   [report appendFormat:@"\n--- last steps of the previous run ---\n%@\n", [lastSteps componentsJoinedByString:@"\n"]];
   WriteFile(@"FireGeckoCrash-last.txt", report);

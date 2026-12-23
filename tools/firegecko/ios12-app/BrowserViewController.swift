@@ -143,6 +143,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
         } else {
             tabs.append(tab)
         }
+        FGBreadcrumb("tabs: new tab \(tab.debugId)\(parent.map { " (opened by \($0.debugId))" } ?? ""), \(tabs.count) tabs")
         if let url { tab.load(url) }
         updateTabCount()
         return tab
@@ -150,6 +151,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
 
     func select(_ tab: BrowserTab) {
         guard selected !== tab else { return }
+        FGBreadcrumb("tabs: select \(tab.debugId)\(selected.map { " (was \($0.debugId))" } ?? "")")
         selected?.takeThumbnail()
         selected?.removeFromSuperview()
         selected = tab
@@ -170,6 +172,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
 
     func close(_ tab: BrowserTab) {
         guard let index = tabs.firstIndex(of: tab) else { return }
+        FGBreadcrumb("tabs: close \(tab.debugId)")
         tabs.remove(at: index)
         restoreURLs.removeValue(forKey: ObjectIdentifier(tab))
         if selected === tab {
