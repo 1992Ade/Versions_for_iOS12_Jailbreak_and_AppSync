@@ -41,6 +41,16 @@ RUSTUP_HOME_DIR="${RUSTUP_HOME:-$HOME/.rustup}"
 CARGO_HOME_DIR="${CARGO_HOME:-$HOME/.cargo}"
 export CARGO_BIN RUSTUP_HOME_DIR CARGO_HOME_DIR
 echo "cargo: $CARGO_BIN"
+# Xcode 15+'s linker rejects the rlibs of Rust 1.52 ("archive member 'lib.rmeta'
+# not a mach-o file") when cargo links the host build scripts and proc macros:
+# link those (aarch64-apple-darwin only) with the classic linker.
+HOST_CC="$WORK/host-cc-ld-classic.sh"
+printf '#!/bin/sh\nexec /usr/bin/cc -Wl,-ld_classic "$@"\n' > "$HOST_CC"
+chmod +x "$HOST_CC"
+echo 'int main(void){return 0;}' > "$WORK/t.c"
+"$HOST_CC" "$WORK/t.c" -o "$WORK/t" 2>&1 | grep -v "deprecated" || true
+test -x "$WORK/t"
+export HOST_CC
 
 # arm64 devices only (no simulator slice), iOS 12 minimum.
 python3 - <<'PY'
@@ -69,8 +79,9 @@ open(p, "w").write(s)
 # the rustup and cargo homes kept through env -i.
 import os
 cargo = os.environ["CARGO_BIN"]
-homes = ('RUSTUP_HOME="%s" CARGO_HOME="%s"'
-         % (os.environ["RUSTUP_HOME_DIR"], os.environ["CARGO_HOME_DIR"]))
+homes = ('RUSTUP_HOME="%s" CARGO_HOME="%s" CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER="%s"'
+         % (os.environ["RUSTUP_HOME_DIR"], os.environ["CARGO_HOME_DIR"],
+            os.environ["HOST_CC"]))
 for p in ("build-scripts/xc-universal-binary.sh", "build-scripts/xc-cargo.sh"):
     s = open(p).read()
     assert '"${HOME}"/.cargo/bin/cargo' in s, p

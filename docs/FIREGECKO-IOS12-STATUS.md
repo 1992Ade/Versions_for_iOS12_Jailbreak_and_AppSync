@@ -115,6 +115,7 @@ The job's steps:
 - Run 51198660777 got NSS built, then failed at the lipo of x86_64 libraries. Fixed.
 - Then SQLCipher bitcode was removed.
 - Run 51284979941 (commit "SQLCipher without bitcode", rerun after a runner shortage) built NSS, SQLCipher and SwiftProtobuf, then failed in 2 s in the MozillaAppServices cargo phase. Mozilla's `xc-universal-binary.sh` and `xc-cargo.sh` call `~/.cargo/bin/cargo`, but on macos-15 rustup comes from Homebrew (`/opt/homebrew/opt/rustup/bin`). Fixed: `build-appservices.sh` writes the real cargo path (and `RUSTUP_HOME`/`CARGO_HOME`/`HOME`) into both scripts, and on failure prints the error lines and the last 120 lines of `appservices-build.log` (the grep filter used to hide them).
+- Run 51291975632 (attempt 3, after two runner shortages) then failed linking the host build scripts (`syn`, `proc-macro2`): Xcode 15+'s linker rejects Rust 1.52's rlibs ("archive member 'lib.rmeta' not a mach-o file"). Fixed: cargo gets `CARGO_TARGET_AARCH64_APPLE_DARWIN_LINKER` = a wrapper running `cc -Wl,-ld_classic` (host only; the iOS staticlib isn't linked by cargo). If Xcode 16.4 ever lacks `-ld_classic`, the script stops early at its test link.
 - The Firefox 36 compile itself (Carthage, then Swift with Xcode 16, then the Gecko port) has **never run yet**. Expect several rounds:
   - Swift 5.3 code under the Swift 6 compiler;
   - iOS 18 SDK conflicts, for example `UIViewController.tab`;
@@ -124,6 +125,9 @@ The job's steps:
 
 ### Making a patch for Firefox 36
 Clone `mozilla-mobile/firefox-ios` at `v36.0`, apply `gecko-patches/` (`git apply`), edit, then `git diff > tools/firegecko/ff36/gecko-patches/000N-….patch`. The patches have to apply in order to a clean v36.0.
+
+### Appearance (user's decision, 2026-12-23)
+Firefox 36's own look is not wanted ("elle est moche"). Once the compile passes, restyle Firefox 36's UIKit interface to look as close as possible to the FireGecko TrollStore app (1992Ade/firegecko, current Firefox iOS), for **everything that can be done**: address bar and toolbar, tab tray, home / new tab, menus, settings, icons, colours (light/dark). The modern code itself can't run on iOS 12 (iOS 15+, SwiftUI), so this is a reskin done through `gecko-patches/`. Apply at the same time all of FireGecko's own changes from the TrollStore app: remove what is specific to Mozilla/Firefox (accounts, Pocket, sponsored content, Mozilla branding and links, etc., as in firegecko) and use FireGecko's colours. Collect the full list from firegecko first, then make one coherent patch.
 
 ### Still to do (TrollStore interface)
 - Downloads into Firefox 36's queue (`DownloadQueue`).
