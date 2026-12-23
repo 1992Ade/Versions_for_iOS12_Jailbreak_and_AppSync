@@ -1,0 +1,74 @@
+name: Symbolize a crash report
+
+# Looks up addresses of a crash report in the binaries of a built IPA, on an
+# Ubuntu runner (macOS runners are scarce). Edit tools/symbolize/request.env
+# and push it to the firegecko branch:
+#   RUN_ID     run that built the IPA
+#   ARTIFACT   its artifact name
+#   LOOKUPS    "binary:offset" pairs separated by spaces; binary is a path
+#              inside the .app (FireGecko, Frameworks/XUL, ...), offset is
+#              "address minus load address" from the report, decimal or 0x hex.
+
+on:
+  push:
+    branches: [firegecko]
+    paths:
+      - "tools/symbolize/request.env"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  symbolize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request
+        id: req
+        run: |
+          set -a; . tools/symbolize/request.env; set +a
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
+          echo "lookups=$LOOKUPS" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.req.outputs.artifact }}
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Tools
+        run: sudo apt-get install -y -qq llvm >/dev/null && llvm-nm --version | head -1
+      - name: Look up
+        env:
+          LOOKUPS: ${{ steps.req.outputs.lookups }}
+        run: |
+          ipa="$(find artifact -name '*.ipa' | head -1)"
+          echo "IPA: $ipa"
+          mkdir ipa && unzip -q "$ipa" -d ipa
+          app="$(find ipa/Payload -maxdepth 1 -name '*.app' | head -1)"
+          for pair in $LOOKUPS; do
+            bin="${pair%%:*}"; off="${pair#*:}"
+            file="$app/$bin"
+            echo "== $bin $(llvm-objdump --macho --uuid "$file" 2>/dev/null | awk '/uuid/ {print toupper($2)}')"
+            map="/tmp/$(echo "$bin" | tr '/ ' '__').map"
+            [ -f "$map" ] || llvm-nm -n --defined-only "$file" | awk '$2 ~ /^[tT]$/ {print $1, $3}' > "$map"
+            # Load address of the image's __TEXT segment (0 for dylibs, 0x100000000 for executables).
+            base="$(llvm-objdump --macho --private-headers "$file" | awk '/segname __TEXT$/ {getline; print $2; exit}')"
+            python3 - "$map" "$base" "$off" <<'PY'
+          import bisect, subprocess, sys
+          path, base, off = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 0)
+          addrs, names = [], []
+          for line in open(path):
+              a, n = line.split(None, 1)
+              addrs.append(int(a, 16)); names.append(n.strip())
+          a = base + off
+          i = bisect.bisect_right(addrs, a) - 1
+          if i < 0:
+              print(f"{off:#x}: no symbol"); sys.exit()
+          name = subprocess.run(["llvm-cxxfilt"], input=names[i], capture_output=True, text=True).stdout.strip()
+          print(f"{off:#x} = {names[i]} + {a - addrs[i]}")
+          print(f"    {name}")
+          PY
+          done

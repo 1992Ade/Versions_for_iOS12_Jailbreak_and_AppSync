@@ -13,6 +13,8 @@ on:
       - 'docs/**'
       - 'tools/firegecko/ff36/**'
       - '.github/workflows/ff36.yml'
+      - 'tools/symbolize/**'
+      - '.github/workflows/symbolize.yml'
   workflow_dispatch:
 
 concurrency:
