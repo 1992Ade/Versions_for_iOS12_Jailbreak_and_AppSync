@@ -1,0 +1,149 @@
+name: ViPER Player (iOS 12)
+
+# ViPER Player for iOS 12: 1992Ade/viper-ios (pinned in ViPER/UPSTREAM: VLC
+# for iOS 3.7.4 + ViPERDSP inside the app) with its SwiftUI/Combine interface
+# replaced by the UIKit port in ViPER/ios12, deployment target iOS 12.2.
+# Player only: no jailbreak tweak, no ViPER4iOS standalone app, no .deb.
+# Published to the `viper-player-ios12` release of this repository; main's workflow
+# gathers the .ipa into the `latest` release.
+on:
+  push:
+    branches: [main]
+    paths: ["ViPER/**", ".github/workflows/viper-ios12.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: viper-ios12
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_URL: https://github.com/1992Ade/viper-ios.git
+
+jobs:
+  typecheck:
+    name: Type-check the Swift sources (iOS 12.2)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: (sudo xcode-select -s /Applications/Xcode_16.4.app || true) && xcodebuild -version
+      - name: Upstream sources
+        run: |
+          rm -rf ViPER/upstream && mkdir -p ViPER/upstream && cd ViPER/upstream
+          git init -q . && git remote add origin "$UPSTREAM_URL"
+          git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ViPERDSP
+      - name: iOS 12 tree
+        run: ViPER/ios12/scripts/prepare.sh ViPER/upstream
+      - name: Type-check
+        run: ViPER/ios12/scripts/typecheck.sh ViPER/upstream
+
+  ipa:
+    name: Build the IPA
+    needs: typecheck
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: (sudo xcode-select -s /Applications/Xcode_16.4.app || true) && xcodebuild -version
+      - name: Upstream sources
+        run: |
+          rm -rf ViPER/upstream && mkdir -p ViPER/upstream && cd ViPER/upstream
+          git init -q . && git remote add origin "$UPSTREAM_URL"
+          git fetch -q --depth 1 origin "$(cat ../UPSTREAM)" && git checkout -q FETCH_HEAD
+          git submodule update -q --init --depth 1 ViPERDSP vlc-ios
+      - name: iOS 12 tree
+        run: ViPER/ios12/scripts/prepare.sh ViPER/upstream
+      - name: Tools
+        run: brew install ldid
+      - name: Pods
+        working-directory: ViPER/upstream/vlc-ios
+        run: pod install
+      - name: Integrate ViPER
+        working-directory: ViPER/upstream
+        run: ruby scripts/integrate.rb
+      - name: Build
+        working-directory: ViPER/upstream
+        run: |
+          xcodebuild \
+            -workspace vlc-ios/VLC.xcworkspace \
+            -scheme VLC-iOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            SWIFT_ENABLE_EXPLICIT_MODULES=NO \
+            build > build.log 2>&1 || {
+              grep -n -E "error:|fatal error" build.log | grep -v "warning:" | head -100
+              grep -n -B2 -A3 "^\*\* BUILD FAILED\|The following build commands failed" build.log | tail -30
+              exit 1; }
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: viper-ios12-build-log
+          path: ViPER/upstream/build.log
+      - name: Package and check the IPA
+        working-directory: ViPER/upstream
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -1)
+          rm -rf Payload && mkdir -p Payload
+          cp -R "$APP" "Payload/ViPER Player.app"
+          A="Payload/ViPER Player.app"
+          BIN="$A/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$A/Info.plist")"
+          V=$(cat VERSION)
+          MIN=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$A/Info.plist")
+          echo "MinimumOSVersion $MIN, version $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$A/Info.plist")"
+          [ "$MIN" = "12.2" ] || { echo "MinimumOSVersion is not 12.2"; exit 1; }
+          # No iOS 13+ framework may be linked strongly (it would not load on iOS 12).
+          xcrun otool -L "$BIN" | tee /tmp/libs.txt
+          if grep -E "SwiftUI|Combine\.framework|libswift_Concurrency" /tmp/libs.txt | grep -v "weak"; then
+            echo "iOS 13+ framework linked"; exit 1
+          fi
+          xcrun vtool -show-build "$BIN" | grep -E "minos|platform" | head -4
+          ! ls "$A" | grep -E "\.payload$" || { echo "tweak payload bundled"; exit 1; }
+          ls "$A/Assets.car" >/dev/null
+          # Every strong import must exist on iOS 12 (iOS 12.4 SDK stubs).
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git /tmp/sdks
+          git -C /tmp/sdks sparse-checkout set iPhoneOS12.4.sdk/usr/lib iPhoneOS12.4.sdk/System/Library/Frameworks
+          BINS=("$BIN")
+          for F in "$A"/Frameworks/*.framework; do BINS+=("$F/$(basename "$F" .framework)"); done
+          python3 ../ios12/scripts/check-ios12-symbols.py /tmp/sdks/iPhoneOS12.4.sdk "${BINS[@]}"
+          # Fake-sign for AppSync: frameworks and dylibs first, then the app
+          # with its entitlements (application-identifier is required).
+          find "$A/Frameworks" -name "*.dylib" -exec ldid -S {} \;
+          for F in "$A"/Frameworks/*.framework; do
+            ldid -S "$F/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$F/Info.plist")"
+          done
+          ldid -S../ios12/entitlements.plist "$BIN"
+          ldid -e "$BIN" | tee /tmp/ents.plist
+          grep -q "<key>application-identifier</key>" /tmp/ents.plist || { echo "no application-identifier"; exit 1; }
+          mkdir -p ../../out
+          (zip -qry "../../out/ViPER-Player-v$V-iOS12-Jailbreak-AppSync.ipa" Payload)
+          ls -la ../../out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viper-player-ios12
+          path: out/*.ipa
+      - name: Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IPA=$(ls out/*.ipa)
+          NOTES="ViPER Player (VLC for iOS 3.7.4 + ViPER DSP inside the app) for iOS 12.2 and later, jailbreak + AppSync. Player only: no system-wide tweak, no ViPER4iOS. Built from viper-ios $(cut -c1-7 ViPER/UPSTREAM) with the UIKit interface in ViPER/ios12 of this repository ($(git rev-parse --short HEAD))."
+          if gh release view viper-player-ios12 >/dev/null 2>&1; then
+            gh release edit viper-player-ios12 --notes "$NOTES" --prerelease
+            gh release view viper-player-ios12 --json assets --jq '.assets[].name' | while read -r A; do
+              [ "$A" = "$(basename "$IPA")" ] || gh release delete-asset viper-player-ios12 "$A" --yes
+            done
+            gh release upload viper-player-ios12 "$IPA" --clobber
+          else
+            gh release create viper-player-ios12 "$IPA" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "ViPER Player (iOS 12)" --notes "$NOTES"
+          fi

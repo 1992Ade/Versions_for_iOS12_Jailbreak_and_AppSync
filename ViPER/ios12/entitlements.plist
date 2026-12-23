@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Fake signature (ldid) for jailbreak + AppSync installs. installd
+	     refuses an app without application-identifier ("application is
+	     missing the application identifier entitlement"). The team prefix is
+	     a placeholder: AppSync does not check it. -->
+	<key>application-identifier</key>
+	<string>VIPER12IOS.com.1992ade.viperplayer</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>VIPER12IOS</string>
+	<key>get-task-allow</key>
+	<true/>
+	<!-- VLC keeps cloud and network-share passwords in the keychain. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>VIPER12IOS.com.1992ade.viperplayer</string>
+	</array>
+</dict>
+</plist>

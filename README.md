@@ -271,8 +271,7 @@ once the first build runs on iOS 12.
 
 Main repository (iOS 14+, full documentation):
 **[1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)**.
-Source of the version here: branch [`viper-ios12`](../../tree/viper-ios12)
-of this repository.
+Source of the version here: folder [`ViPER/`](ViPER/) of this repository.
 
 ✅ **Complete, tested.** ViPER Player is VLC for iOS 3.7.4 with the
 ViPER DSP inside the app: every effect of ViPER4Android (equalizer,
@@ -354,7 +353,7 @@ third-party files are fetched, so that everything is in one place:
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `MYbloXXNoTemptation.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
 | `FireGecko-Jailbreak-AppSync.ipa` (once published) | branch [`firegecko`](../../tree/firegecko) (built here) | ours |
-| `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa` | branch [`viper-ios12`](../../tree/viper-ios12) (built here, from [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)) | GPL-3.0; ViPERDSP non-commercial; VLC MPL-2.0 / GPL-2.0+ |
+| `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa` | folder [`ViPER/`](ViPER/) (built here, from [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)) | GPL-3.0; ViPERDSP non-commercial; VLC MPL-2.0 / GPL-2.0+ |
 | `FreeGrindRetro-<version>.ipa` | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro/releases/latest) (built there, copied unchanged) | MIT; Agora video SDK under its own terms |
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |

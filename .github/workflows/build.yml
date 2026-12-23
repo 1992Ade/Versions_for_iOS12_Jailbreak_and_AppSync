@@ -6,6 +6,11 @@ name: Build the apps and gather the release
 on:
   push:
     branches: [main]
+    paths-ignore: ["ViPER/**", ".github/workflows/viper-ios12.yml"]
+  # A new ViPER build gathers the release again once it is published.
+  workflow_run:
+    workflows: ["ViPER Player (iOS 12)"]
+    types: [completed]
   schedule:
     - cron: "17 4 * * *"   # daily: pick up new builds / third-party updates
   workflow_dispatch:
@@ -260,7 +265,7 @@ jobs:
             echo "- 🚧 FireGecko for iOS 12: not published yet" >> /tmp/report.md
           fi
 
-          # ViPER Player — iOS 12 build, published by the viper-ios12 branch
+          # ViPER Player — iOS 12 build (ViPER/), published by viper-ios12.yml
           if gh release download viper-player-ios12 --repo "$GITHUB_REPOSITORY" \
                --pattern 'ViPER-Player-*-iOS12-Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
             ok "ViPER Player (iOS 12): $(cd dist && ls ViPER-Player-*.ipa | tr '\n' ' ')"

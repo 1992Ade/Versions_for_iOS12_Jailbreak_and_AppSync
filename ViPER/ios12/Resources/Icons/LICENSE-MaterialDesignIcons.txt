@@ -1,0 +1,2 @@
+Icons: Material Design Icons (https://pictogrammers.com/library/mdi/), Apache License 2.0.
+Rendered to PNG for the iOS 12 build (SF Symbols need iOS 13).
