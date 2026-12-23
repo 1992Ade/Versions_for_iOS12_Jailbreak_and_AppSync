@@ -1,0 +1,43 @@
+name: iOS 12 selector audit
+
+# Objective-C selectors sent by an IPA's binaries that the iOS 12 SDK doesn't
+# declare (tools/audit/ios12_selectors.py). Runs on Ubuntu. Edit
+# tools/audit/request.env (RUN_ID, ARTIFACT) and push it to the firegecko
+# branch; the "FireGecko for iOS 12" workflow also runs it after each IPA.
+
+on:
+  push:
+    branches: [firegecko]
+    paths:
+      - "tools/audit/request.env"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Request
+        id: req
+        run: |
+          set -a; . tools/audit/request.env; set +a
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.req.outputs.artifact }}
+          run-id: ${{ steps.req.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: artifact
+      - name: Audit
+        env:
+          AUDIT_OUT: ios12-selector-audit.txt
+        run: tools/audit/run-audit.sh "$(find artifact -name '*.ipa' | head -1)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios12-selector-audit
+          path: ios12-selector-audit.txt
