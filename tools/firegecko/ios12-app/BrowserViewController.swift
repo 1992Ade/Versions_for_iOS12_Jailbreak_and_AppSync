@@ -380,6 +380,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
         case "resource", "chrome", "moz-icon":
             break
         case "mailto", "tel", "sms", "facetime", "facetime-audio":
+            FGBreadcrumb("leaving for another app: \(scheme): link (no question)")
             UIApplication.shared.open(url, options: [:], completionHandler: nil)
         default:
             await GeckoExternalApps.open(url, from: self) { tab.load($0) }

@@ -111,6 +111,7 @@ enum GeckoExternalApps {
     /// Opens the app; a link written without "//" ("tg:resolve?domain=…", as
     /// t.me's own button writes it) is tried again as "tg://resolve?domain=…".
     private static func openApp(_ url: URL) async -> Bool {
+        FGBreadcrumb("leaving for another app: \(url.scheme ?? "?"): link (confirmed)")
         if await UIApplication.shared.open(url) { return true }
         let string = url.absoluteString
         guard let scheme = url.scheme, !string.hasPrefix(scheme + "://"),

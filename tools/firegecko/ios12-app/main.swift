@@ -72,6 +72,10 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
 
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
+    func applicationWillResignActive(_ application: UIApplication) {
+        FGBreadcrumb("resign active (home button, app switcher, alert, call or another app)")
+    }
+
     func applicationDidEnterBackground(_ application: UIApplication) {
         FGBreadcrumb("background")
         // Time for Gecko to finish its writes before the suspension, as the
