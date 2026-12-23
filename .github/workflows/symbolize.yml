@@ -40,6 +40,7 @@ jobs:
           path: artifact
       - name: Tools
         run: sudo apt-get install -y -qq llvm >/dev/null && llvm-nm --version | head -1
+          pip install -q lief==0.16.6 capstone==5.0.7
       - name: Look up
         env:
           LOOKUPS: ${{ steps.req.outputs.lookups }}
@@ -71,10 +72,7 @@ jobs:
           print(f"{off:#x} = {names[i]} + {a - addrs[i]}")
           print(f"    {name}")
           PY
-            # The instructions before the return address: an Objective-C call
-            # shows its selector ("selector ref" / objc_msgSend$<selector> stub).
-            start=$(printf '0x%x' $(( base + off - 0x70 )))
-            stop=$(printf '0x%x' $(( base + off + 0x8 )))
-            echo "-- disassembly $start..$stop"
-            llvm-objdump --macho -d --start-address="$start" --stop-address="$stop" "$file" 2>&1 | tail -n +2 | head -n 40 || true
+            # The instructions before the return address, with the Objective-C
+            # selectors they use (an unknown selector is a common iOS 12 crash).
+            python3 tools/symbolize/disasm.py "$file" "$off" || true
           done
