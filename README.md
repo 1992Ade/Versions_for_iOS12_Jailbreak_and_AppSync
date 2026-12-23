@@ -97,31 +97,6 @@ installed stays, but you can't re-jailbreak after a reboot).
   reinstall `Amethyst.ipa` with it before the 7 days.
 - A paid Apple developer account signs for one year.
 
-### Alternative: unc0ver
-
-[unc0ver](https://unc0ver.dev/) (pwn20wnd and sbingner, last version
-**8.0.2**, December 2021,
-[releases](https://github.com/pwn20wndstuff/Undecimus/releases)) is also
-**semi-untethered**, for iOS 11.0 – 14.3 (A12–A13 up to 14.8). It's the
-jailbreak to try if you suspect Amethyst. Our packages are rootful
-`iphoneos-arm` .debs, so they install on it too.
-
-1. Install `unc0ver_<version>.ipa` with Plume Impactor (steps 1–4 above),
-   open **unc0ver** → *Jailbreak*. Cydia appears on the Home Screen.
-2. Keep it signed from the computer (Plume Impactor), as described
-   above for Amethyst.
-
-- **One jailbreak per device.** unc0ver installs its own bootstrap (Cydia,
-  Substrate), Amethyst installs Procursus (Sileo / Zebra): don't install one
-  on top of the other. unc0ver can remove itself (*Settings → Restore
-  RootFS*). Amethyst also has a rootfs restore, but in our tests it left
-  the installed packages behind; checkra1n's *Restore System* (A11 and
-  older, with a computer) did remove them. Restoring the iPhone from a
-  computer is **not** a way back: it installs the latest iOS Apple still
-  signs, and you lose iOS 12/13.
-- Don't install an iOS update: you can't re-jailbreak an iOS version
-  unc0ver doesn't support.
-
 ## 2. Get the App Store back (StoreAuthFix)
 
 Do this right after the jailbreak, before the Filza steps: the App Store is
