@@ -55,7 +55,7 @@ jobs:
             map="/tmp/$(echo "$bin" | tr '/ ' '__').map"
             [ -f "$map" ] || llvm-nm -n --defined-only "$file" | awk '$2 ~ /^[tT]$/ {print $1, $3}' > "$map"
             # Load address of the image's __TEXT segment (0 for dylibs, 0x100000000 for executables).
-            base="$(llvm-objdump --macho --private-headers "$file" | awk '/segname __TEXT$/ {getline; print $2; exit}')"
+            base="$(llvm-objdump --macho --private-headers "$file" | awk '/segname __TEXT$/ {getline; print $2}' | head -1)"
             python3 - "$map" "$base" "$off" <<'PY'
           import bisect, subprocess, sys
           path, base, off = sys.argv[1], int(sys.argv[2], 16), int(sys.argv[3], 0)
@@ -71,4 +71,10 @@ jobs:
           print(f"{off:#x} = {names[i]} + {a - addrs[i]}")
           print(f"    {name}")
           PY
+            # The instructions before the return address: an Objective-C call
+            # shows its selector ("selector ref" / objc_msgSend$<selector> stub).
+            start=$(printf '0x%x' $(( base + off - 0x70 )))
+            stop=$(printf '0x%x' $(( base + off + 0x8 )))
+            echo "-- disassembly $start..$stop"
+            llvm-objdump --macho -d --start-address="$start" --stop-address="$stop" "$file" 2>&1 | tail -n +2 | head -n 40 || true
           done
