@@ -70,6 +70,10 @@ for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/
 		-e 's/guard let tab = tab, let url/guard let tab = browserTab, let url/' "$file"
 	echo "tab renamed in $file"
 done
+grep -rl --include='*.swift' 'tpvc\.tab' Client | while read -r file; do
+	sed -i '' -E 's/tpvc\.tab([^A-Za-z0-9_])/tpvc.browserTab\1/g' "$file"
+	echo "tab renamed (caller) in $file"
+done
 # Its tab preview cloned the tab's WKWebView; tabs hold a GeckoWebView,
 # which can't be cloned: the preview shows the tab's screenshot instead.
 sed -i '' '/setupWebView(browserTab?.webView)/d' Client/Frontend/Browser/TabPeekViewController.swift
