@@ -548,3 +548,9 @@ final class TabListViewController: UITableViewController {
         tableView.reloadData()
     }
 }
+
+extension BrowserViewController: WebAppHost {
+    func webApp(_ tab: BrowserTab, decidePolicyFor url: URL, isUserGesture: Bool, opensNewWindow: Bool) async -> Bool {
+        await browserTab(tab, decidePolicyFor: url, isUserGesture: isUserGesture, opensNewWindow: opensNewWindow)
+    }
+}

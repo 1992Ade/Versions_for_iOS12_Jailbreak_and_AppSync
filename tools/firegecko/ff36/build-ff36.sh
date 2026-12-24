@@ -101,8 +101,10 @@ if [ "$ENGINE" = gecko ]; then
 	mkdir -p "$FG"
 	cp "$HERE"/gecko/*.swift "$FG/"
 	# Shared with FireGecko's own iOS 12 interface.
-	for file in Diagnostics GeckoExternalApps GeckoJIT GeckoOS GeckoPullToRefresh GeckoWebsiteMode Prompts \
-		RuntimePreferences Support; do
+	# BrowserTab, WebApps, Downloads: the web apps' window and the downloads,
+	# shared with the light app as they are.
+	for file in BrowserTab Diagnostics Downloads GeckoExternalApps GeckoJIT GeckoOS GeckoPullToRefresh \
+		GeckoWebsiteMode Prompts RuntimePreferences Support WebApps WebResponse+Download; do
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
 	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$IOS12_APP/CrashCatcher.h" "$IOS12_APP/CrashCatcher.m" "$FG/"

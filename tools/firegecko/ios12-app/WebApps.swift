@@ -39,6 +39,16 @@ struct WebApp: Codable, Equatable {
     }
 }
 
+/// The browser a web app sends links to (the light app's or Firefox 36's).
+@MainActor
+protocol WebAppHost: AnyObject {
+    /// A link outside the web app's site, opened in a browser tab.
+    func openInNewTab(_ url: URL)
+    /// What the browser does with a link that isn't a web page (another
+    /// app, mail, phone…): false when the browser handled it.
+    func webApp(_ tab: BrowserTab, decidePolicyFor url: URL, isUserGesture: Bool, opensNewWindow: Bool) async -> Bool
+}
+
 @MainActor
 final class WebAppStore {
     static let shared = WebAppStore()
@@ -133,9 +143,13 @@ enum WebAppInstaller {
 @MainActor
 enum WebAppMetadata {
     static func make(for tab: BrowserTab) async -> (WebApp, UIImage)? {
-        guard let pageURL = tab.url, ["http", "https"].contains(pageURL.scheme?.lowercased() ?? "") else { return nil }
-        let manifest = tab.webAppManifest
-        let name = ((manifest?["short_name"] as? String) ?? (manifest?["name"] as? String) ?? tab.title ?? pageURL.host ?? "Web App")
+        guard let pageURL = tab.url else { return nil }
+        return await make(pageURL: pageURL, title: tab.title, manifest: tab.webAppManifest)
+    }
+
+    static func make(pageURL: URL, title: String?, manifest: [String: Any]?) async -> (WebApp, UIImage)? {
+        guard ["http", "https"].contains(pageURL.scheme?.lowercased() ?? "") else { return nil }
+        let name = ((manifest?["short_name"] as? String) ?? (manifest?["name"] as? String) ?? title ?? pageURL.host ?? "Web App")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let startURL = (manifest?["start_url"] as? String).flatMap { URL(string: $0) } ?? pageURL
         let scope = (manifest?["scope"] as? String).flatMap { URL(string: $0) }
@@ -228,7 +242,7 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
     let app: WebApp
     private let browserTab: BrowserTab
     private let progress = GradientProgressView()
-    weak var browser: BrowserViewController?
+    weak var browser: WebAppHost?
 
     init(app: WebApp) {
         self.app = app
@@ -291,8 +305,8 @@ final class WebAppViewController: UIViewController, BrowserTabDelegate {
     func browserTab(_ tab: BrowserTab, decidePolicyFor url: URL, isUserGesture: Bool, opensNewWindow: Bool) async -> Bool {
         let scheme = url.scheme?.lowercased() ?? ""
         guard ["http", "https"].contains(scheme) else {
-            return await browser?.browserTab(tab, decidePolicyFor: url, isUserGesture: isUserGesture,
-                                             opensNewWindow: opensNewWindow) ?? false
+            return await browser?.webApp(tab, decidePolicyFor: url, isUserGesture: isUserGesture,
+                                         opensNewWindow: opensNewWindow) ?? false
         }
         // Sign-in pages and the site itself stay in the web app; a link the
         // user taps to another site opens in the browser.
