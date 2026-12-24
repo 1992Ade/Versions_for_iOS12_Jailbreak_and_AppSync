@@ -22,6 +22,8 @@ on:
       - ".github/workflows/firegecko-ios12.yml"
       - ".github/workflows/build-gecko.yml"
       - ".github/workflows/ff36.yml"
+      - ".github/workflows/ff36-swift-syntax.yml"
+      - ".gitignore"
       - ".github/workflows/ios12-diagnostics.yml"
       - ".github/workflows/scripts/**"
   # A new ViPER build gathers the release again once it is published.
