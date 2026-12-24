@@ -59,6 +59,13 @@ if [ "$ENGINE" = gecko ]; then
 fi
 shopt -u nullglob
 
+# The iOS 15+ SDK gave UIButton its own subtitleLabel: Firefox 36's Today
+# widget declares a stored property of that name, which no longer compiles.
+grep -rl 'subtitleLabel' Extensions/Today --include='*.swift' | while read -r file; do
+	sed -i '' 's/subtitleLabel/sublabelView/g' "$file"
+	echo "subtitleLabel renamed in $file"
+done
+
 if [ "$ENGINE" = gecko ]; then
 	echo "== FireGecko's Gecko layer"
 	FG="$SRC/Client/FireGecko"
