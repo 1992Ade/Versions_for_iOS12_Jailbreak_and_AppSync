@@ -514,7 +514,7 @@ forRowAtIndexPath:(NSIndexPath *)ip {
 
 #pragma mark - LocSim screen (LocSimView.swift + CustomMapView.swift)
 
-@interface LSMainViewController () <MKMapViewDelegate>
+@interface LSMainViewController () <MKMapViewDelegate, UISearchBarDelegate>
 @property (strong, nonatomic) MKMapView *mapView;
 @property (strong, nonatomic) CLLocationManager *realLocManager;
 @property (strong, nonatomic) MKPointAnnotation *droppedPin;
@@ -524,6 +524,8 @@ forRowAtIndexPath:(NSIndexPath *)ip {
 @property (assign, nonatomic) double lat, lon;                   // WGS84 — spoofed / saved
 @property (strong, nonatomic) LSRoundButton *pinSlashButton;
 @property (strong, nonatomic) LSRoundButton *playButton;
+@property (strong, nonatomic) UISearchBar *searchBar;
+@property (assign, nonatomic) BOOL searching;
 @end
 
 @implementation LSMainViewController
@@ -550,6 +552,28 @@ forRowAtIndexPath:(NSIndexPath *)ip {
         [map.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor],
     ]];
     self.mapView = map;
+
+    // Search bar over the top of the map: a city, an address or a place name.
+    UISearchBar *search = [UISearchBar new];
+    search.translatesAutoresizingMaskIntoConstraints = NO;
+    search.searchBarStyle = UISearchBarStyleMinimal;
+    search.placeholder = TBL(@"Search a place…");
+    search.autocorrectionType = UITextAutocorrectionTypeNo;
+    search.delegate = self;
+    search.backgroundColor = [[TBTheme background] colorWithAlphaComponent:0.92];
+    search.layer.cornerRadius = 12;
+    search.clipsToBounds = YES;
+    [[UITextField appearanceWhenContainedInInstancesOfClasses:@[ [UISearchBar class] ]]
+        setDefaultTextAttributes:@{NSForegroundColorAttributeName: [TBTheme primaryText],
+                                   NSFontAttributeName: [UIFont systemFontOfSize:17]}];
+    [self.view addSubview:search];
+    [NSLayoutConstraint activateConstraints:@[
+        [search.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:10],
+        [search.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [search.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [search.heightAnchor constraintEqualToConstant:48],
+    ]];
+    self.searchBar = search;
 
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(handleTap:)];
     [map addGestureRecognizer:tap];
@@ -645,6 +669,8 @@ forRowAtIndexPath:(NSIndexPath *)ip {
 }
 
 - (void)handleTap:(UITapGestureRecognizer *)g {
+    // The keyboard is open: the tap only closes it.
+    if ([self.searchBar isFirstResponder]) { [self.searchBar resignFirstResponder]; return; }
     CGPoint pt = [g locationInView:self.mapView];
     [self setChosenPin:[self.mapView convertPoint:pt toCoordinateFromView:self.mapView]];
 }
@@ -658,6 +684,32 @@ forRowAtIndexPath:(NSIndexPath *)ip {
 
 - (void)moveTo:(CLLocationCoordinate2D)center span:(double)span {
     [self.mapView setRegion:MKCoordinateRegionMake(center, MKCoordinateSpanMake(span, span)) animated:YES];
+}
+
+#pragma mark Search
+
+// The first result gets the pin and the map goes there; play starts the spoof.
+- (void)searchBarSearchButtonClicked:(UISearchBar *)bar {
+    [bar resignFirstResponder];
+    NSString *text = [bar.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (text.length == 0 || self.searching) return;
+    self.searching = YES;
+    MKLocalSearchRequest *request = [MKLocalSearchRequest new];
+    request.naturalLanguageQuery = text;
+    __weak typeof(self) ws = self;
+    [[[MKLocalSearch alloc] initWithRequest:request] startWithCompletionHandler:^(MKLocalSearchResponse *response, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            ws.searching = NO;
+            MKMapItem *item = response.mapItems.firstObject;
+            if (!item) {
+                LSAlert(@"Nothing found", @"Check the spelling and the Internet connection, or tap the map.");
+                return;
+            }
+            // Already in map space, like a tap on the map.
+            [ws setChosenPin:item.placemark.coordinate];
+            [ws moveTo:item.placemark.coordinate span:0.02];
+        });
+    }];
 }
 
 #pragma mark Recenter
@@ -764,11 +816,17 @@ forRowAtIndexPath:(NSIndexPath *)ip {
 }
 
 - (void)addCurrentToFavorites {
-    if (self.lat == 0 && self.lon == 0) {
+    // The pin on the map (tapped or searched), else the running spoof.
+    double lat = self.lat, lon = self.lon;
+    if (!self.isSpoofing && self.hasPin) {
+        CLLocationCoordinate2D wgs = LSGcjToWgs(self.pin);
+        lat = wgs.latitude;
+        lon = wgs.longitude;
+    }
+    if (lat == 0 && lon == 0) {
         LSAlert(@"No point chosen", @"Choose a point on the map (or start a spoof) first.");
         return;
     }
-    double lat = self.lat, lon = self.lon;
     UIAlertController *ac = [UIAlertController
         alertControllerWithTitle:TBL(@"Save favourite")
                          message:[NSString stringWithFormat:@"%.6f, %.6f", lat, lon]

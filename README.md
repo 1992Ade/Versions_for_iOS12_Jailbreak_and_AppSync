@@ -190,7 +190,7 @@ Main repository (full documentation of every section):
   switcher and restarts SpringBoard. No app-switcher button: the kill-all
   tweaks tried on iOS 12 (KillApps crashes everything, KillX is iOS 13+,
   XSwitcher and our own attempt don't show their button) aren't offered.
-- **LocSim**: same screen as on iOS 15 (Andromeda's buttons, favourites,
+- **LocSim**: same screen as on iOS 15 (search bar, Andromeda's buttons, favourites,
   remembered pin and spoof), rebuilt in UIKit — SwiftUI doesn't exist on
   iOS 12.
 - **Ad Blocking**: same as TrollBox v2.4 — three levels, **MYbloXX** (the

@@ -205,3 +205,6 @@
 "Install" = "Install";
 "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org." = "Port of Muffinstore (mineek). Uses iOS's native Store download flow (SKUIItemStateCenter) via your active Apple ID session — TrollBox never sees your password. Version history from apis.bilin.eu.org.";
 "Add to purchases, then pick a version." = "Add to purchases, then pick a version.";
+"Nothing found" = "Nothing found";
+"Check the spelling and the Internet connection, or tap the map." = "Check the spelling and the Internet connection, or tap the map.";
+"Search a place…" = "Search a place…";

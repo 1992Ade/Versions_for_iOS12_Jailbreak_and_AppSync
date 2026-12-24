@@ -820,3 +820,5 @@
 "The widget puts Close all apps and Clean up in the Today View (swipe right on the Home Screen). Close all apps closes every app (TrollBox and its local Ad Blocking server excepted), empties the app switcher and restarts SpringBoard — system services are never touched." = "小组件会把“关闭所有应用”和“清理”放到“今天”视图（在主屏幕上向右轻扫）。“关闭所有应用”会关闭所有应用（TrollBox 及其本地广告拦截服务器除外），清空应用切换器并重启 SpringBoard——绝不触碰系统服务。";
 "Close all apps + Clean up from the Today View." = "从“今天”视图使用“关闭所有应用”+“清理”。";
 "iOS doesn't let an app add its own widget, so it's a few taps:\n\n1. Go to the Home Screen.\n2. Swipe right to open the Today View.\n3. Scroll to the bottom and tap Edit.\n4. Tap the green + next to TrollBox, then Done.\n\nThe widget's Close all apps does the same as the button here; Clean up runs the cleanup." = "iOS 不允许应用自行添加小组件，所以需要点几下：\n\n1. 前往主屏幕。\n2. 向右轻扫打开“今天”视图。\n3. 滚动到底部，轻点“编辑”。\n4. 轻点 TrollBox 旁边的绿色 +，然后轻点“完成”。\n\n小组件的“关闭所有应用”与此处的按钮作用相同；“清理”会执行清理。";
+"Nothing found" = "未找到结果";
+"Check the spelling and the Internet connection, or tap the map." = "请检查拼写和网络连接，或点按地图。";
