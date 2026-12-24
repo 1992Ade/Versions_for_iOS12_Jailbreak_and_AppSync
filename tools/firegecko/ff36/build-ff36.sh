@@ -91,11 +91,11 @@ if [ "$ENGINE" = gecko ]; then
 	mkdir -p "$FG"
 	cp "$HERE"/gecko/*.swift "$FG/"
 	# Shared with FireGecko's own iOS 12 interface.
-	for file in Diagnostics GeckoExternalApps GeckoJIT GeckoPullToRefresh GeckoWebsiteMode Prompts \
+	for file in Diagnostics GeckoExternalApps GeckoJIT GeckoOS GeckoPullToRefresh GeckoWebsiteMode Prompts \
 		RuntimePreferences Support; do
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
-	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$FG/"
+	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$IOS12_APP/CrashCatcher.h" "$IOS12_APP/CrashCatcher.m" "$FG/"
 	# The back/forward list and saved tabs still name WebKit's history types:
 	# use GeckoWebView's (GeckoBackForwardList / GeckoBackForwardItem).
 	grep -rl --include='*.swift' 'WKBackForwardList' Client | while read -r file; do
@@ -116,7 +116,7 @@ if [ "$ENGINE" = gecko ]; then
 import sys
 path = sys.argv[1]
 text = open(path).read()
-imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n'
+imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n#import "CrashCatcher.h"\n'
 text = text.replace("#endif", imports + "\n#endif", 1) if "#endif" in text else text + imports
 open(path, "w").write(text)
 BRIDGE
