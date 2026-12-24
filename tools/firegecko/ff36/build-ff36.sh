@@ -121,7 +121,10 @@ carthage version
 # Built dependencies are kept between runs (build/ff36-carthage, cached by
 # the workflow) as long as Cartfile.resolved and the settings don't change.
 CARTHAGE_CACHE="$ROOT_DIR/build/ff36-carthage"
-CARTHAGE_KEY="$(cat Cartfile.resolved "$CARTHAGE_XCCONFIG" | shasum | cut -c1-16)"
+# Fixes to the dependencies' sources (below) are part of the key: bump it when
+# they change.
+CARTHAGE_FIXES=1
+CARTHAGE_KEY="$( (cat Cartfile.resolved "$CARTHAGE_XCCONFIG"; echo "fixes $CARTHAGE_FIXES") | shasum | cut -c1-16)"
 if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE_KEY" ]; then
 	echo "Carthage dependencies from cache ($CARTHAGE_KEY)"
 	mkdir -p Carthage
@@ -129,7 +132,14 @@ if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE
 	# Checkouts are still needed (shavar-prod-lists for the content blocker).
 	carthage checkout
 else
-	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage bootstrap --platform iOS --use-xcframeworks \
+	carthage checkout
+	# sentry-cocoa 4.4.3 gets std::terminate_handler / std::set_terminate through
+	# other libc++ headers, which Xcode 16's no longer include: add <exception>.
+	SENTRY_CPP=Carthage/Checkouts/sentry-cocoa/Sources/SentryCrash/Recording/Monitors/SentryCrashMonitor_CPPException.cpp
+	if [ -f "$SENTRY_CPP" ] && ! grep -q '#include <exception>' "$SENTRY_CPP"; then
+		{ echo '#include <exception>'; cat "$SENTRY_CPP"; } > "$SENTRY_CPP.tmp" && mv "$SENTRY_CPP.tmp" "$SENTRY_CPP"
+	fi
+	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage build --platform iOS --use-xcframeworks \
 		--no-use-binaries --log-path "$WORK/carthage.log" || {
 		echo "== Carthage failed, end of its log:"
 		grep -E "error:|\*\* BUILD FAILED" "$WORK/carthage.log" | head -n 80 || true
