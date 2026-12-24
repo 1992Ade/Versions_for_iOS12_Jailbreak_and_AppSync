@@ -64,7 +64,7 @@ shopt -u nullglob
 for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/Browser/Tabs/TabMoreMenuViewController.swift; do
 	sed -i '' -E \
 		-e 's/weak var tab: Tab\?/weak var browserTab: Tab?/' \
-		-e 's/(self|wself)\.tab\b/\1.browserTab/g' \
+		-e 's/(self|wself)\.tab([^A-Za-z0-9_])/\1.browserTab\2/g' \
 		-e 's/([^.A-Za-z_])tab\?\./\1browserTab?./g' \
 		-e 's/headerView: tabMoreMenuHeader, tab: tab\)/headerView: tabMoreMenuHeader, tab: browserTab)/' \
 		-e 's/guard let tab = tab, let url/guard let tab = browserTab, let url/' "$file"
