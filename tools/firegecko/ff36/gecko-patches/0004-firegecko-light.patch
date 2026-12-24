@@ -1,0 +1,73 @@
+diff --git a/Client/Application/AppDelegate.swift b/Client/Application/AppDelegate.swift
+index 7a65fc5..e5f30ab 100644
+--- a/Client/Application/AppDelegate.swift
++++ b/Client/Application/AppDelegate.swift
+@@ -86,8 +86,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UIViewControllerRestorati
+ 
+         // Need to get "settings.sendUsageData" this way so that Sentry can be initialized
+         // before getting the Profile.
+-        let sendUsageData = NSUserDefaultsPrefs(prefix: "profile").boolForKey(AppConstants.PrefSendUsageData) ?? true
+-        Sentry.shared.setup(sendUsageData: sendUsageData)
++        // FireGecko: no crash reports, usage data or experiments sent to
++        // Mozilla; Sentry, Glean's upload and Nimbus are not started.
++        NSUserDefaultsPrefs(prefix: "profile").setBool(false, forKey: AppConstants.PrefSendUsageData)
+ 
+         // Set the Firefox UA for browsing.
+         setUserAgent()
+@@ -110,9 +111,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UIViewControllerRestorati
+         telemetry = TelemetryWrapper(profile: profile)
+         FeatureFlagsManager.shared.setupFeatures(with: profile)
+ 
+-        // Start intialzing the Nimbus SDK. This should be done after Glean
+-        // has been started.
+-        initializeExperiments()
+ 
+         // Set up a web server that serves us static content. Do this early so that it is ready when the UI is presented.
+         setUpWebServer(profile)
+diff --git a/Client/Frontend/Home/FirefoxHomeViewController.swift b/Client/Frontend/Home/FirefoxHomeViewController.swift
+index 988f58a..e7e53bc 100644
+--- a/Client/Frontend/Home/FirefoxHomeViewController.swift
++++ b/Client/Frontend/Home/FirefoxHomeViewController.swift
+@@ -807,17 +807,10 @@ extension FirefoxHomeViewController: DataObserverDelegate {
+         TelemetryWrapper.recordEvent(category: .action, method: .tap, object: .topSiteTile, value: nil, extras: [topSitePositionKey : "\(position)", topSiteTileTypeKey: type])
+     }
+ 
++    /// FireGecko: no Pocket stories (Mozilla's sponsored feed).
+     func getPocketSites() -> Success {
+-        let showPocket = (profile.prefs.boolForKey(PrefsKeys.ASPocketStoriesVisible) ?? Pocket.IslocaleSupported(Locale.current.identifier))
+-        guard showPocket else {
+-            self.pocketStories = []
+-            return succeed()
+-        }
+-
+-        return pocketAPI.globalFeed(items: 10).bindQueue(.main) { pStory in
+-            self.pocketStories = pStory
+-            return succeed()
+-        }
++        self.pocketStories = []
++        return succeed()
+     }
+ 
+     @objc func showMorePocketStories() {
+diff --git a/Client/Frontend/Settings/AppSettingsOptions.swift b/Client/Frontend/Settings/AppSettingsOptions.swift
+index db5b444..fdab959 100644
+--- a/Client/Frontend/Settings/AppSettingsOptions.swift
++++ b/Client/Frontend/Settings/AppSettingsOptions.swift
+@@ -725,7 +725,7 @@ class YourRightsSetting: Setting {
+     }
+ 
+     override var url: URL? {
+-        return URL(string: "https://www.mozilla.org/about/legal/terms/firefox/")
++        return URL(string: "https://github.com/1992Ade/firegecko/blob/main/LICENSE")
+     }
+ 
+     override func onClick(_ navigationController: UINavigationController?) {
+@@ -995,7 +995,7 @@ class PrivacyPolicySetting: Setting {
+     }
+ 
+     override var url: URL? {
+-        return URL(string: "https://www.mozilla.org/privacy/firefox/")
++        return URL(string: "https://github.com/1992Ade/firegecko/blob/main/docs/PRIVACY.md")
+     }
+ 
+     override func onClick(_ navigationController: UINavigationController?) {
