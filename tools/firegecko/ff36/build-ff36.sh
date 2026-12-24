@@ -59,6 +59,18 @@ if [ "$ENGINE" = gecko ]; then
 fi
 shopt -u nullglob
 
+# The iOS 18 SDK gave UIViewController its own `tab` (UITab): two of
+# Firefox 36's view controllers declare a stored `tab` of their own.
+for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/Browser/Tabs/TabMoreMenuViewController.swift; do
+	sed -i '' -E \
+		-e 's/weak var tab: Tab\?/weak var browserTab: Tab?/' \
+		-e 's/(self|wself)\.tab\b/\1.browserTab/g' \
+		-e 's/([^.A-Za-z_])tab\?\./\1browserTab?./g' \
+		-e 's/headerView: tabMoreMenuHeader, tab: tab\)/headerView: tabMoreMenuHeader, tab: browserTab)/' \
+		-e 's/guard let tab = tab, let url/guard let tab = browserTab, let url/' "$file"
+	echo "tab renamed in $file"
+done
+
 # The iOS 15+ SDK gave UIButton its own subtitleLabel: Firefox 36's Today
 # widget declares a stored property of that name, which no longer compiles.
 grep -rl 'subtitleLabel' Extensions/Today --include='*.swift' | while read -r file; do
