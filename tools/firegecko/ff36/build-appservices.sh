@@ -2,7 +2,8 @@
 # Builds Mozilla application-services v80.0.1 (the version Firefox for iOS
 # 36.0 uses) from source with Xcode 16, for iOS 12 on arm64 devices:
 # MozillaAppServices.framework (Rust megazord with NSS and SQLCipher, its
-# Swift wrappers, Glean) and SwiftProtobuf.framework, in build/ff36-deps.
+# Swift wrappers, Glean), SwiftProtobuf.framework and SwiftKeychainWrapper.framework,
+# in build/ff36-deps.
 #
 # Mozilla only published it prebuilt (2021), with binary Swift modules that
 # the Swift compiler of Xcode 16 refuses to import, so Firefox 36.0 can't be
@@ -151,6 +152,19 @@ xcodebuild -project "$WORK/swift-protobuf/SwiftProtobuf.xcodeproj" -scheme Swift
 	CONFIGURATION_BUILD_DIR="$CARTHAGE_BUILD" CODE_SIGNING_ALLOWED=NO \
 	-derivedDataPath "$WORK/dd-protobuf" build | tail -n 20
 
+echo "== SwiftKeychainWrapper"
+# FxAClient imports it. Firefox 36.0 resolves 3.4.0, application-services v80
+# 4.0.1: build the one MozillaAppServices is compiled against; build-ff36.sh
+# puts it in place of Carthage's, as for SwiftProtobuf.
+KEYCHAIN_TAG="$(awk '/jrendel\/SwiftKeychainWrapper/ {gsub(/"/, "", $3); print $3}' Cartfile.resolved)"
+git clone -q --depth 1 --branch "$KEYCHAIN_TAG" https://github.com/jrendel/SwiftKeychainWrapper "$WORK/swift-keychain-wrapper"
+xcodebuild -project "$WORK/swift-keychain-wrapper/SwiftKeychainWrapper.xcodeproj" -scheme SwiftKeychainWrapper \
+	-configuration Release -sdk iphoneos ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+	IPHONEOS_DEPLOYMENT_TARGET="$IOS_MIN" SWIFT_VERSION=5 \
+	CONFIGURATION_BUILD_DIR="$CARTHAGE_BUILD" CODE_SIGNING_ALLOWED=NO \
+	-derivedDataPath "$WORK/dd-keychain" build | tail -n 20
+test -d "$CARTHAGE_BUILD/SwiftKeychainWrapper.framework"
+
 # MozillaAppServices' Xcode build rule runs "protoc --swift_out" on its .proto
 # files: protoc (Homebrew) and the protoc-gen-swift plugin of the same
 # SwiftProtobuf version as the framework, so the generated code matches it.
@@ -205,7 +219,8 @@ if ! grep -q "BUILD SUCCEEDED" "$WORK/appservices-build.log"; then
 	exit 1
 fi
 
-cp -R "$CARTHAGE_BUILD/MozillaAppServices.framework" "$CARTHAGE_BUILD/SwiftProtobuf.framework" "$OUT/"
+cp -R "$CARTHAGE_BUILD/MozillaAppServices.framework" "$CARTHAGE_BUILD/SwiftProtobuf.framework" \
+	"$CARTHAGE_BUILD/SwiftKeychainWrapper.framework" "$OUT/"
 # Glean's generator script, which Firefox 36.0's bootstrap takes from the framework.
 find "$SRC/components/external/glean" -name sdk_generator.sh -path "*ios*" -exec cp {} "$OUT/" \; -quit
 echo "== Done"

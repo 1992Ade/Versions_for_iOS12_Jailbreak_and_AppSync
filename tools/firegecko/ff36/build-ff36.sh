@@ -149,7 +149,10 @@ for xcf in Carthage/Build/*.xcframework; do
 	test -n "$slice" || { echo "No device slice in $xcf" >&2; exit 1; }
 	cp -R "$slice"/*.framework Carthage/Build/iOS/
 done
-cp -R "$DEPS/MozillaAppServices.framework" "$DEPS/SwiftProtobuf.framework" Carthage/Build/iOS/
+# application-services' versions of SwiftProtobuf and SwiftKeychainWrapper
+# replace Carthage's (Firefox 36 resolves older ones): one copy of each module.
+cp -R "$DEPS/MozillaAppServices.framework" "$DEPS/SwiftProtobuf.framework" \
+	"$DEPS/SwiftKeychainWrapper.framework" Carthage/Build/iOS/
 cp "$DEPS/sdk_generator.sh" ./sdk_generator.sh
 ls Carthage/Build/iOS
 
