@@ -10,6 +10,7 @@ project_path, products_dir, gecko_dist = ARGV
 abort "usage: add-gecko-to-project.rb <project> <products> <gecko dist>" unless gecko_dist
 
 project = Xcodeproj::Project.open(project_path)
+browser_dir = File.expand_path("../../../browser", __dir__)
 target = project.targets.find { |t| t.name == "Client" } or abort "No Client target"
 
 group = project.main_group.find_subpath("Client/FireGecko", true)
@@ -33,7 +34,11 @@ target.build_configurations.each do |config|
   end
   add.call("FRAMEWORK_SEARCH_PATHS", ["\"#{products_dir}\""])
   add.call("HEADER_SEARCH_PATHS", ["\"#{gecko_dist}/include\"", "\"#{gecko_dist}/include/GeckoView\"",
-                                   "\"$(SRCROOT)/Client/FireGecko\""])
+                                   "\"$(SRCROOT)/Client/FireGecko\""] +
+                                  # GeckoView's Swift module was built with Reynard's bridging
+                                  # header, which Client loads again: find the headers it imports.
+                                  %w[Reynard/Bridging Reynard/JIT Reynard/Shared Helper
+                                     GeckoView/Runtime GeckoView/Support].map { |dir| "\"#{browser_dir}/#{dir}\"" })
   add.call("LIBRARY_SEARCH_PATHS", ["\"#{gecko_dist}/bin\""])
   add.call("OTHER_SWIFT_FLAGS", [swift_flags])
   add.call("OTHER_LDFLAGS", ["-framework", "GeckoView", "\"#{gecko_dist}/bin/XUL\""] + libs)
