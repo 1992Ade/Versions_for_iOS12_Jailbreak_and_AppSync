@@ -1,0 +1,31 @@
+diff --git a/Client/Frontend/Settings/AppSettingsTableViewController.swift b/Client/Frontend/Settings/AppSettingsTableViewController.swift
+index 5b77b6a..7913b96 100644
+--- a/Client/Frontend/Settings/AppSettingsTableViewController.swift
++++ b/Client/Frontend/Settings/AppSettingsTableViewController.swift
+@@ -79,11 +79,8 @@ class AppSettingsTableViewController: SettingsTableViewController {
+                         statusText: Strings.SettingsShowLinkPreviewsStatus)
+         ]
+         
+-        if #available(iOS 14.0, *) {
+-            settings += [
+-                SettingSection(footerTitle: NSAttributedString(string: String.DefaultBrowserCardDescription), children: [DefaultBrowserSetting()])
+-            ]
+-        }
++        // FireGecko: no "Set as Default Browser" row (iOS 12 has no default
++        // browser setting, and a jailbreak app can't be one anyway).
+         
+         let accountSectionTitle = NSAttributedString(string: Strings.FxAFirefoxAccount)
+ 
+@@ -125,10 +122,8 @@ class AppSettingsTableViewController: SettingsTableViewController {
+             SettingSection(title: NSAttributedString(string: .AppSettingsSupport), children: [
+                 ShowIntroductionSetting(settings: self),
+                 FireGeckoDiagnosticsSetting(),
+-                SendFeedbackSetting(),
+-                SendAnonymousUsageDataSetting(prefs: prefs, delegate: settingsDelegate),
+-                StudiesToggleSetting(prefs: prefs, delegate: settingsDelegate),
+-                OpenSupportPageSetting(delegate: settingsDelegate),
++                // FireGecko: no feedback, usage data, studies or support pages
++                // from Mozilla; FireGecko sends nothing.
+             ]),
+             SettingSection(title: NSAttributedString(string: .AppSettingsAbout), children: [
+                 VersionSetting(settings: self),
