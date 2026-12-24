@@ -21,3 +21,4 @@ dist/
 browser/Reynard/ThirdParty/idevice/libidevice_ffi.a
 browser/Reynard/ThirdParty/ZIPFoundation/libZIPFoundation.a
 browser/Reynard/ThirdParty/ZIPFoundation/ZIPFoundation.swiftmodule
+/build/
