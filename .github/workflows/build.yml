@@ -28,7 +28,7 @@ on:
       - ".github/workflows/scripts/**"
   # A new ViPER build gathers the release again once it is published.
   workflow_run:
-    workflows: ["ViPER Player (iOS 12)"]
+    workflows: ["ViPER Player (iOS 12)", "FireGecko (iOS 12)"]
     types: [completed]
   schedule:
     - cron: "17 4 * * *"   # daily: pick up new builds / third-party updates
@@ -277,7 +277,7 @@ jobs:
           ok "TrollBox (iOS 12), build ${BUILD:-?}: $(cd dist && ls TrollBox-*.ipa 2>/dev/null | tr '\n' ' ')"
 
           # FireGecko — iOS 12 build, once it exists
-          if gh release download --repo 1992Ade/firegecko \
+          if gh release download firegecko-ios12 --repo "$GITHUB_REPOSITORY" \
                --pattern 'FireGecko-Jailbreak-AppSync*.ipa' --dir dist --clobber 2>/dev/null; then
             ok "FireGecko (iOS 12)"
           else

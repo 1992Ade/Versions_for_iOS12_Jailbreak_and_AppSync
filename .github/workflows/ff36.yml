@@ -1,4 +1,4 @@
-name: FireGecko (Firefox 36) for iOS 12
+name: FireGecko (iOS 12)
 
 # Firefox for iOS 36.0 built with Xcode 16 for iOS 12 (arm64, jailbreak +
 # AppSync). One job, because macOS runners are scarce: application-services
@@ -16,13 +16,16 @@ on:
       - "tools/firegecko/ff36/**"
       - ".github/workflows/ff36.yml"
 
+permissions:
+  contents: write
+
 concurrency:
   group: ff36
   cancel-in-progress: true
 
 jobs:
   ff36:
-    name: Firefox 36 (iOS 12, arm64)
+    name: FireGecko (iOS 12, arm64)
     runs-on: macos-15
     timeout-minutes: 300
     env:
@@ -54,7 +57,7 @@ jobs:
           which gyp ninja tclsh carthage ldid
           gem install xcodeproj
 
-      # The iOS 12 Gecko dist built by the "FireGecko for iOS 12" workflow
+      # The iOS 12 Gecko dist built by the "FireGecko Gecko engine (iOS 12)" workflow
       # (same cache key).
       - name: Gecko key
         id: gecko
@@ -110,9 +113,26 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Firefox36-iOS12-Jailbreak-AppSync
-          path: dist/Firefox36-*-iOS12-Jailbreak-AppSync.ipa
+          name: FireGecko-Jailbreak-AppSync.ipa
+          path: dist/*-Jailbreak-AppSync.ipa
           retention-days: 30
+
+      # The `firegecko-ios12` release of this repository; the `latest`
+      # release gathers it (build.yml runs again once this workflow ends).
+      - name: Release
+        if: github.ref == 'refs/heads/main' && env.FF36_ENGINE == 'gecko'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IPA=dist/FireGecko-Jailbreak-AppSync.ipa
+          NOTES="FireGecko for iOS 12 and later (jailbreak + AppSync): Firefox for iOS 36 with the Gecko engine, web apps and FireGecko's interface. Built from $(git rev-parse --short HEAD)."
+          if gh release view firegecko-ios12 >/dev/null 2>&1; then
+            gh release edit firegecko-ios12 --notes "$NOTES" --prerelease
+            gh release upload firegecko-ios12 "$IPA" --clobber
+          else
+            gh release create firegecko-ios12 "$IPA" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "FireGecko (iOS 12)" --notes "$NOTES"
+          fi
 
       - name: Upload logs
         if: always()

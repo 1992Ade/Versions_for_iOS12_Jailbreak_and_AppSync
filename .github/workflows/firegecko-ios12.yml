@@ -1,4 +1,8 @@
-name: FireGecko for iOS 12
+name: FireGecko Gecko engine (iOS 12)
+
+# The iOS 12 Gecko engine (3 stages, cached) that FireGecko (ff36.yml) builds
+# with. The light app it used to build is retired: FireGecko for iOS 12 is
+# now Firefox 36 + Gecko; tools/firegecko/ios12-app keeps the code it shares.
 
 # Builds Gecko for iOS 12 (Xcode 16, the last Xcode whose apps still launch on
 # iOS 12) and packages FireGecko-Jailbreak-AppSync.ipa for a jailbroken device
@@ -101,65 +105,4 @@ jobs:
       runner: macos-15
       xcode_version: '16.4'
       ios_target: '12.0'
-
-  app:
-    name: Build FireGecko-Jailbreak-AppSync.ipa
-    needs: [gecko-key, gecko-1, gecko-2, gecko-3]
-    if: ${{ !cancelled() && !failure() }}
-    runs-on: macos-15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.4'
-
-      - name: Restore iOS 12 Gecko dist
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/gecko-dist.tar
-          key: ${{ needs.gecko-key.outputs.key }}
-          fail-on-cache-miss: true
-
-      - name: Extract Gecko dist
-        run: tar -xpf "$RUNNER_TEMP/gecko-dist.tar"
-
-      - name: Install tools
-        run: brew install ldid
-
-      - name: Build FireGecko for iOS 12
-        run: ./tools/firegecko/ios12-app/build-ios12-app.sh
-
-      - name: Upload FireGecko-Jailbreak-AppSync.ipa
-        uses: actions/upload-artifact@v4
-        with:
-          name: FireGecko-Jailbreak-AppSync.ipa
-          path: dist/FireGecko-*-Jailbreak-AppSync.ipa
-          if-no-files-found: error
-
-  # Selector audit of the IPA (Ubuntu): methods iOS 12 may lack.
-  audit:
-    name: iOS 12 selector audit
-    needs: app
-    # Not success(): it would skip the audit whenever a Gecko stage was skipped.
-    if: ${{ !cancelled() && needs.app.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: FireGecko-Jailbreak-AppSync.ipa
-          path: artifact
-      - name: Audit
-        env:
-          AUDIT_OUT: ios12-selector-audit.txt
-        run: tools/audit/run-audit.sh "$(find artifact -name '*.ipa' | head -1)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ios12-selector-audit
-          path: ios12-selector-audit.txt
 

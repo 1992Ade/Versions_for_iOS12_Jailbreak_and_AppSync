@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds Firefox for iOS 36.0 (the last version for iOS 12, August 2021)
 # with Xcode 16 for iOS 12 on arm64 devices, signed with ldid for jailbreak
-# + AppSync: dist/Firefox36-iOS12-Jailbreak-AppSync.ipa.
+# + AppSync: dist/FireGecko-Jailbreak-AppSync.ipa (FireGecko for iOS 12).
 #
 # Mozilla's source at tag v36.0 with tools/firegecko/ff36/patches/*.patch
 # (what Xcode 16 needs). FF36_ENGINE=gecko (the default) also puts Gecko in
@@ -15,7 +15,7 @@ trap 'echo "== failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 # (any OS), for the Swift syntax check on Linux (check-swift-syntax.sh).
 PREPARE_ONLY="${PREPARE_ONLY:-}"
 # In-place sed on macOS (BSD) and Linux (GNU).
-sedi() { if sed --version >/dev/null 2>&1; then sed -i "$@"; else sedi "$@"; fi; }
+sedi() { if command sed --version >/dev/null 2>&1; then command sed -i "$@"; else command sed -i '' "$@"; fi; }
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 HERE="$ROOT_DIR/tools/firegecko/ff36"
@@ -148,7 +148,7 @@ if [ "$ENGINE" = gecko ]; then
 	# Its own name and identifier, next to Firefox from the App Store and
 	# FireGecko's light iOS 12 interface (com.1992ade.firegecko.legacy).
 	sedi -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
-		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.ff36/" Client/Configuration/Fennec.xcconfig
+		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.legacy/" Client/Configuration/Fennec.xcconfig
 	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
@@ -438,7 +438,9 @@ if [ -f "$APP/jb_ptrace_jit" ]; then
 fi
 ldid -S"$ENTITLEMENTS" "$APP/$APP_EXEC"
 
-OUTPUT="$DIST/Firefox36-$ENGINE-iOS12-Jailbreak-AppSync.ipa"
+# FireGecko for iOS 12 (the light app's identifier: installed over it, it
+# keeps its Gecko profile and web apps).
+if [ "$ENGINE" = gecko ]; then OUTPUT="$DIST/FireGecko-Jailbreak-AppSync.ipa"; else OUTPUT="$DIST/Firefox36-webkit-iOS12-Jailbreak-AppSync.ipa"; fi
 rm -f "$OUTPUT"
 (cd "$WORK" && zip -qry "$OUTPUT" Payload)
 ls -la "$OUTPUT"
