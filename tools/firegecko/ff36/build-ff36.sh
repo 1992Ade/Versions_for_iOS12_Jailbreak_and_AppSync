@@ -105,12 +105,28 @@ if [ "$ENGINE" = gecko ]; then
 	# runtime for iOS 12), which makes every `#available` true: on iOS 12,
 	# Firefox took the iOS 13 branches and called iOS 13 APIs (crash at
 	# launch in traitCollectionDidChange). Check the OS at run time instead.
-	grep -rlE --include='*.swift' '#available\(iOS [0-9]+(\.[0-9]+)?, \*\)' Client | while read -r file; do
+	# Files also compiled into an app extension (share, today…) keep their
+	# `#available`: extensions are built with availability checking and
+	# without GeckoOS.
+	ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj
+	SHARED_SWIFT="$WORK/shared-with-extensions.txt"
+	ruby -e '
+		require "xcodeproj"
+		project = Xcodeproj::Project.open("Client.xcodeproj")
+		root = File.dirname(File.expand_path("Client.xcodeproj"))
+		client = project.targets.find { |t| t.name == "Client" }
+		sources = lambda { |t| t.respond_to?(:source_build_phase) ? t.source_build_phase.files_references.compact.map { |f| f.real_path.to_s rescue nil }.compact : [] }
+		app = sources.call(client)
+		project.targets.reject { |t| t == client }.flat_map { |t| sources.call(t) }.uniq.each do |path|
+			puts path.sub(root + "/", "") if app.include?(path) && path.end_with?(".swift")
+		end' > "$SHARED_SWIFT"
+	echo "== $(wc -l < "$SHARED_SWIFT") Client Swift files shared with extensions keep #available"
+	grep -rlE --include='*.swift' '#available\(iOS [0-9]+(\.[0-9]+)?, \*\)' Client | grep -vxF -f "$SHARED_SWIFT" | while read -r file; do
 		sed -i '' -E \
 			-e 's/#available\(iOS ([0-9]+)\.([0-9]+), \*\)/GeckoOS.isAtLeast(\1, \2)/g' \
 			-e 's/#available\(iOS ([0-9]+), \*\)/GeckoOS.isAtLeast(\1)/g' "$file"
 	done
-	if grep -rn --include='*.swift' '#available(' Client; then
+	if grep -rl --include='*.swift' '#available(' Client | grep -vxF -f "$SHARED_SWIFT"; then
 		echo "== #available left in Client (always true with -disable-availability-checking)"; exit 1
 	fi
 	# The back/forward list and saved tabs still name WebKit's history types:
