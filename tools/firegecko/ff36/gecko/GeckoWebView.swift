@@ -213,6 +213,27 @@ class GeckoWebView: UIView {
         openSessionIfNeeded()
         geckoSession.setActive(window != nil)
         if window != nil { geckoSession.setFocused(true) }
+        if window != nil, let url = unloadedURL {
+            unloadedURL = nil
+            FGBreadcrumb("tab reloaded after a memory warning")
+            load(URLRequest(url: url))
+        }
+    }
+
+    /// The page to load again when a tab unloaded after a memory warning is shown.
+    private var unloadedURL: URL?
+
+    /// Memory warning (iPhone 5s: 1 GB): a tab that isn't shown closes its
+    /// Gecko window and loads its page again when shown, as the light app
+    /// does. Its address (`url`) stays, so Firefox still saves the tab.
+    @discardableResult
+    func unloadIfHidden() -> Bool {
+        guard window == nil, geckoSession.isOpen(), let url, ["http", "https"].contains(url.scheme ?? "") else {
+            return false
+        }
+        unloadedURL = url
+        geckoSession.close()
+        return true
     }
 
     // MARK: - Navigation

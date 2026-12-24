@@ -117,36 +117,86 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
         }
     }
 
+    /// Long press on a link or an image: the light app's menu (the actions of
+    /// FireGecko 15+), with Firefox's private tabs.
     func geckoWebView(_ webView: GeckoWebView, contextMenuFor element: ContextElement, at point: CGPoint) {
-        guard let link = element.linkUri.flatMap(URL.init(string:)), let tab = tabManager[webView] else { return }
-        let alert = UIAlertController(title: link.absoluteString, message: nil, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: Strings.ContextMenuOpenInNewTab, style: .default) { [weak self] _ in
-            self?.tabManager.addTab(URLRequest(url: link), afterTab: tab, isPrivate: tab.isPrivate)
-        })
-        if !tab.isPrivate {
-            alert.addAction(UIAlertAction(title: Strings.ContextMenuOpenInNewPrivateTab, style: .default) { [weak self] _ in
-                self?.tabManager.addTab(URLRequest(url: link), afterTab: tab, isPrivate: true)
+        guard let tab = tabManager[webView] else { return }
+        func url(_ value: String?) -> URL? {
+            value.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : URL(string: $0) }
+        }
+        let image = element.type == .image ? url(element.srcUri) : nil
+        let link = url(element.linkUri)
+        guard image != nil || link != nil else { return }
+        FGBreadcrumb("context menu (\(image != nil ? "image" : "link"))")
+
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        if let link {
+            sheet.addAction(UIAlertAction(title: Strings.ContextMenuOpenInNewTab, style: .default) { [weak self] _ in
+                self?.tabManager.addTab(URLRequest(url: link), afterTab: tab, isPrivate: tab.isPrivate)
+            })
+            if !tab.isPrivate {
+                sheet.addAction(UIAlertAction(title: Strings.ContextMenuOpenInNewPrivateTab, style: .default) { [weak self] _ in
+                    self?.tabManager.addTab(URLRequest(url: link), afterTab: tab, isPrivate: true)
+                })
+            }
+            sheet.addAction(UIAlertAction(title: Strings.ContextMenuCopyLink, style: .default) { _ in
+                UIPasteboard.general.url = link
+            })
+            sheet.addAction(UIAlertAction(title: fgLocalized("Share Link", "Partager le lien"), style: .default) { [weak self] _ in
+                self?.shareFromContextMenu([link], webView: webView, at: point)
             })
         }
-        alert.addAction(UIAlertAction(title: Strings.ContextMenuCopyLink, style: .default) { _ in
-            UIPasteboard.general.url = link
-        })
-        alert.addAction(UIAlertAction(title: Strings.CancelString, style: .cancel))
-        alert.popoverPresentationController?.sourceView = webView
-        alert.popoverPresentationController?.sourceRect = CGRect(origin: point, size: .zero)
-        present(alert, animated: true)
+        if let image {
+            sheet.addAction(UIAlertAction(title: fgLocalized("Open Image in New Tab", "Ouvrir l'image dans un nouvel onglet"), style: .default) { [weak self] _ in
+                self?.tabManager.addTab(URLRequest(url: image), afterTab: tab, isPrivate: tab.isPrivate)
+            })
+            sheet.addAction(UIAlertAction(title: fgLocalized("Save to Photos", "Enregistrer dans Photos"), style: .default) { _ in
+                Self.fetchContextImage(image) { UIImageWriteToSavedPhotosAlbum($0, nil, nil, nil) }
+            })
+            sheet.addAction(UIAlertAction(title: fgLocalized("Copy Image", "Copier l'image"), style: .default) { _ in
+                Self.fetchContextImage(image) { UIPasteboard.general.image = $0 }
+            })
+            sheet.addAction(UIAlertAction(title: fgLocalized("Copy Image Address", "Copier l'adresse de l'image"), style: .default) { _ in
+                UIPasteboard.general.url = image
+            })
+            sheet.addAction(UIAlertAction(title: fgLocalized("Share Image", "Partager l'image"), style: .default) { [weak self] _ in
+                Self.fetchContextImage(image) { self?.shareFromContextMenu([$0], webView: webView, at: point) }
+            })
+        }
+        sheet.addAction(UIAlertAction(title: Strings.CancelString, style: .cancel))
+        sheet.popoverPresentationController?.sourceView = webView
+        sheet.popoverPresentationController?.sourceRect = CGRect(origin: point, size: .zero)
+        present(sheet, animated: true)
     }
 
+    private func shareFromContextMenu(_ items: [Any], webView: UIView, at point: CGPoint) {
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = webView
+        sheet.popoverPresentationController?.sourceRect = CGRect(origin: point, size: .zero)
+        present(sheet, animated: true)
+    }
+
+    /// The image's data (iOS 12: completion-handler URLSession).
+    private static func fetchContextImage(_ url: URL, then use: @escaping @MainActor (UIImage) -> Void) {
+        URLSession.shared.dataTask(with: url) { data, _, _ in
+            guard let data, let image = UIImage(data: data) else { return }
+            DispatchQueue.main.async { MainActor.assumeIsolated { use(image) } }
+        }.resume()
+    }
+
+    /// A file Gecko doesn't show: the light app's downloads (ask, copy the
+    /// stream with progress into /var/mobile/Documents/FireGecko/Downloads,
+    /// then say where it is, with Share…).
     func geckoWebView(_ webView: GeckoWebView, didReceiveDownload response: WebResponse) {
-        // Downloads go to Firefox 36's download queue in a later step; for
-        // now, the file can be opened with another app.
         GeckoDiagnostics.log("download", String(response.uri.prefix(160)))
-        guard let url = URL(string: response.uri) else { return }
-        let alert = UIAlertController(title: url.lastPathComponent, message: url.host, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: fgLocalized("Open in Safari", "Ouvrir dans Safari"), style: .default) { _ in
-            UIApplication.shared.open(url, options: [:])
-        })
-        alert.addAction(UIAlertAction(title: Strings.CancelString, style: .cancel))
-        present(alert, animated: true)
+        FireGeckoDownloads.shared.start(response, from: presentedViewController ?? self)
+    }
+}
+
+extension BrowserViewController {
+    /// Called from didReceiveMemoryWarning: the tabs not shown free their page.
+    func unloadHiddenGeckoTabs() {
+        let count = tabManager.tabs.compactMap { $0.webView }.filter { $0.unloadIfHidden() }.count
+        FGBreadcrumb("memory: \(count) background tab(s) unloaded")
     }
 }

@@ -11,6 +11,19 @@ index e5f30ab..b445428 100644
          guard let routerpath = NavigationPath(url: url) else {
              return false
          }
+diff --git a/Client/Frontend/Browser/BrowserViewController.swift b/Client/Frontend/Browser/BrowserViewController.swift
+index 9746d4b..efb621b 100644
+--- a/Client/Frontend/Browser/BrowserViewController.swift
++++ b/Client/Frontend/Browser/BrowserViewController.swift
+@@ -181,6 +181,8 @@ class BrowserViewController: UIViewController {
+ 
+     override func didReceiveMemoryWarning() {
+         super.didReceiveMemoryWarning()
++        // FireGecko: the tabs not shown free their Gecko page.
++        unloadHiddenGeckoTabs()
+     }
+ 
+     fileprivate func didInit() {
 diff --git a/Client/Frontend/Settings/Clearables.swift b/Client/Frontend/Settings/Clearables.swift
 index 6768e34..8eac735 100644
 --- a/Client/Frontend/Settings/Clearables.swift
