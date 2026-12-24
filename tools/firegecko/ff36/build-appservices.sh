@@ -151,6 +151,26 @@ xcodebuild -project "$WORK/swift-protobuf/SwiftProtobuf.xcodeproj" -scheme Swift
 	CONFIGURATION_BUILD_DIR="$CARTHAGE_BUILD" CODE_SIGNING_ALLOWED=NO \
 	-derivedDataPath "$WORK/dd-protobuf" build | tail -n 20
 
+# MozillaAppServices' Xcode build rule runs "protoc --swift_out" on its .proto
+# files: protoc (Homebrew) and the protoc-gen-swift plugin of the same
+# SwiftProtobuf version as the framework, so the generated code matches it.
+echo "== protoc-gen-swift $PROTOBUF_TAG"
+PGS_DIR=""
+if (cd "$WORK/swift-protobuf" && swift build -c release --product protoc-gen-swift 2>&1 | tail -n 5); then
+	PGS_DIR="$(cd "$WORK/swift-protobuf" && swift build -c release --show-bin-path)"
+fi
+if [ ! -x "$PGS_DIR/protoc-gen-swift" ]; then
+	echo "swift build failed: xcodebuild"
+	xcodebuild -project "$WORK/swift-protobuf/SwiftProtobuf.xcodeproj" -target protoc-gen-swift \
+		-configuration Release -sdk macosx SYMROOT="$WORK/pgs" CODE_SIGNING_ALLOWED=NO build | tail -n 5
+	PGS_DIR="$WORK/pgs/Release"
+fi
+test -x "$PGS_DIR/protoc-gen-swift"
+export PATH="$PGS_DIR:$PATH"
+command -v protoc
+protoc --version
+protoc-gen-swift --version || true
+
 echo "== MozillaAppServices.framework"
 xcodebuild -project megazords/ios/MozillaAppServices.xcodeproj -scheme MozillaAppServices \
 	-configuration Release -sdk iphoneos ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
