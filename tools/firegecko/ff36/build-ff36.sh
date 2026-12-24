@@ -123,7 +123,7 @@ carthage version
 CARTHAGE_CACHE="$ROOT_DIR/build/ff36-carthage"
 # Fixes to the dependencies' sources (below) are part of the key: bump it when
 # they change.
-CARTHAGE_FIXES=1
+CARTHAGE_FIXES=2
 CARTHAGE_KEY="$( (cat Cartfile.resolved "$CARTHAGE_XCCONFIG"; echo "fixes $CARTHAGE_FIXES") | shasum | cut -c1-16)"
 if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE_KEY" ]; then
 	echo "Carthage dependencies from cache ($CARTHAGE_KEY)"
@@ -138,6 +138,14 @@ else
 	SENTRY_CPP=Carthage/Checkouts/sentry-cocoa/Sources/SentryCrash/Recording/Monitors/SentryCrashMonitor_CPPException.cpp
 	if [ -f "$SENTRY_CPP" ] && ! grep -q '#include <exception>' "$SENTRY_CPP"; then
 		{ echo '#include <exception>'; cat "$SENTRY_CPP"; } > "$SENTRY_CPP.tmp" && mv "$SENTRY_CPP.tmp" "$SENTRY_CPP"
+	fi
+	# Its SentryCrashMachineContext.c uses ucontext64_t, which the new SDK only
+	# declares in <sys/_types/_ucontext64.h>: include it after the file's own.
+	SENTRY_CONTEXT=Carthage/Checkouts/sentry-cocoa/Sources/SentryCrash/Recording/Tools/SentryCrashMachineContext.c
+	if [ -f "$SENTRY_CONTEXT" ] && ! grep -q '_ucontext64.h' "$SENTRY_CONTEXT"; then
+		awk -v last="$(grep -n '^#include' "$SENTRY_CONTEXT" | tail -n 1 | cut -d: -f1)" \
+			'{ print } NR == last { print "#include <sys/_types/_ucontext64.h>" }' \
+			"$SENTRY_CONTEXT" > "$SENTRY_CONTEXT.tmp" && mv "$SENTRY_CONTEXT.tmp" "$SENTRY_CONTEXT"
 	fi
 	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage build --platform iOS --use-xcframeworks \
 		--no-use-binaries --log-path "$WORK/carthage.log" || {
