@@ -101,6 +101,18 @@ if [ "$ENGINE" = gecko ]; then
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
 	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$IOS12_APP/CrashCatcher.h" "$IOS12_APP/CrashCatcher.m" "$FG/"
+	# The Client target is built with -disable-availability-checking (Swift
+	# runtime for iOS 12), which makes every `#available` true: on iOS 12,
+	# Firefox took the iOS 13 branches and called iOS 13 APIs (crash at
+	# launch in traitCollectionDidChange). Check the OS at run time instead.
+	grep -rlE --include='*.swift' '#available\(iOS [0-9]+(\.[0-9]+)?, \*\)' Client | while read -r file; do
+		sed -i '' -E \
+			-e 's/#available\(iOS ([0-9]+)\.([0-9]+), \*\)/GeckoOS.isAtLeast(\1, \2)/g' \
+			-e 's/#available\(iOS ([0-9]+), \*\)/GeckoOS.isAtLeast(\1)/g' "$file"
+	done
+	if grep -rn --include='*.swift' '#available' Client; then
+		echo "== #available left in Client (always true with -disable-availability-checking)"; exit 1
+	fi
 	# The back/forward list and saved tabs still name WebKit's history types:
 	# use GeckoWebView's (GeckoBackForwardList / GeckoBackForwardItem).
 	grep -rl --include='*.swift' 'WKBackForwardList' Client | while read -r file; do
@@ -239,6 +251,13 @@ ENABLE_USER_SCRIPT_SANDBOXING = NO
 CODE_SIGNING_ALLOWED = NO
 CODE_SIGNING_REQUIRED = NO
 CODE_SIGN_IDENTITY =
+// The Fennec configuration is a debug build: build it optimized and in one
+// binary, lighter and faster on an iPhone 5s.
+SWIFT_OPTIMIZATION_LEVEL = -O
+GCC_OPTIMIZATION_LEVEL = s
+ENABLE_DEBUG_DYLIB = NO
+ENABLE_TESTABILITY = NO
+DEBUG_INFORMATION_FORMAT = dwarf
 XCCONFIG
 set +e
 XCODE_XCCONFIG_FILE="$APP_XCCONFIG" xcodebuild -project Client.xcodeproj -scheme "$SCHEME" \
