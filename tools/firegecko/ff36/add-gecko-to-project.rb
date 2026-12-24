@@ -40,5 +40,17 @@ target.build_configurations.each do |config|
   add.call("LD_RUNPATH_SEARCH_PATHS", ["@executable_path/Frameworks/GeckoView.framework"])
 end
 
+# Firefox 36's WidgetKit extension (home-screen widgets) needs iOS 14 and
+# doesn't compile for iOS 12, which has no such widgets: build without it.
+project.targets.select { |t| t.name =~ /WidgetKit/i }.each do |widget|
+  target.dependencies.select { |d| d.target == widget || d.name == widget.name }.each do |dependency|
+    target.dependencies.delete(dependency)
+  end
+  target.copy_files_build_phases.each do |phase|
+    phase.files.select { |f| f.file_ref == widget.product_reference }.each { |f| phase.remove_build_file(f) }
+  end
+  puts "Client: #{widget.name} left out (iOS 14 only)"
+end
+
 project.save
 puts "Saved #{project_path}"
