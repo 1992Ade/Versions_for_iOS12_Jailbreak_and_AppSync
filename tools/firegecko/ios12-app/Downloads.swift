@@ -121,7 +121,7 @@ final class FireGeckoDownloads {
                 FGBreadcrumb("download: \(complete ? "done" : cancelled ? "cancelled" : "failed") (\(written) bytes)")
                 progress.dismiss(animated: true) {
                     if complete {
-                        Self.share(destination, from: presenter)
+                        Self.announce(destination, from: presenter)
                     } else if !cancelled {
                         let failure = UIAlertController(title: fgLocalized("Download failed", "Échec du téléchargement"),
                                                         message: name, preferredStyle: .alert)
@@ -131,6 +131,20 @@ final class FireGeckoDownloads {
                 }
             } }
         }
+    }
+
+    /// Saved: say where, with sharing on offer (not opened by itself, which
+    /// looked like a question of where to save the file).
+    private static func announce(_ file: URL, from presenter: UIViewController) {
+        let folder = file.deletingLastPathComponent().path
+        let alert = UIAlertController(title: fgLocalized("Downloaded", "Téléchargé"),
+                                      message: file.lastPathComponent + "\n" + fgLocalized("Saved in ", "Enregistré dans ") + folder,
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: fgLocalized("Share…", "Partager…"), style: .default) { _ in
+            share(file, from: presenter)
+        })
+        alert.addAction(UIAlertAction(title: "OK", style: .cancel))
+        presenter.present(alert, animated: true)
     }
 
     private static func share(_ file: URL, from presenter: UIViewController) {

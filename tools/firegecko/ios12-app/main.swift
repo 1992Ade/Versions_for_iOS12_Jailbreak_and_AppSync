@@ -103,12 +103,14 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationWillTerminate(_ application: UIApplication) {
         browser?.saveTabs()
-        FGCrashCatcherMarkCleanExit()
         GeckoRuntime.applicationWillTerminate()
         // Closing the app from the app switcher ended in a crash (signal 11)
         // after this point, in the process's own teardown. Gecko has saved
-        // what it needs: leave now, without the static destructors.
+        // what it needs: leave now, without the static destructors. The
+        // clean-exit mark must be the last step, or the next launch reports
+        // a crash.
         FGBreadcrumb("terminate: Gecko notified, exiting")
+        FGCrashCatcherMarkCleanExit()
         _exit(0)
     }
 

@@ -19,7 +19,7 @@ extension BrowserViewController {
         guard image != nil || link != nil else { return }
         FGBreadcrumb("tab \(tab.debugId): context menu (\(image != nil ? "image" : "link"))")
 
-        let sheet = UIAlertController(title: (link ?? image)?.absoluteString, message: nil, preferredStyle: .actionSheet)
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
         if let link {
             sheet.addAction(UIAlertAction(title: fgLocalized("Open Link in New Tab", "Ouvrir le lien dans un nouvel onglet"), style: .default) { [weak self] _ in
                 _ = self?.addTab(loading: link, after: tab)

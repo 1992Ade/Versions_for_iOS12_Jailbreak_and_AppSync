@@ -56,6 +56,10 @@ final class BrowserTab: UIView {
     weak var delegate: BrowserTabDelegate?
 
     private(set) var url: URL?
+    /// The page asked for while Gecko hasn't reported its location yet: kept
+    /// so a tab saved or unloaded during that time doesn't lose its address.
+    private(set) var requestedURL: URL?
+    var currentOrRequestedURL: URL? { url ?? requestedURL }
     private(set) var title: String?
     private(set) var isLoading = false
     private(set) var progress: Double = 0
@@ -126,7 +130,8 @@ final class BrowserTab: UIView {
     /// browser loads again when the tab is shown (nil if nothing was open).
     func unload() -> URL? {
         guard session.isOpen() else { return nil }
-        let url = self.url
+        let url = currentOrRequestedURL
+        requestedURL = nil
         FGBreadcrumb("tab \(debugId): unloaded (memory)")
         pendingWindowId = nil
         session.close()
@@ -172,6 +177,7 @@ final class BrowserTab: UIView {
 
     func load(_ url: URL) {
         FGBreadcrumb("tab \(debugId): load \(url.host ?? url.scheme ?? "?")")
+        requestedURL = url
         openSessionIfNeeded()
         beginLoading()
         applyWebsiteMode(for: url)
@@ -264,6 +270,7 @@ final class BrowserTab: UIView {
         guard let string, let newURL = URL(string: string) else { return }
         if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
         url = newURL
+        requestedURL = nil
         changed()
     }
 

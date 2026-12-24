@@ -183,3 +183,10 @@ Corrigé dans le patch suivant :
 - **Manque de mémoire** (SIGSEGV après 7 avertissements, 3 onglets dont YouTube) : à chaque avertissement mémoire, les onglets non affichés ferment leur session Gecko et rechargent leur page quand on les affiche (`BrowserTab.unload()`).
 
 Limite connue : la sélection de texte n'existe pas sur iOS 12 (pas de UITextInteraction) ; l'appui long sur du texte simple ne fait donc rien.
+
+### Test du 24/12 après-midi (IPA run 51560314541)
+Onglets gardés, appui long et téléchargement fonctionnent. Corrigé ensuite :
+- un onglet déchargé pendant son chargement perdait son adresse (`url` encore nil) → `requestedURL` gardé jusqu'au premier changement d'adresse, utilisé pour l'enregistrement, le déchargement et la restauration ;
+- faux rapport de plantage après une fermeture propre : la marque « clean exit » est maintenant la dernière ligne avant `_exit(0)` ;
+- menu d'appui long sans l'adresse en titre ;
+- fin de téléchargement : alerte « Téléchargé » (dossier) avec « Partager… » au lieu d'ouvrir la feuille de partage.

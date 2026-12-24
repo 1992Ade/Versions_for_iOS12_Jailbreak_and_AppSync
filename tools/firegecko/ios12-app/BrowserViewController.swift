@@ -143,7 +143,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
 
     @objc func saveTabs() {
         let urls = tabs.compactMap { tab -> String? in
-            (tab.url ?? restoreURLs[ObjectIdentifier(tab)]).flatMap {
+            (tab.currentOrRequestedURL ?? restoreURLs[ObjectIdentifier(tab)]).flatMap {
                 ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0.absoluteString : nil
             }
         }
@@ -208,7 +208,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
             tab.trailingAnchor.constraint(equalTo: content.trailingAnchor),
             tab.bottomAnchor.constraint(equalTo: content.bottomAnchor),
         ])
-        if let url = restoreURLs.removeValue(forKey: ObjectIdentifier(tab)), tab.url == nil {
+        if let url = restoreURLs.removeValue(forKey: ObjectIdentifier(tab)), tab.currentOrRequestedURL == nil {
             tab.load(url)
         }
         updateTabCount()
