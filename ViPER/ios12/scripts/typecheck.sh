@@ -1,6 +1,6 @@
 #!/bin/bash
 # Type-checks (and runs the SIL checks: definite initialization, captures) the iOS 12 Swift sources (after prepare.sh) against the iOS SDK
-# with an iOS 12.2 deployment target. Usage: typecheck.sh ViPER/upstream
+# with an iOS 12.2 deployment target. Usage: typecheck.sh ViPER/src
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 UP="$(cd "$1" && pwd)"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # ViPER Player for iOS 12 — turns an upstream checkout (1992Ade/viper-ios at
 # ViPER/UPSTREAM) into the iOS 12 build tree. Run before integrate.rb:
-#   ViPER/ios12/scripts/prepare.sh ViPER/upstream
+#   ViPER/ios12/scripts/prepare.sh ViPER/src
 #
 # - The SwiftUI/Combine interface (iOS 13+) is replaced by the UIKit port in
 #   ViPER/ios12/App (same files and names where possible).
