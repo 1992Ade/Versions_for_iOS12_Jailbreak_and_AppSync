@@ -190,3 +190,28 @@ Onglets gardés, appui long et téléchargement fonctionnent. Corrigé ensuite :
 - faux rapport de plantage après une fermeture propre : la marque « clean exit » est maintenant la dernière ligne avant `_exit(0)` ;
 - menu d'appui long sans l'adresse en titre ;
 - fin de téléchargement : alerte « Téléchargé » (dossier) avec « Partager… » au lieu d'ouvrir la feuille de partage.
+
+## Firefox 36 — liste FireGecko à appliquer (relevée dans 1992Ade/firegecko, 24/12)
+
+Ordre : 1) IPA assemblée qui se lance ; 2) web apps ; 3) interface.
+
+Retirer (propre à Mozilla / marketing) :
+- ligne « Définir comme navigateur par défaut » (et carte du tour de démarrage : iOS 12 n'a pas de navigateur par défaut) ;
+- icônes alternatives de l'app (une seule icône FireGecko) ;
+- Pocket, contenus sponsorisés, « Ce que Firefox fait de nouveau », liens et marque Mozilla ;
+- interrupteurs de télémétrie / rapports de plantage envoyés à Mozilla (rien n'est envoyé).
+
+Remplacer :
+- Aide / Signaler un problème / Confidentialité → liens GitHub FireGecko (`FireGeckoLinkSetting`) ;
+- Réglages → Confidentialité → « Journal de diagnostic » (`FireGeckoDiagnosticsSetting`, ici le journal du crash catcher) ;
+- textes d'installation : AppSync, jamais TrollStore.
+
+Couleurs FireGecko :
+- barre de progression en dégradé vert gecko → vert clair → jaune flamme (0.30/0.76/0.23 → 0.61/0.84/0.19 → 1.0/0.82/0.12) ;
+- symboles en dégradé (tirer pour rafraîchir, retour) : déjà partagés via `GeckoPullToRefresh` ;
+- protections : bouclier vert (actives) / rouge (désactivées), pas le dégradé violet/orange.
+
+Partage :
+- « Ajouter à l'écran d'accueil » propre à FireGecko (`AddWebAppActivity`) au lieu de celui d'iOS (qui ouvre Safari) — dépend du portage des web apps.
+
+Apparence moderne (Firefox 36 est en UIKit iOS 12, le code moderne est SwiftUI iOS 15+ : retouche, pas copie) : barre d'adresse et barre d'outils, liste des onglets, page d'accueil, menu, réglages, clair/sombre.
