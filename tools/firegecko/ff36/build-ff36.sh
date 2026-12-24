@@ -10,6 +10,7 @@
 # Gecko dist in engine/; FF36_ENGINE=webkit builds Firefox 36 as Mozilla did.
 # Needs build/ff36-deps from build-appservices.sh.
 set -euo pipefail
+trap 'echo "== failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 HERE="$ROOT_DIR/tools/firegecko/ff36"
@@ -252,12 +253,21 @@ if [ "$status" -ne 0 ]; then
 	exit 1
 fi
 
-APP_BUILT="$(find "$WORK/dd/Build/Products" -maxdepth 2 -name "$SCHEME.app" -type d | head -n 1)"
-test -n "$APP_BUILT"
+# The Fennec scheme builds the Client target, whose product isn't named
+# after the scheme: take the app the build made, whatever its name.
+APP_BUILT="$(find "$WORK/dd/Build/Products" -maxdepth 2 -path '*-iphoneos/*.app' -type d | head -n 1)"
+if [ -z "$APP_BUILT" ]; then
+	echo "== no .app in the build products:"
+	find "$WORK/dd/Build/Products" -maxdepth 2
+	exit 1
+fi
+APP_NAME="$(basename "$APP_BUILT")"
+APP_EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_BUILT/Info.plist")"
+echo "== built $APP_NAME (executable $APP_EXEC)"
 PAYLOAD="$WORK/Payload"
 mkdir -p "$PAYLOAD"
 cp -R "$APP_BUILT" "$PAYLOAD/"
-APP="$PAYLOAD/$SCHEME.app"
+APP="$PAYLOAD/$APP_NAME"
 
 if [ "$ENGINE" = gecko ]; then
 	echo "== Gecko in the app"
@@ -266,7 +276,7 @@ if [ "$ENGINE" = gecko ]; then
 	cp -R "$GV_PRODUCTS/GeckoView.framework" "$APP/Frameworks/"
 	cp -R "$GV_PRODUCTS/$HELPER" "$APP/PlugIns/"
 	GECKO_DIST="$GECKO_DIST" GECKO_SRC="$GECKO_SRC" TARGET_BUILD_DIR="$PAYLOAD" \
-		WRAPPER_NAME="$SCHEME.app" CODE_SIGNING_ALLOWED=NO \
+		WRAPPER_NAME="$APP_NAME" CODE_SIGNING_ALLOWED=NO \
 		sh "$ROOT_DIR/browser/Scripts/AddGecko.sh" > /dev/null
 	# Back-deployed Swift concurrency runtime (iOS < 15).
 	cp "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.5/iphoneos/libswift_Concurrency.dylib" \
@@ -289,8 +299,8 @@ if [ "$ENGINE" = gecko ]; then
 	done
 	chmod +x "$APP/PlugIns/$HELPER/$HELPER_EXEC"
 
-	echo "== symbol map $SCHEME $(xcrun dwarfdump --uuid "$APP/$SCHEME" | awk '{print $2}' | head -1)"
-	xcrun nm -n --defined-only "$APP/$SCHEME" | awk '$2 ~ /^[tT]$/ {print $1, $3}' | grep -i "gecko" \
+	echo "== symbol map $SCHEME $(xcrun dwarfdump --uuid "$APP/$APP_EXEC" | awk '{print $2}' | head -1)"
+	xcrun nm -n --defined-only "$APP/$APP_EXEC" | awk '$2 ~ /^[tT]$/ {print $1, $3}' | grep -i "gecko" \
 		| xcrun swift-demangle --simplified | sed 's/^/symbol /' || true
 
 	IOS13_ONLY='^(___chkstk_darwin|_objc_opt_(self|class|new|isKindOfClass|respondsToSelector))$'
@@ -370,7 +380,7 @@ done
 if [ -f "$APP/jb_ptrace_jit" ]; then
 	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/jb_ptrace_jit"
 fi
-ldid -S"$ENTITLEMENTS" "$APP/$SCHEME"
+ldid -S"$ENTITLEMENTS" "$APP/$APP_EXEC"
 
 OUTPUT="$DIST/Firefox36-$ENGINE-iOS12-Jailbreak-AppSync.ipa"
 rm -f "$OUTPUT"
