@@ -128,8 +128,12 @@ private func configureUnsandboxedAppDataDirectories() {
 // First: exceptions and the launch steps are recorded from here on.
 FGCrashCatcherInstall()
 
-if #available(iOS 14.0, *) {} else if getEntitlementValue("com.apple.private.security.no-sandbox") {
+// Below iOS 14 an unsandboxed app's home is /var/mobile: Gecko's profile
+// goes to Caches/<bundle id>/.mozilla/firefox, as in Reynard. (This never ran
+// before: the iOS 14 availability check was always true, see GeckoOS.)
+if !GeckoOS.isAtLeast(14), getEntitlementValue("com.apple.private.security.no-sandbox") {
     configureUnsandboxedAppDataDirectories()
+    FGBreadcrumb("profile: \(ProcessInfo.processInfo.environment["MOZ_APP_DATA"] ?? "-")")
 }
 // JIT for content processes through the bundled ptrace helper when the app
 // runs unsandboxed; otherwise each content process is told to run without JIT.

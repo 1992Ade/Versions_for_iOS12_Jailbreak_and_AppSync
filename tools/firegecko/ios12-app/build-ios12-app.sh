@@ -87,6 +87,12 @@ xcrun --sdk iphoneos clang -target "$SWIFT_TARGET" -isysroot "$SDK" -fobjc-arc -
 	-c "$APP_SRC/CrashCatcher.m" -o "$BUILD_DIR/CrashCatcher.o"
 
 echo "== FireGecko app"
+# -disable-availability-checking makes every Swift `#available` true: code for
+# a newer iOS would run on iOS 12. Use GeckoOS.isAtLeast() instead.
+if grep -rnE '#(un)?available[[:space:]]*\(' "$APP_SRC" "$ROOT_DIR/browser/GeckoView" "$ROOT_DIR/browser/Helper" --include='*.swift'; then
+	echo "error: #available in Swift built with -disable-availability-checking (always true): use GeckoOS.isAtLeast()" >&2
+	exit 1
+fi
 xcrun --sdk iphoneos swiftc \
 	-target "$SWIFT_TARGET" -sdk "$SDK" -O -swift-version 5 -module-name "$APP_NAME" \
 	$SWIFT_IOS12_FLAGS \

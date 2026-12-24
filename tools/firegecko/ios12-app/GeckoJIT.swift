@@ -105,11 +105,11 @@ final class GeckoJIT: @unchecked Sendable {
             $0.withMemoryRebound(to: CChar.self, capacity: 1) { String(cString: $0) }
         }
 
-        if #available(iOS 27.0, *) {
+        if GeckoOS.isAtLeast(27) {
             return hardware != "iPad8,11" && hardware != "iPad8,12"
         }
 
-        if #available(iOS 26.0, *) {
+        if GeckoOS.isAtLeast(26) {
             let isPad = hardware.hasPrefix("iPad")
             let pattern = isPad ? #"iPad(\d+),(\d+)"# : #"iPhone(\d+),(\d+)"#
             let threshold: Double = isPad ? 14.5 : 14.2

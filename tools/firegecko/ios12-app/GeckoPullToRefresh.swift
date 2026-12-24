@@ -408,7 +408,7 @@ private final class GeckoRefreshScrollView: UIScrollView {
         }
         
         let displayLink = CADisplayLink(target: self, selector: #selector(stepBounce(_:)))
-        if #available(iOS 15.0, *) {
+        if GeckoOS.isAtLeast(15) {
             displayLink.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
         }
         displayLink.add(to: .main, forMode: .common)
