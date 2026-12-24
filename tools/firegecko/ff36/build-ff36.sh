@@ -74,6 +74,10 @@ grep -rl --include='*.swift' 'tpvc\.tab' Client | while read -r file; do
 	sed -i '' -E 's/tpvc\.tab([^A-Za-z0-9_])/tpvc.browserTab\1/g' "$file"
 	echo "tab renamed (caller) in $file"
 done
+# WebKit's window.open() callback still returns the new tab's view as a
+# WKWebView; with Gecko it is never called (Gecko opens popups itself).
+sed -i '' 's/^        return newTab\.webView$/        return nil \/\/ Gecko opens popups itself/' \
+	"Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift"
 # Its tab preview cloned the tab's WKWebView; tabs hold a GeckoWebView,
 # which can't be cloned: the preview shows the tab's screenshot instead.
 sed -i '' '/setupWebView(browserTab?.webView)/d' Client/Frontend/Browser/TabPeekViewController.swift
