@@ -123,7 +123,7 @@ carthage version
 CARTHAGE_CACHE="$ROOT_DIR/build/ff36-carthage"
 # Fixes to the dependencies' sources (below) are part of the key: bump it when
 # they change.
-CARTHAGE_FIXES=2
+CARTHAGE_FIXES=3
 CARTHAGE_KEY="$( (cat Cartfile.resolved "$CARTHAGE_XCCONFIG"; echo "fixes $CARTHAGE_FIXES") | shasum | cut -c1-16)"
 if [ -f "$CARTHAGE_CACHE/key" ] && [ "$(cat "$CARTHAGE_CACHE/key")" = "$CARTHAGE_KEY" ]; then
 	echo "Carthage dependencies from cache ($CARTHAGE_KEY)"
@@ -147,6 +147,14 @@ else
 			'{ print } NR == last { print "#include <sys/_types/_ucontext64.h>" }' \
 			"$SENTRY_CONTEXT" > "$SENTRY_CONTEXT.tmp" && mv "$SENTRY_CONTEXT.tmp" "$SENTRY_CONTEXT"
 	fi
+	# Some projects (telemetry-ios) run "/usr/local/bin/carthage copy-frameworks"
+	# in a build phase; on the arm64 runners Homebrew puts carthage in
+	# /opt/homebrew/bin: point those phases at the carthage this build uses.
+	CARTHAGE_PATH="$(command -v carthage)"
+	grep -rl --include=project.pbxproj '/usr/local/bin/carthage' Carthage/Checkouts 2>/dev/null | while read -r pbx; do
+		sed -i '' "s#/usr/local/bin/carthage#$CARTHAGE_PATH#g" "$pbx"
+		echo "carthage path fixed in $pbx"
+	done
 	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage build --platform iOS --use-xcframeworks \
 		--no-use-binaries --log-path "$WORK/carthage.log" || {
 		echo "== Carthage failed, end of its log:"
