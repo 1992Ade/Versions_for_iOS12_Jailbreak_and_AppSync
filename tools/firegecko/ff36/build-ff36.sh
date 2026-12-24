@@ -151,6 +151,11 @@ if [ "$ENGINE" = gecko ]; then
 		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.ff36/" Client/Configuration/Fennec.xcconfig
 	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
 	# FireGecko's icon in place of Fennec's (same sizes).
+	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
+	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do
+		size="$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')"
+		sips -z "$size" "$size" "$IOS12_APP/Resources/AppIcon.png" --out "$png" > /dev/null
+	done
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/AppIcon_Developer.appiconset/*.png; do
 		size="$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')"
 		sips -z "$size" "$size" "$IOS12_APP/Resources/AppIcon.png" --out "$png" > /dev/null
