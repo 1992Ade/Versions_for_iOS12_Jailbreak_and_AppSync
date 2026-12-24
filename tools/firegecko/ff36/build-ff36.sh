@@ -70,6 +70,9 @@ for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/
 		-e 's/guard let tab = tab, let url/guard let tab = browserTab, let url/' "$file"
 	echo "tab renamed in $file"
 done
+# Its tab preview cloned the tab's WKWebView; tabs hold a GeckoWebView,
+# which can't be cloned: the preview shows the tab's screenshot instead.
+sed -i '' '/setupWebView(browserTab?.webView)/d' Client/Frontend/Browser/TabPeekViewController.swift
 
 # The iOS 15+ SDK gave UIButton its own subtitleLabel: Firefox 36's Today
 # widget declares a stored property of that name, which no longer compiles.
