@@ -171,6 +171,25 @@ command -v protoc
 protoc --version
 protoc-gen-swift --version || true
 
+# Glean metrics: Xcode 16 checks that every source exists before running any
+# script phase, and the "Generate Glean metrics" phase declares its output
+# elsewhere ($DERIVED_FILE_DIR) than the source the target compiles
+# (MozillaAppServices/Generated/Metrics.swift): generate it here, as the phase
+# does. glean_parser 3.2.0 imports pkg_resources: setuptools < 81 in its venv.
+echo "== Glean metrics"
+(
+	cd megazords/ios
+	python3 -m venv .venv
+	.venv/bin/pip install -q "pip>=20.3" "setuptools<81"
+	SOURCE_ROOT="$PWD" PROJECT=MozillaAppServices \
+		bash ../../components/external/glean/glean-core/ios/sdk_generator.sh --allow-reserved \
+		../../components/external/glean/glean-core/metrics.yaml \
+		../../components/external/glean/glean-core/pings.yaml \
+		../../components/nimbus/metrics.yaml | grep -v "^warning:" | tail -n 5
+)
+test -s megazords/ios/MozillaAppServices/Generated/Metrics.swift
+ls -la megazords/ios/MozillaAppServices/Generated/
+
 echo "== MozillaAppServices.framework"
 xcodebuild -project megazords/ios/MozillaAppServices.xcodeproj -scheme MozillaAppServices \
 	-configuration Release -sdk iphoneos ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
