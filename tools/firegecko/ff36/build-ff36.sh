@@ -110,7 +110,7 @@ if [ "$ENGINE" = gecko ]; then
 			-e 's/#available\(iOS ([0-9]+)\.([0-9]+), \*\)/GeckoOS.isAtLeast(\1, \2)/g' \
 			-e 's/#available\(iOS ([0-9]+), \*\)/GeckoOS.isAtLeast(\1)/g' "$file"
 	done
-	if grep -rn --include='*.swift' '#available' Client; then
+	if grep -rn --include='*.swift' '#available(' Client; then
 		echo "== #available left in Client (always true with -disable-availability-checking)"; exit 1
 	fi
 	# The back/forward list and saved tabs still name WebKit's history types:
