@@ -54,10 +54,6 @@ extension BrowserViewController {
         present(sheet, animated: true)
     }
 
-    func browserTab(_ tab: BrowserTab, download response: WebResponse) {
-        FireGeckoDownloads.shared.start(response, from: presenter(for: tab) ?? self)
-    }
-
     private func share(_ items: [Any], from tab: BrowserTab, at point: CGPoint) {
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = tab

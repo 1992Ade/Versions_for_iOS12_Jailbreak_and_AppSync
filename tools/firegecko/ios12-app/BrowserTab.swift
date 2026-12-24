@@ -22,6 +22,20 @@ protocol BrowserTabDelegate: AnyObject {
     func browserTab(_ tab: BrowserTab, download response: WebResponse)
 }
 
+/// What a web app does with the same events: downloads are saved as in the
+/// browser; long presses show nothing yet (no tabs to open a link in).
+extension BrowserTabDelegate {
+    func browserTab(_ tab: BrowserTab, showContextMenuFor element: ContextElement, at point: CGPoint) {}
+
+    func browserTab(_ tab: BrowserTab, download response: WebResponse) {
+        guard let presenter = presenter(for: tab) else {
+            response.body?.close()
+            return
+        }
+        FireGeckoDownloads.shared.start(response, from: presenter)
+    }
+}
+
 /// One Gecko page: the iOS 12 counterpart of the iOS 15 version's
 /// GeckoWebView, with the same navigation rules (identity applied before the
 /// request, new windows opened at once and loaded when Gecko doesn't, links
