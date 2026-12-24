@@ -77,6 +77,12 @@ if [ "$ENGINE" = gecko ]; then
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
 	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$FG/"
+	# The back/forward list and saved tabs still name WebKit's history types:
+	# use GeckoWebView's (GeckoBackForwardList / GeckoBackForwardItem).
+	grep -rl --include='*.swift' 'WKBackForwardList' Client | while read -r file; do
+		sed -i '' -e 's/WKBackForwardListItem/GeckoBackForwardItem/g' -e 's/WKBackForwardList/GeckoBackForwardList/g' "$file"
+		echo "history types: $file"
+	done
 	# Its own name and identifier, next to Firefox from the App Store and
 	# FireGecko's light iOS 12 interface (com.1992ade.firegecko.legacy).
 	sed -i '' -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
