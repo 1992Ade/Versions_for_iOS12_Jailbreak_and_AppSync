@@ -170,3 +170,16 @@ Firefox 36's own look is not wanted ("elle est moche"). Once the compile passes,
 
 ## Runner shortage
 GitHub's macOS runners often lack capacity. The job is then cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts". Fix: `gh run rerun <id> --failed -R 1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync`.
+
+## 2026-12-24 — retours du test de l'IPA A2C31228
+
+Fonctionne : couleurs, tirer pour rafraîchir, PDF, profil dans Caches, sites lourds et vidéos YouTube, WebGL2.
+
+Corrigé dans le patch suivant :
+- **Onglets perdus à la fermeture** : enregistrés dans `Caches/com.1992ade.firegecko.legacy/tabs.json` (écrit à chaque changement, sans doublon) en plus des user defaults (`synchronize`). Restaurés d'abord depuis ce fichier.
+- **Plantage à la fermeture depuis le sélecteur** (signal 11 après willTerminate) : `_exit(0)` après l'enregistrement et `GeckoRuntime.applicationWillTerminate()`.
+- **Appui long sans effet** : `onContextMenu` → feuille d'actions avec les actions de Reynard (lien : nouvel onglet, copier, partager ; image : nouvel onglet, enregistrer dans Photos, copier, copier l'adresse, partager). Pas d'onglet privé. `ContextMenu.swift`.
+- **Téléchargements bloqués** (barre qui s'arrête) : `onExternalResponse` n'était pas géré, le corps n'était jamais lu. `Downloads.swift` + `WebResponse+Download.swift` (de Reynard) : confirmation, copie du flux par blocs de 32 Ko en arrière-plan avec progression, fichier dans `/var/mobile/Documents/FireGecko/Downloads`, feuille de partage à la fin.
+- **Manque de mémoire** (SIGSEGV après 7 avertissements, 3 onglets dont YouTube) : à chaque avertissement mémoire, les onglets non affichés ferment leur session Gecko et rechargent leur page quand on les affiche (`BrowserTab.unload()`).
+
+Limite connue : la sélection de texte n'existe pas sur iOS 12 (pas de UITextInteraction) ; l'appui long sur du texte simple ne fait donc rien.

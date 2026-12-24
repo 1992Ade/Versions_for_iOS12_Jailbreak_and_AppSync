@@ -99,12 +99,34 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
         restoreTabs()
         NotificationCenter.default.addObserver(self, selector: #selector(saveTabs),
                                                name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(unloadBackgroundTabs),
+                                               name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
     }
 
     // MARK: - Tabs
 
+    /// The open tabs, written at once on every change: the user defaults alone
+    /// lost them when the app was closed from the app switcher (cfprefsd had
+    /// not written them before the process ended).
+    private static var tabsFile: URL? {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              let bundleIdentifier = Bundle.main.bundleIdentifier else { return nil }
+        let directory = caches.appendingPathComponent(bundleIdentifier, isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("tabs.json")
+    }
+    private var lastSavedTabs: (urls: [String], selected: Int)?
+
     private func restoreTabs() {
-        let saved = (UserDefaults.standard.stringArray(forKey: Self.savedTabsKey) ?? []).compactMap { URL(string: $0) }
+        var saved = (UserDefaults.standard.stringArray(forKey: Self.savedTabsKey) ?? []).compactMap { URL(string: $0) }
+        var savedSelection = UserDefaults.standard.integer(forKey: Self.selectedTabKey)
+        if let file = Self.tabsFile, let data = try? Data(contentsOf: file),
+           let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let urls = state["urls"] as? [String] {
+            saved = urls.compactMap { URL(string: $0) }
+            savedSelection = state["selected"] as? Int ?? 0
+        }
+        FGBreadcrumb("tabs: restoring \(saved.count)")
         for url in saved {
             let tab = makeTab()
             restoreURLs[ObjectIdentifier(tab)] = url
@@ -114,7 +136,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
             select(addTab(loading: nil))
             addressField.becomeFirstResponder()
         } else {
-            let index = min(max(UserDefaults.standard.integer(forKey: Self.selectedTabKey), 0), tabs.count - 1)
+            let index = min(max(savedSelection, 0), tabs.count - 1)
             select(tabs[index])
         }
     }
@@ -125,8 +147,31 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
                 ["http", "https"].contains($0.scheme?.lowercased() ?? "") ? $0.absoluteString : nil
             }
         }
+        let selection = selected.flatMap { tabs.firstIndex(of: $0) } ?? 0
+        if let last = lastSavedTabs, last.urls == urls, last.selected == selection { return }
+        lastSavedTabs = (urls, selection)
+        if let file = Self.tabsFile,
+           let data = try? JSONSerialization.data(withJSONObject: ["urls": urls, "selected": selection]) {
+            try? data.write(to: file, options: .atomic)
+        }
         UserDefaults.standard.set(urls, forKey: Self.savedTabsKey)
-        UserDefaults.standard.set(selected.flatMap { tabs.firstIndex(of: $0) } ?? 0, forKey: Self.selectedTabKey)
+        UserDefaults.standard.set(selection, forKey: Self.selectedTabKey)
+        UserDefaults.standard.synchronize()
+        FGBreadcrumb("tabs: saved \(urls.count)")
+    }
+
+    /// Memory warning (iPhone 5s: 1 GB): the tabs not shown close their Gecko
+    /// window and load their page again when shown, as Safari does. Several
+    /// tabs with YouTube ended in a crash after a series of memory warnings.
+    @objc func unloadBackgroundTabs() {
+        var count = 0
+        for tab in tabs where tab !== selected {
+            if let url = tab.unload() {
+                restoreURLs[ObjectIdentifier(tab)] = url
+                count += 1
+            }
+        }
+        FGBreadcrumb("memory: \(count) background tab(s) unloaded")
     }
 
     private func makeTab() -> BrowserTab {
@@ -360,6 +405,7 @@ final class BrowserViewController: UIViewController, UITextFieldDelegate, Browse
         forwardItem.isEnabled = tab.canGoForward
         reloadButton.setTitle(tab.isLoading ? "✕" : "↻", for: .normal)
         progressView.set(progress: CGFloat(tab.progress), loading: tab.isLoading)
+        saveTabs()
     }
 
     private static let geckoSchemes: Set<String> = [

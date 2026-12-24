@@ -105,6 +105,11 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
         browser?.saveTabs()
         FGCrashCatcherMarkCleanExit()
         GeckoRuntime.applicationWillTerminate()
+        // Closing the app from the app switcher ended in a crash (signal 11)
+        // after this point, in the process's own teardown. Gecko has saved
+        // what it needs: leave now, without the static destructors.
+        FGBreadcrumb("terminate: Gecko notified, exiting")
+        _exit(0)
     }
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {

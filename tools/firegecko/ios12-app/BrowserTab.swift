@@ -16,6 +16,10 @@ protocol BrowserTabDelegate: AnyObject {
     func browserTabDidClose(_ tab: BrowserTab)
     /// The view controller that shows prompts and questions for this tab.
     func presenter(for tab: BrowserTab) -> UIViewController?
+    /// A long press on a link or an image.
+    func browserTab(_ tab: BrowserTab, showContextMenuFor element: ContextElement, at point: CGPoint)
+    /// A response Gecko doesn't show (a download): its body must be read or closed.
+    func browserTab(_ tab: BrowserTab, download response: WebResponse)
 }
 
 /// One Gecko page: the iOS 12 counterpart of the iOS 15 version's
@@ -101,6 +105,23 @@ final class BrowserTab: UIView {
         DispatchQueue.main.async {
             if session.isOpen() { session.close() }
         }
+    }
+
+    /// Frees the page's memory on a memory warning: the Gecko window is
+    /// closed and the tab forgets its page. Returns the page's URL, which the
+    /// browser loads again when the tab is shown (nil if nothing was open).
+    func unload() -> URL? {
+        guard session.isOpen() else { return nil }
+        let url = self.url
+        FGBreadcrumb("tab \(debugId): unloaded (memory)")
+        pendingWindowId = nil
+        session.close()
+        self.url = nil
+        isLoading = false
+        progress = 0
+        canGoBack = false
+        canGoForward = false
+        return url
     }
 
     func openSessionIfNeeded() {
@@ -469,6 +490,23 @@ private final class BrowserTabEventHandler: NavigationDelegate, ProgressDelegate
 
     func onWebAppManifest(session: GeckoSession, manifest: Any) {
         onMain { $0.onManifest(manifest as? [String: Any]) }
+    }
+
+    func onContextMenu(session: GeckoSession, screenX: Int, screenY: Int, element: ContextElement) {
+        onMain { tab in
+            tab.delegate?.browserTab(tab, showContextMenuFor: element, at: CGPoint(x: screenX, y: screenY))
+        }
+    }
+
+    func onExternalResponse(session: GeckoSession, response: WebResponse) {
+        onMain { tab in
+            FGBreadcrumb("tab \(tab.debugId): download \(URL(string: response.uri)?.host ?? "?")")
+            guard let delegate = tab.delegate else {
+                response.body?.close()
+                return
+            }
+            delegate.browserTab(tab, download: response)
+        }
     }
 }
 
