@@ -11,6 +11,11 @@
 # Needs build/ff36-deps from build-appservices.sh.
 set -euo pipefail
 trap 'echo "== failed at line $LINENO: $BASH_COMMAND" >&2' ERR
+# PREPARE_ONLY=1: only prepare Firefox 36's patched source in build/ff36/src
+# (any OS), for the Swift syntax check on Linux (check-swift-syntax.sh).
+PREPARE_ONLY="${PREPARE_ONLY:-}"
+# In-place sed on macOS (BSD) and Linux (GNU).
+sedi() { if sed --version >/dev/null 2>&1; then sed -i "$@"; else sedi "$@"; fi; }
 
 ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
 HERE="$ROOT_DIR/tools/firegecko/ff36"
@@ -30,11 +35,11 @@ GV_PRODUCTS="$ROOT_DIR/build/ff36-geckoview/xcode/Release-iphoneos"
 HELPER="Reynard Helper.appex"
 PB=/usr/libexec/PlistBuddy
 echo "== Engine: $ENGINE"
-if [ "$ENGINE" = gecko ]; then
+if [ "$ENGINE" = gecko ] && [ -z "$PREPARE_ONLY" ]; then
 	test -f "$GECKO_DIST/bin/XUL" || { echo "No iOS 12 Gecko dist in engine/" >&2; exit 1; }
 fi
 
-test -d "$DEPS/MozillaAppServices.framework" || {
+[ -n "$PREPARE_ONLY" ] || test -d "$DEPS/MozillaAppServices.framework" || {
 	echo "build/ff36-deps is missing: run build-appservices.sh first" >&2
 	exit 1
 }
@@ -63,7 +68,7 @@ shopt -u nullglob
 # The iOS 18 SDK gave UIViewController its own `tab` (UITab): two of
 # Firefox 36's view controllers declare a stored `tab` of their own.
 for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/Browser/Tabs/TabMoreMenuViewController.swift; do
-	sed -i '' -E \
+	sedi -E \
 		-e 's/weak var tab: Tab\?/weak var browserTab: Tab?/' \
 		-e 's/(self|wself)\.tab([^A-Za-z0-9_])/\1.browserTab\2/g' \
 		-e 's/([^.A-Za-z_])tab\?\./\1browserTab?./g' \
@@ -72,21 +77,21 @@ for file in Client/Frontend/Browser/TabPeekViewController.swift Client/Frontend/
 	echo "tab renamed in $file"
 done
 grep -rl --include='*.swift' 'tpvc\.tab' Client | while read -r file; do
-	sed -i '' -E 's/tpvc\.tab([^A-Za-z0-9_])/tpvc.browserTab\1/g' "$file"
+	sedi -E 's/tpvc\.tab([^A-Za-z0-9_])/tpvc.browserTab\1/g' "$file"
 	echo "tab renamed (caller) in $file"
 done
 # WebKit's window.open() callback still returns the new tab's view as a
 # WKWebView; with Gecko it is never called (Gecko opens popups itself).
-sed -i '' 's/^        return newTab\.webView$/        return nil \/\/ Gecko opens popups itself/' \
+sedi 's/^        return newTab\.webView$/        return nil \/\/ Gecko opens popups itself/' \
 	"Client/Frontend/Browser/BrowserViewController/BrowserViewController+WebViewDelegates.swift"
 # Its tab preview cloned the tab's WKWebView; tabs hold a GeckoWebView,
 # which can't be cloned: the preview shows the tab's screenshot instead.
-sed -i '' '/setupWebView(browserTab?.webView)/d' Client/Frontend/Browser/TabPeekViewController.swift
+sedi '/setupWebView(browserTab?.webView)/d' Client/Frontend/Browser/TabPeekViewController.swift
 
 # The iOS 15+ SDK gave UIButton its own subtitleLabel: Firefox 36's Today
 # widget declares a stored property of that name, which no longer compiles.
 grep -rl 'subtitleLabel' Extensions/Today --include='*.swift' | while read -r file; do
-	sed -i '' 's/subtitleLabel/sublabelView/g' "$file"
+	sedi 's/subtitleLabel/sublabelView/g' "$file"
 	echo "subtitleLabel renamed in $file"
 done
 
@@ -108,9 +113,11 @@ if [ "$ENGINE" = gecko ]; then
 	# Files also compiled into an app extension (share, today…) keep their
 	# `#available`: extensions are built with availability checking and
 	# without GeckoOS.
-	ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj
 	SHARED_SWIFT="$WORK/shared-with-extensions.txt"
-	ruby -e '
+	: > "$SHARED_SWIFT"
+	if ! ruby -e 'require "xcodeproj"' 2>/dev/null && ! gem install xcodeproj && [ -n "$PREPARE_ONLY" ]; then
+		echo "== xcodeproj unavailable: no extension-shared list (preparation only)"
+	else ruby -e '
 		require "xcodeproj"
 		project = Xcodeproj::Project.open("Client.xcodeproj")
 		root = File.dirname(File.expand_path("Client.xcodeproj"))
@@ -120,9 +127,10 @@ if [ "$ENGINE" = gecko ]; then
 		project.targets.reject { |t| t == client }.flat_map { |t| sources.call(t) }.uniq.each do |path|
 			puts path.sub(root + "/", "") if app.include?(path) && path.end_with?(".swift")
 		end' > "$SHARED_SWIFT"
+	fi
 	echo "== $(wc -l < "$SHARED_SWIFT") Client Swift files shared with extensions keep #available"
 	grep -rlE --include='*.swift' '#available\(iOS [0-9]+(\.[0-9]+)?, \*\)' Client | grep -vxF -f "$SHARED_SWIFT" | while read -r file; do
-		sed -i '' -E \
+		sedi -E \
 			-e 's/#available\(iOS ([0-9]+)\.([0-9]+), \*\)/GeckoOS.isAtLeast(\1, \2)/g' \
 			-e 's/#available\(iOS ([0-9]+), \*\)/GeckoOS.isAtLeast(\1)/g' "$file"
 	done
@@ -132,16 +140,16 @@ if [ "$ENGINE" = gecko ]; then
 	# The back/forward list and saved tabs still name WebKit's history types:
 	# use GeckoWebView's (GeckoBackForwardList / GeckoBackForwardItem).
 	grep -rl --include='*.swift' 'WKBackForwardList' Client | while read -r file; do
-		sed -i '' -e 's/WKBackForwardListItem/GeckoBackForwardItem/g' -e 's/WKBackForwardList/GeckoBackForwardList/g' "$file"
+		sedi -e 's/WKBackForwardListItem/GeckoBackForwardItem/g' -e 's/WKBackForwardList/GeckoBackForwardList/g' "$file"
 		echo "history types: $file"
 	done
 	# Its own name and identifier, next to Firefox from the App Store and
 	# FireGecko's light iOS 12 interface (com.1992ade.firegecko.legacy).
-	sed -i '' -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
+	sedi -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
 		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.ff36/" Client/Configuration/Fennec.xcconfig
 	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
 	# FireGecko's icon in place of Fennec's (same sizes).
-	for png in Client/Assets/Images.xcassets/AppIcon_Developer.appiconset/*.png; do
+	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/AppIcon_Developer.appiconset/*.png; do
 		size="$(sips -g pixelWidth "$png" | awk '/pixelWidth/ {print $2}')"
 		sips -z "$size" "$size" "$IOS12_APP/Resources/AppIcon.png" --out "$png" > /dev/null
 	done
@@ -153,9 +161,15 @@ imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n#import "
 text = text.replace("#endif", imports + "\n#endif", 1) if "#endif" in text else text + imports
 open(path, "w").write(text)
 BRIDGE
-	bash "$HERE/build-geckoview.sh"
-	ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj
-	ruby "$HERE/add-gecko-to-project.rb" "$SRC/Client.xcodeproj" "$GV_PRODUCTS" "$GECKO_DIST"
+	if [ -z "$PREPARE_ONLY" ]; then
+		bash "$HERE/build-geckoview.sh"
+		ruby -e 'require "xcodeproj"' 2>/dev/null || gem install xcodeproj
+		ruby "$HERE/add-gecko-to-project.rb" "$SRC/Client.xcodeproj" "$GV_PRODUCTS" "$GECKO_DIST"
+	fi
+fi
+if [ -n "$PREPARE_ONLY" ]; then
+	echo "== source prepared in $SRC"
+	exit 0
 fi
 
 # Carthage dependencies the app and its extensions link, at Mozilla's
@@ -217,7 +231,7 @@ else
 	# /opt/homebrew/bin: point those phases at the carthage this build uses.
 	CARTHAGE_PATH="$(command -v carthage)"
 	grep -rl --include=project.pbxproj '/usr/local/bin/carthage' Carthage/Checkouts 2>/dev/null | while read -r pbx; do
-		sed -i '' "s#/usr/local/bin/carthage#$CARTHAGE_PATH#g" "$pbx"
+		sedi "s#/usr/local/bin/carthage#$CARTHAGE_PATH#g" "$pbx"
 		echo "carthage path fixed in $pbx"
 	done
 	XCODE_XCCONFIG_FILE="$CARTHAGE_XCCONFIG" carthage build --platform iOS --use-xcframeworks \
@@ -248,7 +262,7 @@ cp "$DEPS/sdk_generator.sh" ./sdk_generator.sh
 ls Carthage/Build/iOS
 
 # carthage copy-frameworks is called by an absolute Intel Homebrew path.
-sed -i '' "s#/usr/local/bin/carthage#$CARTHAGE#g" Client.xcodeproj/project.pbxproj
+sedi "s#/usr/local/bin/carthage#$CARTHAGE#g" Client.xcodeproj/project.pbxproj
 
 echo "== User scripts (webpack)"
 npm install --no-audit --no-fund

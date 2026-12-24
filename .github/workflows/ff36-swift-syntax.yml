@@ -1,0 +1,31 @@
+name: FireGecko (Firefox 36) Swift syntax check
+
+# Linux only (no macOS runner): prepares Firefox 36's patched source and
+# parses every Swift file with swiftc -parse. Runs on the work branch, where
+# no macOS build starts; main builds the IPA (ff36.yml).
+on:
+  push:
+    branches: [ff36-wip]
+  workflow_dispatch:
+
+concurrency:
+  group: ff36-swift-syntax-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift toolchain
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/swift.tar.gz" \
+            https://download.swift.org/swift-6.1.2-release/ubuntu2404/swift-6.1.2-RELEASE/swift-6.1.2-RELEASE-ubuntu24.04.tar.gz
+          mkdir -p "$RUNNER_TEMP/swift"
+          tar -xzf "$RUNNER_TEMP/swift.tar.gz" -C "$RUNNER_TEMP/swift" --strip-components=1
+          echo "$RUNNER_TEMP/swift/usr/bin" >> "$GITHUB_PATH"
+      - name: xcodeproj (list of files shared with app extensions)
+        run: gem install --user-install xcodeproj && echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: Prepare the source and parse the Swift
+        run: bash tools/firegecko/ff36/check-swift-syntax.sh
