@@ -1,11 +1,12 @@
-Package: jp.soh.reprovision
-Name: ReProvision Reborn
+Package: com.1992ade.reprovisionomnisette
+Name: ReProvision Omnisette
 Version: 0.8.3~release
-Description: Re-sign applications on your device
+Description: Re-sign applications on your device (fork of ReProvision Reborn using this device's Apple ID)
 Section: Utilities
 Depends: firmware (>= 9.0)
 Priority: optional
-Conflicts: com.matchstic.reprovision
+Conflicts: com.matchstic.reprovision, jp.soh.reprovision
+Replaces: jp.soh.reprovision
 Architecture: iphoneos-arm
 Author: Soh Satoh, Matt Clarke
 dev: Matt Clarke

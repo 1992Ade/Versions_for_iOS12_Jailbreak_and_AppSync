@@ -63,7 +63,7 @@ NSString *const REProtocolVersion = @"QH65B2";
         @"Accept": [method isEqualToString:@"POST"] ? @"text/x-xml-plist" : @"application/vnd.api+json",
         @"Accept-Language": @"en-us",
         @"Connection": @"keep-alive",
-        @"X-Xcode-Version": @"11.2 (11B52)",
+        @"X-Xcode-Version": @"27.0 (27A5218g)",
         @"X-Apple-I-Identity-Id": [[self.credentials user] componentsSeparatedByString:@"|"][0] ?: @"",
         @"X-Apple-GS-Token": [self.credentials password] ?: @"",
         @"X-Mme-Device-Id": [currentDevice uniqueDeviceIdentifier] ?: @"",

@@ -256,7 +256,10 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     self = [super init];
     
     if (self) {
-        self.clientInfoOverride = @"<MacBookPro11,5> <Mac OS X;10.14.6;18G103> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+        // The Mac we present ourselves as. Apple answers -22410 to the old one
+        // (macOS 10.14.6, Xcode 11.2); these are the values isideload/iloader
+        // signs in with (github.com/nab138/isideload, December 2026).
+        self.clientInfoOverride = @"<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
         
 #if TARGET_OS_IOS
         // Create rng pointer
@@ -374,7 +377,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     return @{
         @"X-MMe-Client-Info": self.clientInfoOverride,
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0",
+        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
         @"Accept": @"*/*"
     };
 }
@@ -442,11 +445,11 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0",
+        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Xcode-Version": @"11.2 (11B41)",
+        @"X-Xcode-Version": @"27.0 (27A5218g)",
     } mutableCopy];
     
     [httpHeaders addEntriesFromDictionary:[self _anisetteData]];
@@ -853,12 +856,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0",
+        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-Client-App-Name": @"Xcode",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Xcode-Version": @"11.2 (11B41)",
+        @"X-Xcode-Version": @"27.0 (27A5218g)",
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     
@@ -923,12 +926,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0",
+        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
         @"X-Apple-Client-App-Name": @"Xcode",
-        @"X-Xcode-Version": @"11.2 (11B41)",
+        @"X-Xcode-Version": @"27.0 (27A5218g)",
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     
@@ -1011,12 +1014,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"security-code": code,
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/978.0.7 Darwin/18.7.0",
+        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
         @"X-Apple-Client-App-Name": @"Xcode",
-        @"X-Xcode-Version": @"11.2 (11B41)",
+        @"X-Xcode-Version": @"27.0 (27A5218g)",
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     

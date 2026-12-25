@@ -75,8 +75,8 @@ static CGFloat inset = 20;
         self.dateLabel.text = [self _formattedDateForNow];
     }
 
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidBegin:) name:@"jp.soh.reprovision/signingInProgress" object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidComplete:) name:@"jp.soh.reprovision/signingComplete" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidBegin:) name:@"com.1992ade.reprovisionomnisette/signingInProgress" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidComplete:) name:@"com.1992ade.reprovisionomnisette/signingComplete" object:nil];
 }
 
 // Disable button when signing is in progress!

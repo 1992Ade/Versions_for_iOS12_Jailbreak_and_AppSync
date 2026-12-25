@@ -167,7 +167,7 @@
             NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
             [userInfo setObject:applicationId forKey:@"bundleIdentifier"];
 
-            [[NSNotificationCenter defaultCenter] postNotificationName:@"jp.soh.reprovision/appShouldBeRemoved" object:nil userInfo:userInfo];
+            [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/appShouldBeRemoved" object:nil userInfo:userInfo];
         }
     }
 

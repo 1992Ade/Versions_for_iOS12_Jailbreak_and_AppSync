@@ -51,7 +51,7 @@ static RPVApplicationSigning *sharedInstance;
 
     if (self) {
         self.observers = [NSMutableArray array];
-        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_appShouldBeRemoved:) name:@"jp.soh.reprovision/appShouldBeRemoved" object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_appShouldBeRemoved:) name:@"com.1992ade.reprovisionomnisette/appShouldBeRemoved" object:nil];
     }
 
     return self;

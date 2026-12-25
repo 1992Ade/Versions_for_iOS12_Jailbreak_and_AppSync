@@ -103,7 +103,7 @@
     // nop
     NSLog(@"*** [ReProvision] :: applicationDidBecomeActive");
 
-    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/var/lib/dpkg/info/jp.soh.reprovision.list"]) exit(1);
+    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/var/lib/dpkg/info/com.1992ade.reprovisionomnisette.list"]) exit(1);
 
     self.applicationIsActive = YES;
     if (self.pendingDaemonConnectionAlert) {
@@ -288,7 +288,7 @@
 //////////////////////////////////////////////////////////////////////////////////
 
 - (void)applicationSigningDidStart {
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"jp.soh.reprovision/signingInProgress" object:nil];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/signingInProgress" object:nil];
     NSLog(@"Started signing...");
 }
 
@@ -301,7 +301,7 @@
     [userInfo setObject:bundleIdentifier forKey:@"bundleIdentifier"];
     [userInfo setObject:[NSNumber numberWithInt:percent] ?: @0 forKey:@"percent"];
 
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"jp.soh.reprovision/signingUpdate" object:nil userInfo:userInfo];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/signingUpdate" object:nil userInfo:userInfo];
 
     NSString *applicationName = [[[RPVApplicationDatabase sharedInstance] getApplicationContainsBundleIdentifier:bundleIdentifier] applicationName];
 
@@ -338,12 +338,12 @@
     [userInfo setObject:bundleIdentifier forKey:@"bundleIdentifier"];
     [userInfo setObject:[NSNumber numberWithInt:100] forKey:@"percent"];
 
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"jp.soh.reprovision/signingUpdate" object:nil userInfo:userInfo];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/signingUpdate" object:nil userInfo:userInfo];
 }
 
 - (void)applicationSigningCompleteWithError:(NSError *)error {
     NSLog(@"Completed signing, with error: %@", error);
-    [[NSNotificationCenter defaultCenter] postNotificationName:@"jp.soh.reprovision/signingComplete" object:nil];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/signingComplete" object:nil];
 
     // Display any errors if needed.
     if (error) {
@@ -454,7 +454,7 @@
         self.daemonConnection = nil;
     }
 
-    self.daemonConnection = [[NSXPCConnection alloc] initWithMachServiceName:@"jp.soh.reprovisiond"];
+    self.daemonConnection = [[NSXPCConnection alloc] initWithMachServiceName:@"com.1992ade.reprovisionomnisetted"];
     self.daemonConnection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RPVDaemonProtocol)];
 
     self.daemonConnection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RPVApplicationProtocol)];

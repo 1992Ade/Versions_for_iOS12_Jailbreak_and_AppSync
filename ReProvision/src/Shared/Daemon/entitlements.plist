@@ -9,16 +9,16 @@
 	<key>com.apple.private.skip-library-validation</key>
 	<true/>
 	<key>application-identifier</key>
-	<string>AAAAAAAAAA.jp.soh.reprovisiond</string>
+	<string>AAAAAAAAAA.com.1992ade.reprovisionomnisetted</string>
 	<key>com.apple.developer.team-identifier</key>
 	<string>AAAAAAAAAA</string>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.jp.soh.reprovision.ios</string>
+		<string>group.com.1992ade.reprovisionomnisette.ios</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>AAAAAAAAAA.jp.soh.reprovision.ios</string>
+		<string>AAAAAAAAAA.com.1992ade.reprovisionomnisette.ios</string>
 	</array>
 	<key>com.apple.backboardd.launchapplications</key>
 	<true/>

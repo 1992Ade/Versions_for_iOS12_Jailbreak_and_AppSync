@@ -97,7 +97,7 @@
         self.lockWhenInstalling = NO;
 
         // Signing Notifications.
-        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_onSigningStatusUpdate:) name:@"jp.soh.reprovision/signingUpdate" object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_onSigningStatusUpdate:) name:@"com.1992ade.reprovisionomnisette/signingUpdate" object:nil];
     }
 
     return self;
@@ -580,7 +580,7 @@
                                          [self _userDidTapCloseButton:nil];
                                          [doneAlertVC dismissViewControllerAnimated:YES completion:nil];
                                      });
-                                     [[NSNotificationCenter defaultCenter] postNotification:[NSNotification notificationWithName:@"jp.soh.reprovision.ios/resigningThresholdDidChange" object:nil]];  // Fake notification to update table
+                                     [[NSNotificationCenter defaultCenter] postNotification:[NSNotification notificationWithName:@"com.1992ade.reprovisionomnisette.ios/resigningThresholdDidChange" object:nil]];  // Fake notification to update table
                                  } else {
                                      // Error
                                      UIAlertController *errorAlertVC = [UIAlertController alertControllerWithTitle:nil

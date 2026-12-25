@@ -1,9 +1,9 @@
-# ReProvision Reborn with "Use this iPhone's Apple ID" (ReProvision/src).
+# ReProvision Omnisette: ReProvision Reborn with "Use this iPhone's Apple ID" (ReProvision/src).
 # Builds the iOS .deb (rootful, iphoneos-arm) on GitHub's macOS runners, so a
 # change can be tested on a device without a Mac. No Firebase: the build drops
 # GoogleService-Info.plist and the Crashlytics upload step (the app only
 # starts Firebase when that file is there).
-name: ReProvision Reborn (iOS 12)
+name: ReProvision Omnisette (iOS 12)
 
 on:
   push:
@@ -75,12 +75,12 @@ jobs:
             dpkg-deb -Zgzip -b iOS/Package out/
             DEB="$(ls out/*.deb | head -1)"
           fi
-          mkdir -p dist && cp "$DEB" "dist/ReProvision-Reborn-device-apple-id.deb"
+          mkdir -p dist && cp "$DEB" "dist/ReProvision-Omnisette-iOS12.deb"
           dpkg-deb -I dist/*.deb
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ReProvision-Reborn-deb
+          name: ReProvision-Omnisette-deb
           path: ReProvision/src/dist/*.deb
 
       - uses: actions/upload-artifact@v4

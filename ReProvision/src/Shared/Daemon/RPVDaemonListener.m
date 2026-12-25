@@ -13,9 +13,9 @@
 #import "RPVApplicationProtocol.h"
 
 #if TARGET_OS_TV
-#define APPLICATION_IDENTIFIER "jp.soh.reprovision.tvos"
+#define APPLICATION_IDENTIFIER "com.1992ade.reprovisionomnisette.tvos"
 #else
-#define APPLICATION_IDENTIFIER "jp.soh.reprovision.ios"
+#define APPLICATION_IDENTIFIER "com.1992ade.reprovisionomnisette.ios"
 #endif
 
 ///////////////////////////////////////////////////////////////////////////
@@ -177,7 +177,7 @@ typedef enum : NSUInteger {
     if ([self trueBgResign]) {
         [self _cancelAllWakeTimer];
         NSDate *wakeTime = [[NSDate date] dateByAddingTimeInterval:(nextFireInterval - 10)];
-        IOReturn ret = IOPMSchedulePowerEvent((__bridge CFDateRef)wakeTime, CFSTR("jp.soh.reprovisiond"), CFSTR(kIOPMAutoWakeOrPowerOn));
+        IOReturn ret = IOPMSchedulePowerEvent((__bridge CFDateRef)wakeTime, CFSTR("com.1992ade.reprovisionomnisetted"), CFSTR(kIOPMAutoWakeOrPowerOn));
         if (ret == kIOReturnSuccess)
             NSLog(@"*** [reprovisiond] :: Successfully set wake timer");
         else
@@ -185,7 +185,7 @@ typedef enum : NSUInteger {
 
         CFMutableDictionaryRef scheduleDict = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
         CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventTimeKey), (__bridge CFDateRef)[wakeTime dateByAddingTimeInterval:5]);
-        CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventAppNameKey), CFSTR("jp.soh.reprovisiond"));
+        CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventAppNameKey), CFSTR("com.1992ade.reprovisionomnisetted"));
         CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventUserVisible), kCFBooleanTrue);
 
         ret = IOPMRequestSysWake(scheduleDict);
@@ -213,7 +213,7 @@ typedef enum : NSUInteger {
         [self _cancelAllWakeTimer];
 
         NSDate *wakeTime = [[NSDate date] dateByAddingTimeInterval:(interval - 10)];
-        IOReturn ret = IOPMSchedulePowerEvent((__bridge CFDateRef)wakeTime, CFSTR("jp.soh.reprovisiond"), CFSTR(kIOPMAutoWakeOrPowerOn));
+        IOReturn ret = IOPMSchedulePowerEvent((__bridge CFDateRef)wakeTime, CFSTR("com.1992ade.reprovisionomnisetted"), CFSTR(kIOPMAutoWakeOrPowerOn));
         if (ret == kIOReturnSuccess)
             NSLog(@"*** [reprovisiond] :: Successfully set wake timer");
         else
@@ -221,7 +221,7 @@ typedef enum : NSUInteger {
 
         CFMutableDictionaryRef scheduleDict = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
         CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventTimeKey), (__bridge CFDateRef)[wakeTime dateByAddingTimeInterval:5]);
-        CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventAppNameKey), CFSTR("jp.soh.reprovisiond"));
+        CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventAppNameKey), CFSTR("com.1992ade.reprovisionomnisetted"));
         CFDictionaryAddValue(scheduleDict, CFSTR(kIOPMPowerEventUserVisible), kCFBooleanTrue);
 
         ret = IOPMRequestSysWake(scheduleDict);
@@ -247,7 +247,7 @@ typedef enum : NSUInteger {
         for (i = 0; i < count; i++) {
             CFDictionaryRef dict = (CFDictionaryRef)CFArrayGetValueAtIndex(events, i);
             CFStringRef id = (CFStringRef)CFDictionaryGetValue(dict, CFSTR(kIOPMPowerEventAppNameKey));
-            if (CFEqual(id, CFSTR("jp.soh.reprovisiond"))) {
+            if (CFEqual(id, CFSTR("com.1992ade.reprovisionomnisetted"))) {
                 CFDateRef EventTime = (CFDateRef)CFDictionaryGetValue(dict, CFSTR(kIOPMPowerEventTimeKey));
                 CFStringRef EventType = (CFStringRef)CFDictionaryGetValue(dict, CFSTR(kIOPMPowerEventTypeKey));
                 IOReturn ret = IOPMCancelScheduledPowerEvent(EventTime, id, EventType);

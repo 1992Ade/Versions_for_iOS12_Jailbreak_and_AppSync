@@ -59,8 +59,8 @@
         [self addSubview:self.seperatorLine];
     }
 
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidBegin:) name:@"jp.soh.reprovision/signingInProgress" object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidComplete:) name:@"jp.soh.reprovision/signingComplete" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidBegin:) name:@"com.1992ade.reprovisionomnisette/signingInProgress" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_signingDidComplete:) name:@"com.1992ade.reprovisionomnisette/signingComplete" object:nil];
 }
 
 - (void)_buttonWasHighlighted:(id)sender {

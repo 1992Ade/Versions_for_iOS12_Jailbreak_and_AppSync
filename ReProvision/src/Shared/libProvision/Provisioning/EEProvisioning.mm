@@ -304,8 +304,8 @@
           */
 
         NSString *privateKeyAccount = @"privateKey";
-        NSString *privateKey = [SAMKeychain passwordForService:@"jp.soh.reprovision" account:privateKeyAccount];
-        NSString *privateKeyAssociatedTeamID = [SAMKeychain passwordForService:@"jp.soh.reprovision" account:@"privateKeyTeamID"];
+        NSString *privateKey = [SAMKeychain passwordForService:@"com.1992ade.reprovisionomnisette" account:privateKeyAccount];
+        NSString *privateKeyAssociatedTeamID = [SAMKeychain passwordForService:@"com.1992ade.reprovisionomnisette" account:@"privateKeyTeamID"];
 
         BOOL hasValidCertificate = NO;
         NSDate *now = [NSDate date];
@@ -380,8 +380,8 @@
 
                         // Store new private key into the keychain for future usage.
                         NSString *privateKeyAccount = @"privateKey";
-                        [SAMKeychain setPassword:privateKey forService:@"jp.soh.reprovision" account:privateKeyAccount];
-                        [SAMKeychain setPassword:[[EEAppleServices sharedInstance] currentTeamID] forService:@"jp.soh.reprovision" account:@"privateKeyTeamID"];
+                        [SAMKeychain setPassword:privateKey forService:@"com.1992ade.reprovisionomnisette" account:privateKeyAccount];
+                        [SAMKeychain setPassword:[[EEAppleServices sharedInstance] currentTeamID] forService:@"com.1992ade.reprovisionomnisette" account:@"privateKeyTeamID"];
 
                         // Read certificate from result, and pass back to caller with the private key too.
                         completionHandler(nil, privateKey, certificate);
@@ -407,8 +407,8 @@
 
                                                // Store new private key into the keychain for future usage.
                                                NSString *privateKeyAccount = @"privateKey";
-                                               [SAMKeychain setPassword:privateKey forService:@"jp.soh.reprovision" account:privateKeyAccount];
-                                               [SAMKeychain setPassword:[[EEAppleServices sharedInstance] currentTeamID] forService:@"jp.soh.reprovision" account:@"privateKeyTeamID"];
+                                               [SAMKeychain setPassword:privateKey forService:@"com.1992ade.reprovisionomnisette" account:privateKeyAccount];
+                                               [SAMKeychain setPassword:[[EEAppleServices sharedInstance] currentTeamID] forService:@"com.1992ade.reprovisionomnisette" account:@"privateKeyTeamID"];
 
                                                // Read certificate from result, and pass back to caller with the private key too.
                                                completionHandler(nil, privateKey, certificate);
@@ -433,10 +433,10 @@
 
 - (NSString *)_identifierForCurrentMachine {
     // We're using a persistent UUID here, not a UDID or anything.
-    NSString *uuid = [SAMKeychain passwordForService:@"jp.soh.reprovision" account:@"uuid"];
+    NSString *uuid = [SAMKeychain passwordForService:@"com.1992ade.reprovisionomnisette" account:@"uuid"];
     if (!uuid || [uuid isEqualToString:@""]) {
         uuid = [[NSUUID UUID] UUIDString];
-        [SAMKeychain setPassword:uuid forService:@"jp.soh.reprovision" account:@"uuid"];
+        [SAMKeychain setPassword:uuid forService:@"com.1992ade.reprovisionomnisette" account:@"uuid"];
     }
     return uuid;
 }

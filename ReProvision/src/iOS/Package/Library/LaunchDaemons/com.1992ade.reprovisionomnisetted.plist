@@ -3,10 +3,10 @@
 <plist version="1.0">
   <dict>
     <key>Label</key>
-    <string>jp.soh.reprovisiond</string>
+    <string>com.1992ade.reprovisionomnisetted</string>
     <key>MachServices</key>
     <dict>
-      <key>jp.soh.reprovisiond</key>
+      <key>com.1992ade.reprovisionomnisetted</key>
       <true/>
     </dict>
     <key>ProgramArguments</key>

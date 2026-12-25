@@ -121,10 +121,10 @@
 #endif
 
     // Handle reloading data when the user has signed in.
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_reloadDataForUserDidSignIn:) name:@"jp.soh.reprovision.ios/userDidSignIn" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_reloadDataForUserDidSignIn:) name:@"com.1992ade.reprovisionomnisette.ios/userDidSignIn" object:nil];
 
     // Reload data when the resign threshold changes.
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_reloadDataForUserDidSignIn:) name:@"jp.soh.reprovision.ios/resigningThresholdDidChange" object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_reloadDataForUserDidSignIn:) name:@"com.1992ade.reprovisionomnisette.ios/resigningThresholdDidChange" object:nil];
 
 #if TARGET_OS_TV
     [[self navigationItem] setTitle:@"Installed"];
@@ -539,9 +539,9 @@
 
     for (int i = 0; i < 2; i++) {
 #if TARGET_OS_TV
-        LSApplicationProxy *proxy = [LSApplicationProxy applicationProxyForIdentifier:@"jp.soh.reprovision.tvos"];
+        LSApplicationProxy *proxy = [LSApplicationProxy applicationProxyForIdentifier:@"com.1992ade.reprovisionomnisette.tvos"];
 #else
-        LSApplicationProxy *proxy = [LSApplicationProxy applicationProxyForIdentifier:@"jp.soh.reprovision.ios"];
+        LSApplicationProxy *proxy = [LSApplicationProxy applicationProxyForIdentifier:@"com.1992ade.reprovisionomnisette.ios"];
 #endif
         RPVApplication *application = [[RPVApplication alloc] initWithApplicationProxy:proxy];
 

@@ -140,7 +140,7 @@ static const unsigned long long RPVAuthenticationTypeInteractive = 2;
     if ([context respondsToSelector:@selector(setAuthenticationType:)])
         [context setAuthenticationType:type];
     if ([context respondsToSelector:@selector(setReason:)])
-        [context setReason:@"ReProvision Reborn needs your Apple ID to sign apps on this device."];
+        [context setReason:@"ReProvision Omnisette needs your Apple ID to sign apps on this device."];
 
     [context setServiceIdentifier:@"com.apple.gs.xcode.auth"];
     [context setServiceIdentifiers:[NSArray arrayWithObject:@"com.apple.gs.xcode.auth"]];

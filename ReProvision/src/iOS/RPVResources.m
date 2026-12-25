@@ -28,7 +28,7 @@
 
 static dispatch_once_t nanoRegistryOnceToken;
 
-#define SERVICENAME @"com.matchstic.ReProvision"
+#define SERVICENAME @"com.1992ade.ReProvisionOmnisette"
 
 @implementation RPVResources
 
@@ -96,8 +96,8 @@ static dispatch_once_t nanoRegistryOnceToken;
     [[NSUserDefaults standardUserDefaults] setObject:value forKey:key];
 
     // Write to CFPreferences
-    CFPreferencesSetValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, CFSTR("jp.soh.reprovision.ios"), kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
-    CFPreferencesAppSynchronize(CFSTR("jp.soh.reprovision.ios"));
+    CFPreferencesSetValue((__bridge CFStringRef)key, (__bridge CFPropertyListRef)value, CFSTR("com.1992ade.reprovisionomnisette.ios"), kCFPreferencesCurrentUser, kCFPreferencesCurrentHost);
+    CFPreferencesAppSynchronize(CFSTR("com.1992ade.reprovisionomnisette.ios"));
 
     // Notify daemon of new preferences.
     [(AppDelegate *)[UIApplication sharedApplication].delegate requestPreferencesUpdate];
