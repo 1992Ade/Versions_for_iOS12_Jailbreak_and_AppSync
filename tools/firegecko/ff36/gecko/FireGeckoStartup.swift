@@ -49,6 +49,7 @@ enum FireGeckoStartup {
             lifecycleObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
                 FGBreadcrumb(step)
                 if name == UIApplication.didFinishLaunchingNotification {
+                    MainActor.assumeIsolated { WebAppInstaller.approveScheme() }
                     for delay in [0.5, 3.0, 10.0] {
                         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { logScreen("after \(delay) s") }
                     }

@@ -90,6 +90,25 @@ final class WebAppStore {
 enum WebAppInstaller {
     static let urlScheme = "firegecko-webapp"
 
+    /// iOS 12 asks "Open in FireGecko?" before an icon opens a custom address.
+    /// The answers are kept in com.apple.launchservices.schemeapproval, as
+    /// "<app that asks>--><scheme>" = "<app that opens>". FireGecko answers for
+    /// its own private scheme only, for what can open a Home Screen icon.
+    static func approveScheme() {
+        let domain = "com.apple.launchservices.schemeapproval" as CFString
+        guard let bundle = Bundle.main.bundleIdentifier else { return }
+        let suffix = "-->\(urlScheme)"
+        // The approvals iOS wrote itself, to know who asks on this device.
+        let known = (CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String] ?? [])
+            .filter { $0.hasSuffix(suffix) }
+        GeckoDiagnostics.log("webapp", "approvals for \(urlScheme): \(known.isEmpty ? "none" : known.joined(separator: " "))")
+        let askers = ["com.apple.springboard", "com.apple.SpringBoard", "com.apple.webapp", "com.apple.mobilesafari"]
+        for key in Set(askers.map { $0 + suffix } + known) {
+            CFPreferencesSetValue(key as CFString, bundle as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        }
+        CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+    }
+
     /// Installs the Home Screen web clip through MCProfileConnection, as a
     /// device management would (needs `com.apple.managedconfiguration.profiled-access`).
     static func installWebClip(for app: WebApp, icon: UIImage) -> Bool {
@@ -138,66 +157,102 @@ enum WebAppInstaller {
     }
 }
 
-/// Name and icon for a new web app: the site's `apple-touch-icon` (made for
-/// Home Screens), then the manifest's icons, then a letter.
+/// Name and icon for a new web app, found as FireGecko 15+ does: the page's
+/// own `apple-touch-icon` (made for Home Screens), the site's standard one,
+/// the manifest's icons, the favicon, then a letter.
 @MainActor
 enum WebAppMetadata {
     static func make(for tab: BrowserTab) async -> (WebApp, UIImage)? {
         guard let pageURL = tab.url else { return nil }
-        return await make(pageURL: pageURL, title: tab.title, manifest: tab.webAppManifest)
+        return await make(pageURL: pageURL, title: tab.title, manifest: tab.webAppManifest, desktop: tab.prefersDesktopSite)
     }
 
-    static func make(pageURL: URL, title: String?, manifest: [String: Any]?) async -> (WebApp, UIImage)? {
+    static func make(pageURL: URL, title: String?, manifest geckoManifest: [String: Any]?, desktop: Bool = false) async -> (WebApp, UIImage)? {
         guard ["http", "https"].contains(pageURL.scheme?.lowercased() ?? "") else { return nil }
-        let name = ((manifest?["short_name"] as? String) ?? (manifest?["name"] as? String) ?? title ?? pageURL.host ?? "Web App")
+        // The page's <head>, asked through Gecko: its cookies, identity and
+        // network stack are those of the page on screen. Sites with a bot
+        // protection refuse the same request made by iOS.
+        let html = await geckoDownload(pageURL, desktop: desktop).flatMap { String(data: $0, encoding: .utf8) ?? String(data: $0, encoding: .isoLatin1) } ?? ""
+        let page = HTMLHead(html: html, baseURL: pageURL)
+        var manifest = geckoManifest
+        if manifest == nil, let manifestURL = page.manifestURL, let data = await geckoDownload(manifestURL, desktop: desktop),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            manifest = resolve(json, relativeTo: manifestURL)
+        }
+
+        let name = ((manifest?["short_name"] as? String) ?? (manifest?["name"] as? String) ?? page.appleTitle
+            ?? title ?? page.title ?? pageURL.host ?? "Web App")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let startURL = (manifest?["start_url"] as? String).flatMap { URL(string: $0) } ?? pageURL
         let scope = (manifest?["scope"] as? String).flatMap { URL(string: $0) }
-        let theme = manifest?["theme_color"] as? String
+        let theme = (manifest?["theme_color"] as? String) ?? page.themeColor
         let background = manifest?["background_color"] as? String
 
-        var candidates: [URL] = []
+        var candidates = page.touchIcons.map { $0.with(bonus: 4000) }
+        candidates += manifestIcons(manifest).map { $0.with(bonus: $0.maskable ? 1000 : 0) }
+        candidates += page.icons
         if let host = pageURL.host, let scheme = pageURL.scheme {
-            for name in ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"] {
-                if let url = URL(string: "\(scheme)://\(host)/\(name)") { candidates.append(url) }
+            for file in ["apple-touch-icon.png", "apple-touch-icon-precomposed.png"] {
+                if let url = URL(string: "\(scheme)://\(host)/\(file)") {
+                    candidates.append(WebAppIconCandidate(url: url, size: 180, maskable: false, bonus: 2000))
+                }
+            }
+            if let url = URL(string: "\(scheme)://\(host)/favicon.ico") {
+                candidates.append(WebAppIconCandidate(url: url, size: 16, maskable: false))
             }
         }
-        if let icons = manifest?["icons"] as? [[String: Any]] {
-            let sorted = icons.sorted { size(of: $0) > size(of: $1) }
-            candidates += sorted.compactMap { ($0["src"] as? String).flatMap { URL(string: $0) } }
-        }
         var icon: UIImage?
-        for url in candidates {
-            if let data = await download(url), let image = UIImage(data: data), image.size.width >= 16 {
-                icon = homeScreenIcon(from: image, background: background ?? theme)
+        for candidate in candidates.sorted(by: { $0.score > $1.score }).prefix(8) {
+            if let image = await image(at: candidate.url, desktop: desktop) {
+                GeckoDiagnostics.log("webapp", "icon \(Int(image.size.width))x\(Int(image.size.height)) \(candidate.url.absoluteString.prefix(160))")
+                icon = homeScreenIcon(from: image, maskable: candidate.maskable, background: background ?? theme)
                 break
             }
         }
+        if icon == nil { GeckoDiagnostics.log("webapp", "no icon among \(candidates.count) address(es), page read: \(!html.isEmpty)") }
         let app = WebApp(id: WebApp.makeId(for: startURL), name: name.isEmpty ? (pageURL.host ?? "Web App") : name,
                          startURL: startURL, scope: scope, themeColor: theme, backgroundColor: background,
                          lastURL: nil)
         return (app, icon ?? letterIcon(for: app.name, color: theme))
     }
 
-    private static func size(of icon: [String: Any]) -> Int {
-        let sizes = (icon["sizes"] as? String) ?? ""
-        return sizes.split(separator: " ").compactMap { Int($0.split(separator: "x").first ?? "") }.max() ?? 0
+    // MARK: - Icons
+
+    /// Through Gecko first; some large icons came incomplete that way, so a
+    /// file that isn't an image is asked again through iOS.
+    private static func image(at url: URL, desktop: Bool) async -> UIImage? {
+        if let data = await geckoDownload(url, desktop: desktop), let image = UIImage(data: data), image.size.width >= 16 { return image }
+        if let data = await download(url), let image = UIImage(data: data), image.size.width >= 16 { return image }
+        return nil
     }
 
-    /// Completion-handler URLSession (its async API needs iOS 15).
-    private static func download(_ url: URL) async -> Data? {
-        await withCheckedContinuation { continuation in
-            var request = URLRequest(url: url, timeoutInterval: 10)
-            request.setValue(Locale.preferredLanguages.prefix(3).joined(separator: ","), forHTTPHeaderField: "Accept-Language")
-            URLSession.shared.dataTask(with: request) { data, response, _ in
-                let status = (response as? HTTPURLResponse)?.statusCode ?? 200
-                continuation.resume(returning: status < 400 ? data : nil)
-            }.resume()
+    private static func manifestIcons(_ manifest: [String: Any]?) -> [WebAppIconCandidate] {
+        guard let icons = manifest?["icons"] as? [[String: Any]] else { return [] }
+        return icons.compactMap { icon in
+            guard let src = icon["src"] as? String, let url = URL(string: src) else { return nil }
+            let sizes: [String]
+            if let list = icon["sizes"] as? [String] {
+                sizes = list
+            } else if let string = icon["sizes"] as? String {
+                sizes = string.split(separator: " ").map(String.init)
+            } else {
+                sizes = []
+            }
+            let size = sizes.compactMap { Int($0.lowercased().split(separator: "x").first ?? "") }.max()
+                ?? (sizes.contains("any") ? 512 : 192)
+            let purpose: [String]
+            if let list = icon["purpose"] as? [String] {
+                purpose = list
+            } else {
+                purpose = (icon["purpose"] as? String ?? "any").split(separator: " ").map(String.init)
+            }
+            guard purpose.contains("any") || purpose.contains("maskable") else { return nil }
+            return WebAppIconCandidate(url: url, size: size, maskable: !purpose.contains("any"))
         }
     }
 
     /// An opaque square icon: iOS shows transparent pixels in black.
-    private static func homeScreenIcon(from image: UIImage, background: String?) -> UIImage {
+    private static func homeScreenIcon(from image: UIImage, maskable: Bool, background: String?) -> UIImage {
         let side: CGFloat = 180
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -207,13 +262,28 @@ enum WebAppMetadata {
             fill.setFill()
             UIRectFill(CGRect(x: 0, y: 0, width: side, height: side))
             let small = image.size.width * image.scale < 96
-            let inset: CGFloat = small ? side * 0.22 : 0
+            // Round or transparent logos (common in manifests) get a margin,
+            // as Safari does, instead of touching the icon's edges.
+            let inset: CGFloat = maskable ? 0 : (small ? side * 0.22 : (Self.hasTransparentCorners(image) ? side * 0.12 : 0))
             let box = CGRect(x: inset, y: inset, width: side - inset * 2, height: side - inset * 2)
             let ratio = min(box.width / image.size.width, box.height / image.size.height)
             let size = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
             image.draw(in: CGRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2,
                                   width: size.width, height: size.height))
         }
+    }
+
+    private static func hasTransparentCorners(_ image: UIImage) -> Bool {
+        guard let cgImage = image.cgImage, cgImage.alphaInfo != .none, cgImage.alphaInfo != .noneSkipLast,
+              cgImage.alphaInfo != .noneSkipFirst else { return false }
+        let side = 16
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(data: &pixels, width: side, height: side, bitsPerComponent: 8,
+                                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(cgImage, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let corners = [0, side - 1, side * (side - 1), side * side - 1]
+        return corners.contains { pixels[$0 * 4 + 3] < 128 }
     }
 
     private static func letterIcon(for name: String, color: String?) -> UIImage {
@@ -233,6 +303,180 @@ enum WebAppMetadata {
             let size = letter.size(withAttributes: attributes)
             letter.draw(at: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), withAttributes: attributes)
         }
+    }
+
+    // MARK: - Requests
+
+    /// Completion-handler URLSession (its async API needs iOS 15).
+    private static func download(_ url: URL) async -> Data? {
+        await withCheckedContinuation { continuation in
+            var request = URLRequest(url: url, timeoutInterval: 10)
+            request.setValue(Locale.preferredLanguages.prefix(3).joined(separator: ","), forHTTPHeaderField: "Accept-Language")
+            URLSession.shared.dataTask(with: request) { data, response, _ in
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 200
+                continuation.resume(returning: status < 400 ? data : nil)
+            }.resume()
+        }
+    }
+
+    /// A request by Gecko, with the browser's cookies and the identity the
+    /// site already sees; nil after 10 s.
+    private static func geckoDownload(_ url: URL, desktop: Bool) async -> Data? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            let answer = SingleAnswer(continuation)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) { answer.give(nil) }
+            Task { @MainActor in
+                var request = WebRequest(uri: url.absoluteString)
+                if let agent = GeckoWebsiteMode.setting(for: url, desktop: desktop).userAgentOverride {
+                    request.header("User-Agent", agent)
+                }
+                guard let response = try? await GeckoWebExecutor.fetch(request), response.statusCode < 400,
+                      let body = response.body else {
+                    answer.give(nil)
+                    return
+                }
+                response.setReadTimeout(10)
+                nonisolated(unsafe) let input = body
+                DispatchQueue.global(qos: .userInitiated).async {
+                    input.open()
+                    defer { input.close() }
+                    var data = Data()
+                    var buffer = [UInt8](repeating: 0, count: 32768)
+                    while data.count < 6_000_000 {
+                        let count = input.read(&buffer, maxLength: buffer.count)
+                        if count <= 0 { break }
+                        data.append(contentsOf: buffer[0..<count])
+                    }
+                    answer.give(data.isEmpty ? nil : data)
+                }
+            }
+        }
+    }
+
+    private static func resolve(_ manifest: [String: Any], relativeTo base: URL) -> [String: Any] {
+        var result = manifest
+        for key in ["start_url", "scope"] {
+            if let value = manifest[key] as? String, let url = URL(string: value, relativeTo: base) {
+                result[key] = url.absoluteString
+            }
+        }
+        if let icons = manifest["icons"] as? [[String: Any]] {
+            result["icons"] = icons.map { icon -> [String: Any] in
+                var icon = icon
+                if let src = icon["src"] as? String, let url = URL(string: src, relativeTo: base) {
+                    icon["src"] = url.absoluteString
+                }
+                return icon
+            }
+        }
+        return result
+    }
+}
+
+/// Resumes a continuation with the first answer only.
+private final class SingleAnswer: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<Data?, Never>?
+
+    init(_ continuation: CheckedContinuation<Data?, Never>) { self.continuation = continuation }
+
+    func give(_ data: Data?) {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        waiting?.resume(returning: data)
+    }
+}
+
+struct WebAppIconCandidate {
+    let url: URL
+    let size: Int
+    let maskable: Bool
+    var bonus = 0
+
+    func with(bonus: Int) -> WebAppIconCandidate {
+        var copy = self
+        copy.bonus = bonus
+        return copy
+    }
+
+    /// Large icons first; very large ones lose a little so a 512 px icon
+    /// is preferred over a 2000 px one.
+    var score: Int {
+        let fitted = size >= 180 ? 1000 - min(size - 180, 800) / 10 : size
+        return fitted + bonus
+    }
+}
+
+/// The few `<head>` tags a web app needs, read with regular expressions (no
+/// HTML parser is available without a web view).
+struct HTMLHead {
+    var title: String?
+    var appleTitle: String?
+    var themeColor: String?
+    var manifestURL: URL?
+    var touchIcons: [WebAppIconCandidate] = []
+    var icons: [WebAppIconCandidate] = []
+
+    init(html: String, baseURL: URL) {
+        let head = html.range(of: "</head>", options: .caseInsensitive).map { String(html[..<$0.lowerBound]) } ?? html
+        if let range = head.range(of: "<title[^>]*>([^<]*)</title>", options: [.regularExpression, .caseInsensitive]) {
+            let tag = String(head[range])
+            title = tag.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .decodingBasicEntities
+        }
+        for tag in Self.tags(named: "meta", in: head) {
+            let name = tag["name"]?.lowercased()
+            if name == "apple-mobile-web-app-title", let value = tag["content"], !value.isEmpty {
+                appleTitle = value.decodingBasicEntities
+            } else if name == "theme-color", themeColor == nil, tag["media"] == nil || tag["media"]?.contains("light") == true {
+                themeColor = tag["content"]
+            }
+        }
+        for tag in Self.tags(named: "link", in: head) {
+            guard let rel = tag["rel"]?.lowercased(), let href = tag["href"],
+                  let url = URL(string: href.decodingBasicEntities, relativeTo: baseURL)?.absoluteURL else { continue }
+            let size = (tag["sizes"] ?? "").split(separator: " ")
+                .compactMap { Int($0.lowercased().split(separator: "x").first ?? "") }.max()
+            if rel.contains("manifest") {
+                manifestURL = url
+            } else if rel.contains("apple-touch-icon") {
+                touchIcons.append(.init(url: url, size: size ?? 180, maskable: false))
+            } else if rel.split(separator: " ").contains("icon") {
+                icons.append(.init(url: url, size: size ?? (url.pathExtension.lowercased() == "svg" ? 0 : 32), maskable: false))
+            }
+        }
+    }
+
+    private static func tags(named name: String, in html: String) -> [[String: String]] {
+        guard let tagRegex = try? NSRegularExpression(pattern: "<\(name)\\b[^>]*>", options: .caseInsensitive),
+              let attributeRegex = try? NSRegularExpression(
+                  pattern: "([a-zA-Z_:-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))") else { return [] }
+        let ns = html as NSString
+        return tagRegex.matches(in: html, range: NSRange(location: 0, length: ns.length)).map { match in
+            let tag = ns.substring(with: match.range)
+            let tagNS = tag as NSString
+            var attributes: [String: String] = [:]
+            for attribute in attributeRegex.matches(in: tag, range: NSRange(location: 0, length: tagNS.length)) {
+                let key = tagNS.substring(with: attribute.range(at: 1)).lowercased()
+                for group in 2...4 where attribute.range(at: group).location != NSNotFound {
+                    attributes[key] = tagNS.substring(with: attribute.range(at: group))
+                }
+            }
+            return attributes
+        }
+    }
+}
+
+private extension String {
+    var decodingBasicEntities: String {
+        replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
     }
 }
 

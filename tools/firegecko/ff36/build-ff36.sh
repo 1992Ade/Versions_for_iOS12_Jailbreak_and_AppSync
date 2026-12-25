@@ -582,6 +582,7 @@ if [ "$ENGINE" = gecko ]; then
 	GECKO_DIST="$GECKO_DIST" GECKO_SRC="$GECKO_SRC" TARGET_BUILD_DIR="$PAYLOAD" \
 		WRAPPER_NAME="$APP_NAME" CODE_SIGNING_ALLOWED=NO \
 		sh "$ROOT_DIR/browser/Scripts/AddGecko.sh" > /dev/null
+	python3 "$HERE/patch-gecko-scripts.py" "$APP/Frameworks/GeckoView.framework/Frameworks"
 	# Back-deployed Swift concurrency runtime (iOS < 15).
 	cp "$(xcode-select -p)/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift-5.5/iphoneos/libswift_Concurrency.dylib" \
 		"$APP/Frameworks/"

@@ -128,6 +128,23 @@ enum GeckoRuntimePreferences {
         "webgl.sanitize-unmasked-renderer": false,
     ]
 
+    /// The GPU name Firefox gives on a Mac with Apple silicon (its renderer
+    /// names are generic), for pages asked in their desktop version: with a
+    /// Mac's user agent, "Apple GPU" by "Apple Inc." is Safari's answer.
+    private static let desktopWebGLIdentity: [String: Any] = [
+        "webgl.override-unmasked-renderer": "Apple M1, or similar",
+        "webgl.override-unmasked-vendor": "Apple",
+        "webgl.sanitize-unmasked-renderer": false,
+    ]
+    private static var isDesktopIdentity = false
+
+    /// The GPU name follows the page on screen, mobile or desktop.
+    static func matchIdentity(desktop: Bool) {
+        guard isApplied, desktop != isDesktopIdentity else { return }
+        isDesktopIdentity = desktop
+        GeckoRuntime.setDefaultPrefs(desktop ? desktopWebGLIdentity : webGLIdentity)
+    }
+
     /// Firefox's Standard protection: ad, analytics and social trackers blocked
     /// in every tab, which also saves memory on these older devices.
     private static let standardTrackingProtection: [String: Any] = [

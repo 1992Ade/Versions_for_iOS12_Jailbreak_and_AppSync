@@ -157,6 +157,23 @@ edit("Client/Frontend/Strings.swift",
       """    return NSLocalizedString(key, tableName: tableName, bundle: Strings.bundle, value: value, comment: comment)
         .replacingOccurrences(of: "Firefox", with: "FireGecko")"""))
 
+# --- Clearing: two screens still cleared WebKit's data, that is nothing.
+# Gecko's data for the browser only; each web app keeps its own.
+CLEAR = """Task {
+                try? await GeckoStorageController.clearData(
+                    flags: GeckoStorageClearFlags.cookies | GeckoStorageClearFlags.authSessions
+                        | GeckoStorageClearFlags.domStorages | GeckoStorageClearFlags.allCaches,
+                    defaultContextOnly: true)
+            }"""
+edit("Client/Frontend/Library/HistoryPanel.swift",
+     ("import WebKit\n", "import WebKit\nimport GeckoView\n"),
+     ("            WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast, completionHandler: {})",
+      "            WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast, completionHandler: {})\n            " + CLEAR))
+edit("Client/Frontend/Settings/WebsiteDataManagementViewController.swift",
+     ("import WebKit\n", "import WebKit\nimport GeckoView\n"),
+     ("        WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast) { [weak self] in",
+      "        " + CLEAR + "\n        WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast) { [weak self] in"))
+
 # --- Licenses page: FireGecko first, then what it is made from.
 edit("Client/Assets/About/Licenses.html",
      ("""<h2>Firefox for iOS</h2>

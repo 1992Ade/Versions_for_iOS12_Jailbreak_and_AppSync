@@ -226,6 +226,7 @@ final class BrowserTab: UIView {
         guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
         let current = session.settings
+        GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite)
         guard current.websiteMode != mode else { return }
         GeckoDiagnostics.log("identity", "\(url.host ?? "?") → \(mode.userAgentOverride ?? "default UA")")
         session.updateSettings(GeckoSessionSettings(

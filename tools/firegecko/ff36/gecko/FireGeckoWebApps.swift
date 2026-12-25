@@ -42,8 +42,9 @@ extension BrowserViewController: WebAppHost {
         guard let webView = tab.webView, let pageURL = webView.url else { return }
         let title = webView.title
         let manifest = webView.webAppManifest
+        let desktop = webView.prefersDesktopSite
         Task { @MainActor in
-            guard let made = await WebAppMetadata.make(pageURL: pageURL, title: title, manifest: manifest) else { return }
+            guard let made = await WebAppMetadata.make(pageURL: pageURL, title: title, manifest: manifest, desktop: desktop) else { return }
             let (app, icon) = made
             let alert = UIAlertController(title: fgLocalized("Add to Home Screen", "Sur l’écran d’accueil"),
                                           message: fgLocalized("The site will open full screen, with its own sign-ins.",
@@ -62,19 +63,26 @@ extension BrowserViewController: WebAppHost {
     }
 
     private func installWebApp(_ app: WebApp, icon: UIImage) {
+        // Added again (a new icon or name): the web app keeps its place, its
+        // cookies and its sign-ins.
+        let existing = WebAppStore.shared.apps[app.id]
+        var app = app
+        app.lastURL = existing?.lastURL
         WebAppStore.shared.save(app)
+        WebAppInstaller.approveScheme()
         // The web app starts with the browser's cookies for its site (signed
         // in, and with the clearance bot protections gave the browser).
-        if let host = app.startURL.host {
+        if existing == nil, let host = app.startURL.host {
             let contextId = app.contextId
             Task { _ = try? await GeckoStorageController.copySiteCookies(host: host, toSessionContextId: contextId) }
         }
         let installed = WebAppInstaller.installWebClip(for: app, icon: icon)
         GeckoDiagnostics.log("webapp", "\(app.name) \(app.startURL) installed=\(installed)")
+        let name = app.name
         let alert = UIAlertController(
             title: installed ? fgLocalized("Added", "Ajouté") : fgLocalized("Not added", "Non ajouté"),
             message: installed
-                ? fgLocalized("“\(app.name)” is on your Home Screen.", "« \(app.name) » est sur votre écran d’accueil.")
+                ? fgLocalized("“\(name)” is on your Home Screen.", "« \(name) » est sur votre écran d’accueil.")
                 : fgLocalized("iOS refused to add the icon.", "iOS a refusé d’ajouter l’icône."),
             preferredStyle: .alert
         )
