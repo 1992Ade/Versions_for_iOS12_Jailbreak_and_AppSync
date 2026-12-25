@@ -1,5 +1,8 @@
 # FireGecko for iOS 12: status and handover (2026-12-23)
 
+> **Workflows (2026-12-25):** FireGecko for iOS 12 now has a single workflow, `.github/workflows/ff36.yml` ("FireGecko (iOS 12)"): Swift syntax check on `ff36-wip`; on `main`, the cached iOS 12 Gecko engine (stages through the reusable `build-gecko.yml`) then the app and the `firegecko-ios12` release. `firegecko-ios12.yml`, `ff36-swift-syntax.yml` and `ios12-diagnostics.yml` were removed (the symbolize/audit tools stay in `tools/`). Older mentions below are history.
+
+
 This note records where the work stands, so that the next session can pick it up without the chat history. The work is in the repo **1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync**, branch `main` (moved from the `firegecko` branch on 2026-12-23: the other apps of `main`, `TrollBox/` and `ViPER/`, are no longer worked on there). FireGecko's files are `app/`, `browser/`, `engine/`, `patches/`, `tools/` and `docs/FIREGECKO-*`; its workflows (`firegecko-ios12.yml`, `ff36.yml`, `ios12-diagnostics.yml`, `build-gecko.yml`) only start for those paths, and `build.yml` (the release of the other apps) ignores them. Caches are per branch: the first Gecko build on `main` is a cold one (no dist or sccache from `firegecko`). The FireGecko TrollStore app (iOS 15+) is in **1992Ade/firegecko** (`main`, release 1.7.3 "latest"). It is the reference for the engine and interface fixes.
 
 Working rules with the user:

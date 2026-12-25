@@ -19,17 +19,15 @@ on:
       - ".gitmodules"
       - "LICENSE.firefox"
       - "docs/FIREGECKO-*"
-      - ".github/workflows/firegecko-ios12.yml"
       - ".github/workflows/build-gecko.yml"
       - ".github/workflows/ff36.yml"
-      - ".github/workflows/ff36-swift-syntax.yml"
       - ".gitignore"
-      - ".github/workflows/ios12-diagnostics.yml"
       - ".github/workflows/scripts/**"
   # A new ViPER build gathers the release again once it is published.
   workflow_run:
     workflows: ["ViPER Player (iOS 12)", "FireGecko (iOS 12)"]
     types: [completed]
+    branches: [main]
   schedule:
     - cron: "17 4 * * *"   # daily: pick up new builds / third-party updates
   workflow_dispatch:

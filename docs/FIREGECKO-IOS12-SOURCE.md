@@ -1,5 +1,8 @@
 # FireGecko for iOS 12 (Jailbreak + AppSync) — source
 
+> **Workflows (2026-12-25):** FireGecko for iOS 12 now has a single workflow, `.github/workflows/ff36.yml` ("FireGecko (iOS 12)"): Swift syntax check on `ff36-wip`; on `main`, the cached iOS 12 Gecko engine (stages through the reusable `build-gecko.yml`) then the app and the `firegecko-ios12` release. `firegecko-ios12.yml`, `ff36-swift-syntax.yml` and `ios12-diagnostics.yml` were removed (the symbolize/audit tools stay in `tools/`). Older mentions below are history.
+
+
 This repository's main branch also holds the source of **FireGecko's iOS 12 version** (`app/`, `browser/`, `engine/`, `patches/`, `tools/`, next to `TrollBox/` and `ViPER/`): Gecko built
 for iOS 12 with Xcode 16, packaged for jailbroken devices with AppSync
 Unified. It is a copy of [FireGecko](https://github.com/1992Ade/firegecko)

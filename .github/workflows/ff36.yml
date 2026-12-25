@@ -1,8 +1,11 @@
 name: FireGecko (iOS 12)
 
-# Firefox for iOS 36.0 built with Xcode 16 for iOS 12 (arm64, jailbreak +
-# AppSync). One job, because macOS runners are scarce: application-services
-# v80.0.1 rebuilt from source (cached), then the app.
+# FireGecko for iOS 12 (jailbreak + AppSync), in one workflow:
+# - on the ff36-wip branch: Swift syntax check only (Linux, no macOS build);
+# - on main: the iOS 12 Gecko engine (3 cached stages, build-gecko.yml, rebuilt
+#   only when the engine, its patches or its scripts change), then Firefox for
+#   iOS 36 + Gecko with FireGecko's interface (application-services v80.0.1
+#   cached), published to the firegecko-ios12 release.
 
 on:
   workflow_dispatch:
@@ -11,21 +14,121 @@ on:
         description: "gecko (FireGecko) or webkit (Firefox 36 as Mozilla built it)"
         default: gecko
   push:
-    branches: [main]
+    branches: [main, ff36-wip]
     paths:
-      - "tools/firegecko/ff36/**"
+      - "tools/firegecko/**"
+      - "browser/**"
+      - "engine/**"
+      - "patches/**"
+      - "tools/development/**"
+      - ".gitmodules"
       - ".github/workflows/ff36.yml"
+      - ".github/workflows/build-gecko.yml"
+      - ".github/workflows/scripts/**"
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
-  group: ff36
+  group: ff36-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  syntax:
+    name: Swift syntax check (Linux)
+    if: github.ref == 'refs/heads/ff36-wip'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift toolchain
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/swift.tar.gz" \
+            https://download.swift.org/swift-6.1.2-release/ubuntu2404/swift-6.1.2-RELEASE/swift-6.1.2-RELEASE-ubuntu24.04.tar.gz
+          mkdir -p "$RUNNER_TEMP/swift"
+          tar -xzf "$RUNNER_TEMP/swift.tar.gz" -C "$RUNNER_TEMP/swift" --strip-components=1
+          echo "$RUNNER_TEMP/swift/usr/bin" >> "$GITHUB_PATH"
+      - name: xcodeproj (list of files shared with app extensions)
+        run: gem install --user-install xcodeproj && echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: Prepare the source and parse the Swift
+        run: bash tools/firegecko/ff36/check-swift-syntax.sh
+
+  gecko-key:
+    name: Look up cached Gecko
+    if: github.ref != 'refs/heads/ff36-wip'
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      hit: ${{ steps.lookup.outputs.hit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compute Gecko key
+        id: key
+        run: echo "key=gecko-dist-ios12-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}" >> "$GITHUB_OUTPUT"
+      - name: Look up Gecko dist
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          count=$(gh api "repos/${{ github.repository }}/actions/caches?key=$KEY&per_page=100" \
+            --jq "[.actions_caches[] | select(.key == env.KEY)] | length")
+          echo "Matching caches: $count"
+          if [ "$count" -gt 0 ]; then echo "hit=true" >> "$GITHUB_OUTPUT"; else echo "hit=false" >> "$GITHUB_OUTPUT"; fi
+
+  gecko-1:
+    name: Gecko iOS 12 (1/3)
+    needs: gecko-key
+    if: needs.gecko-key.outputs.hit != 'true'
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-2:
+    name: Gecko iOS 12 (2/3)
+    needs: [gecko-key, gecko-1]
+    if: needs.gecko-1.outputs.checkpoint != ''
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-1.outputs.checkpoint }}
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
+  gecko-3:
+    name: Gecko iOS 12 (3/3)
+    needs: [gecko-key, gecko-2]
+    if: needs.gecko-2.outputs.checkpoint != ''
+    uses: ./.github/workflows/build-gecko.yml
+    with:
+      checkout_ref: ${{ github.sha }}
+      variant: ios12
+      dist_key: ${{ needs.gecko-key.outputs.key }}
+      checkpoint: ${{ needs.gecko-2.outputs.checkpoint }}
+      final: true
+      runner: macos-15
+      xcode_version: '16.4'
+      ios_target: '12.0'
+
   ff36:
     name: FireGecko (iOS 12, arm64)
+    needs: [gecko-key, gecko-1, gecko-2, gecko-3]
+    # After the Gecko stages, whether they ran or the engine was cached.
+    if: >-
+      always() && github.ref != 'refs/heads/ff36-wip'
+      && needs.gecko-key.result == 'success'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: macos-15
     timeout-minutes: 300
     env:
@@ -57,8 +160,7 @@ jobs:
           which gyp ninja tclsh carthage ldid
           gem install xcodeproj
 
-      # The iOS 12 Gecko dist built by the "FireGecko Gecko engine (iOS 12)" workflow
-      # (same cache key).
+      # The iOS 12 Gecko dist from the gecko jobs above (same cache key).
       - name: Gecko key
         id: gecko
         run: echo "key=gecko-dist-ios12-${{ hashFiles('engine/release.txt', 'patches/**', 'tools/development/build-gecko.sh', 'tools/development/apply-patches.sh', 'tools/development/update-gecko.sh', '.github/workflows/build-gecko.yml', '.github/workflows/scripts/build_gecko.py') }}" >> "$GITHUB_OUTPUT"
