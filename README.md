@@ -168,14 +168,16 @@ right one for your jailbreak.
 
 Tweaks are packages (`.deb`) that change iOS or other apps through Cydia
 Substrate; they need the jailbreak and install with Sileo (or Zebra /
-Cydia). These are the ones whose `.deb` is in our
-[release](../../releases/latest), and what each brings to an iOS 12 device:
+Cydia). These are the ones this guide recommends, and what each brings to
+an iOS 12 device. Their `.deb` is in our [release](../../releases/latest)
+when we can copy it; otherwise, add their repo in your package manager:
 
 | Tweak | What it is for | Where to get it |
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
 | **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). ⚠️ As of December 2026 its Apple ID sign-in fails, so it can't re-sign for now: re-sign Amethyst from a computer (see [Keeping the Amethyst app signed](#keeping-the-amethyst-app-signed)). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
+| **Axolotl** and **WASendFix** (Aeneon) | Keep **WhatsApp** working on old iOS. Axolotl makes WhatsApp believe it runs a version still supported (the version number can be set in its settings); its author recommends WhatsApp 2.25.1.80 (WhatsApp Business 2.25.1.81), installed with AppStore++. WASendFix comes from the same repo. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra · [Axolotl on GitHub](https://github.com/Aeneon/Axolotl) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
 package manager and install from there, which brings updates. Some
