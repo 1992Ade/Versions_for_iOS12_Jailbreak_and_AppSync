@@ -43,7 +43,44 @@ enum GeckoRuntimePreferences {
         GeckoRuntime.setDefaultPrefs(mobileTuning)
         GeckoRuntime.setDefaultPrefs(webGLIdentity)
         GeckoRuntime.setDefaultPrefs(standardTrackingProtection)
+
+        // Devices with little RAM (iPhone 5s/6/SE1: 1 GB) get killed by iOS when
+        // a heavy page's memory grows. Make Gecko hold far less and let go
+        // sooner, so a heavy page is trimmed (or its content process cut) before
+        // iOS kills the whole app. Applied after mobileTuning so it wins.
+        let totalRAM = ProcessInfo.processInfo.physicalMemory
+        if totalRAM <= 1_610_612_736 { // ~1.5 GB
+            GeckoRuntime.setDefaultPrefs(lowMemoryTuning)
+        }
     }
+
+    /// Low-RAM tuning (≤ ~1.5 GB): keep memory down and discard aggressively.
+    private static let lowMemoryTuning: [String: Any] = [
+        // No spare/extra content process, and only one for all tabs.
+        "dom.ipc.keepProcessesAlive.web": 0,
+        "dom.ipc.processCount": 1,
+        // Don't keep whole rendered pages in memory for back/forward.
+        "browser.sessionhistory.max_total_viewers": 0,
+        // Small memory caches.
+        "browser.cache.memory.capacity": 32768,          // 32 MB
+        "browser.cache.memory.max_entry_size": 5120,
+        "media.memory_cache_max_size": 8192,             // 8 MB
+        "media.cache_size": 16384,
+        // Decoded images: cap the cache and drop them when not visible.
+        "image.mem.surfacecache.max_size_kb": 40960,     // 40 MB
+        "image.mem.surfacecache.min_expiration_ms": 10000,
+        "image.mem.surfacecache.discard_factor": 2,
+        "image.mem.shared.unmap.min_expiration_ms": 10000,
+        // Collect JavaScript garbage sooner and more often.
+        "javascript.options.mem.high_water_mark": 32,    // MB before a GC
+        "javascript.options.mem.gc_incremental_slice_ms": 10,
+        "javascript.options.mem.gc_min_empty_chunk_count": 0,
+        "javascript.options.mem.gc_max_empty_chunk_count": 2,
+        // React to low memory earlier, and hand pages back to the OS.
+        "memory.free_dirty_pages": true,
+        "memory.low_commit_space_threshold_mb": 128,
+        "memory.low_physical_memory_threshold_mb": 128,
+    ]
 
     /// Prefs GeckoView sets for Android phones that Reynard's iOS build does not.
     /// See docs/GECKO-TUNING.md in the main repository.
