@@ -432,6 +432,13 @@ with open(out, "wb") as f:
     plistlib.dump({"com.apple.security.application-groups": ["group." + base_id],
                    "keychain-access-groups": [team + "." + base_id if team else base_id]}, f)
 ENT
+# Lighter app: no local symbols in the binaries (the symbol map above was
+# taken before). Crash reports are symbolized from the build's symbol map.
+echo "== app before strip: $(du -sm "$APP" | cut -f1) MB"
+find "$APP" -type f | while read -r f; do
+	if file "$f" | grep -q Mach-O; then xcrun strip -x "$f" 2>/dev/null || true; fi
+done
+echo "== app after strip: $(du -sm "$APP" | cut -f1) MB"
 find "$APP" -type f \( -name '*.dylib' -o -name XUL \) -exec ldid -S {} \;
 find "$APP/Frameworks" -maxdepth 1 -name '*.framework' | while read -r fw; do
 	ldid -S "$fw/$(basename "$fw" .framework)"
@@ -448,6 +455,8 @@ if [ -f "$APP/jb_ptrace_jit" ]; then
 	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/jb_ptrace_jit"
 fi
 ldid -S"$ENTITLEMENTS" "$APP/$APP_EXEC"
+echo "== size of the app's parts (MB)"
+(cd "$APP" && du -sm * Frameworks/* PlugIns/* 2>/dev/null | sort -rn | head -n 30)
 
 # FireGecko for iOS 12 (the light app's identifier: installed over it, it
 # keeps its Gecko profile and web apps).
