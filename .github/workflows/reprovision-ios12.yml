@@ -57,7 +57,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             GCC_TREAT_WARNINGS_AS_ERRORS=NO IPHONEOS_DEPLOYMENT_TARGET=11.0 \
             build 2>&1 | tee build.log | grep -E "error:|warning: .*RPVLoginFallbackImpl|\*\* BUILD" || true
-          grep -q "\*\* BUILD SUCCEEDED" build.log
+          if ! grep -q "\*\* BUILD SUCCEEDED" build.log; then
+            echo "::group::Linker and compiler errors"
+            grep -n -E "Undefined symbol|ld: |referenced from|error:|symbol\(s\) not found|framework not found|library not found" build.log | head -150
+            echo "::endgroup::"
+            exit 1
+          fi
 
       - name: Package
         run: |
