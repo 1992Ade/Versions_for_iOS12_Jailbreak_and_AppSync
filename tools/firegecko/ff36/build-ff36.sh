@@ -258,7 +258,7 @@ p = sys.argv[1]
 s = open(p).read()
 # Welcome subtitle mentions web apps.
 old = 'label.text = Strings.CardTextWelcome'
-new = 'label.text = fgLocalized("A fast, private browser \\u2014 and your favourite sites as apps on your Home Screen.", "Un navigateur rapide et priv\\u00e9 \\u2014 et tes sites pr\\u00e9f\\u00e9r\\u00e9s en apps sur l\\u2019\\u00e9cran d\\u2019accueil.")'
+new = 'label.text = fgLocalized("A fast, private browser — and your favourite sites as apps on your Home Screen.", "Un navigateur rapide et privé — et tes sites préférés en apps sur l’écran d’accueil.")'
 assert s.count(old) == 1, "welcome subtitle"
 s = s.replace(old, new)
 # Hide the Firefox-account buttons.
@@ -288,7 +288,7 @@ assert s.count(old) == 1
 s = s.replace(old, 'label.text = fgLocalized("Your sites as apps", "Tes sites en apps")')
 old = 'label.text = Strings.CardDescriptionFxASyncDevices'
 assert s.count(old) == 1
-s = s.replace(old, 'label.text = fgLocalized("Open a site, then Share \\u2192 Add to Home Screen. Its icon opens it full screen, with its own accounts and cookies.", "Ouvre un site, puis Partager \\u2192 Sur l\\u2019\\u00e9cran d\\u2019accueil. Son ic\\u00f4ne l\\u2019ouvre en plein \\u00e9cran, avec ses propres comptes et cookies.")')
+s = s.replace(old, 'label.text = fgLocalized("Open a site, then Share → Add to Home Screen. Its icon opens it full screen, with its own accounts and cookies.", "Ouvre un site, puis Partager → Sur l’écran d’accueil. Son icône l’ouvre en plein écran, avec ses propres comptes et cookies.")')
 
 # A theme picker, declared next to startBrowsingButton.
 old = """    private let topContainerView = UIView()"""
@@ -296,7 +296,7 @@ assert s.count(old) == 1
 s = s.replace(old, """    // FireGecko: pick a theme during the tour (Firefox 36 has no theme card).
     private lazy var themeLabel: UILabel = {
         let label = UILabel()
-        label.text = fgLocalized("Theme", "Th\\u00e8me")
+        label.text = fgLocalized("Theme", "Thème")
         label.textColor = fxTextThemeColour
         label.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
         label.textAlignment = .center
