@@ -337,9 +337,14 @@ jobs:
           # GitHub: its newest release by tag (it may not be marked "latest",
           # which `gh release download` alone would ask for); the rootful
           # iphoneos-arm .deb is the one for iOS 12.
+          # Its .deb names don't follow one pattern: take every .deb, keep the
+          # rootful one (not arm64 / rootless), the one for iOS 12.
           elif tag="$(gh release list --repo akemin-dayo/AppSync --limit 1 --json tagName -q '.[0].tagName')" && [ -n "$tag" ] \
-               && gh release download "$tag" --repo akemin-dayo/AppSync --pattern '*iphoneos-arm.deb' --dir dist --clobber; then
-            ok "AppSync Unified (GitHub release $tag): $(cd dist && ls *appsync*iphoneos-arm.deb *AppSync*iphoneos-arm.deb 2>/dev/null | sort -u | tr '\n' ' ')"
+               && mkdir -p /tmp/appsync && gh release download "$tag" --repo akemin-dayo/AppSync --pattern '*.deb' --dir /tmp/appsync --clobber \
+               && echo "AppSync $tag .deb files: $(ls /tmp/appsync | tr '\n' ' ')" \
+               && rootful="$(ls /tmp/appsync | grep -viE 'arm64|rootless' | head -1)" && [ -n "$rootful" ]; then
+            cp "/tmp/appsync/$rootful" dist/
+            ok "AppSync Unified (GitHub release $tag, rootful): $rootful"
           else
             echo "cydia.akemi.ai: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://cydia.akemi.ai/Packages.bz2)"
             miss "AppSync Unified: not found on https://cydia.akemi.ai/"
