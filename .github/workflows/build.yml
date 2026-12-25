@@ -360,16 +360,6 @@ jobs:
             miss "StoreAuthFix: not found on https://computershik73.github.io/repo/"
           fi
 
-          # FckZck Revival (elpapafrita23, continuation of ifilipis' FckZck) —
-          # keeps WhatsApp connected on old iOS. Newest GitHub release's .deb.
-          if gh release download --repo elpapafrita23/FckZck-Revival --pattern '*.deb' --dir /tmp/fckzck --clobber \
-               && deb="$(ls /tmp/fckzck/*.deb | head -1)" && [ -n "$deb" ]; then
-            cp "$deb" dist/
-            ok "FckZck Revival: $(basename "$deb")"
-          else
-            miss "FckZck Revival: no .deb in https://github.com/elpapafrita23/FckZck-Revival/releases"
-          fi
-
           # ReProvision Reborn (soh_satoh, AGPLv3) — Havoc repo
           if name="$(fetch_deb https://havoc.app jp.soh.reprovision)"; then
             ok "ReProvision Reborn: $name"
@@ -392,7 +382,7 @@ jobs:
           for pattern in 'TrollBox-*.ipa' '*.pac' 'TrollBoxAdBlock-*-github.mobileconfig' \
                          'FireGecko-*.ipa' 'ViPER-Player-*.ipa' 'FreeGrindRetro-*.ipa' 'RetroBitchat-*.ipa' \
                          'Amethyst*.ipa' 'ai.akemi.appsyncunified_*.deb' 'ru.computershik.storeauthfix_*.deb' \
-                         'com.ifilipis.fckzck_*.deb' 'jp.soh.reprovision*.deb'; do
+                         'jp.soh.reprovision*.deb'; do
             if ! compgen -G "dist/$pattern" > /dev/null; then
               if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir dist 2>/dev/null \
                    && compgen -G "dist/$pattern" > /dev/null; then
@@ -415,7 +405,7 @@ jobs:
             echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision Reborn** (\`https://havoc.app\`) are included, as well as **FckZck Revival** (WhatsApp on old iOS, from its GitHub releases); install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision Reborn** (\`https://havoc.app\`) are included; install from those repos when you can, for updates."
             echo
             echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
             echo
