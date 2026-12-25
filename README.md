@@ -137,8 +137,8 @@ AppSync by hand:
    [the release](../../releases/latest). It is taken from Karen's repo when it
    answers, otherwise from the newest
    [AppSync Unified GitHub release](https://github.com/akemin-dayo/AppSync/releases).
-2. Send it to the iPhone (LocalSend, or AirDrop), open it with **Sileo**
-   (*Share* → Sileo) → **Install**, then respring.
+2. Send it to the iPhone (LocalSend, or AirDrop), open it with **Sileo** or
+   **Zebra** (*Share* → Sileo / Zebra) → **Install**, then respring.
 
 **Which AppSync `.deb`?** The one in our release is the **rootful**
 (`iphoneos-arm`) build, for the jailbreaks of iOS 12 – 14 (Amethyst, unc0ver,
@@ -159,8 +159,9 @@ right one for your jailbreak.
    - **AirDrop** (from a Mac): choose **Filza**; Filza keeps received files
      in `/var/mobile/Documents/Inbox/`.
 3. In Filza, tap the `.ipa` → **Install**. A `.deb` installs with
-   **Sileo**, not Filza: open it with Sileo (*Share* → Sileo, or from Filza
-   *Open in* → Sileo) → **Install**, then respring if asked.
+   **Sileo** or **Zebra**, not Filza: open it with one of them (*Share* →
+   Sileo / Zebra, or from Filza *Open in*) → **Install**, then respring if
+   asked.
 
 ## Jailbreak tweaks in this repository
 
@@ -177,7 +178,10 @@ brings to an iOS 12 device:
 | **FckZck Revival** (elpapafrita23, after ifilipis' FckZck) | Keeps **WhatsApp** working on old iOS: it reports a current WhatsApp version to the server and turns off the forced-update and "platform no longer supported" checks, so the last WhatsApp the App Store offers on iOS 12 can still connect. A cat-and-mouse game with WhatsApp: it can stop working at any time. Remove other tweaks that change WhatsApp's version first; linking new devices doesn't work on these old WhatsApp builds. | [GitHub](https://github.com/elpapafrita23/FckZck-Revival) · copy in the release |
 | **Choicy** (opa334) | Chooses, app by app, which tweaks load: useful when a tweak makes one app crash. | Linked only: [Choicy](https://github.com/opa334/Choicy) (from your package manager) |
 
-Install from the original repos when you can: they bring updates. Some
+All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
+package manager and install from there, which brings updates. FckZck Revival
+is only published as a `.deb` on GitHub: download it (or take it from our
+release) and open it with Sileo or Zebra → **Install**. Some
 tweaks only start working on an iPhone 5s after a forced restart that
 follows their installation.
 
