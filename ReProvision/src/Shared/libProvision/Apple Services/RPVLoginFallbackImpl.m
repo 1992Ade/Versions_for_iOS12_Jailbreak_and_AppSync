@@ -147,7 +147,13 @@ static const unsigned long long RPVAuthenticationTypeInteractive = 2;
     return context;
 }
 
-- (void)_authenticateDeviceAccount:(NSString*)username type:(unsigned long long)type presentingViewController:(id)presentingViewController completion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion {
+// AuthKit's interactive sign-in gives ReProvision the Apple ID and the
+// password the person typed in iOS's own sheet (AKUsername + AKRawPassword);
+// iOS does not hand a third-party app a developer/Xcode token on iOS 12, so we
+// feed those to ReProvision's normal Grand Slam login (the proven path), the
+// user never typing into ReProvision itself. `completion` is (error, username,
+// password).
+- (void)_authenticateDeviceAccount:(NSString*)username type:(unsigned long long)type presentingViewController:(id)presentingViewController completion:(void(^)(NSError *error, NSString *username, NSString *password))completion {
     [self _ensureAuthenticationController];
     self.currentContext = [self _deviceAccountContextWithUsername:username type:type presentingViewController:presentingViewController];
 
@@ -159,81 +165,18 @@ static const unsigned long long RPVAuthenticationTypeInteractive = 2;
             return;
         }
 
-        NSString *AKAltDSID = [result objectForKey:@"AKAltDSID"];
-        NSString *GSToken = [RPVLoginFallbackImpl xcodeTokenFromResult:result];
+        NSString *account = [result objectForKey:@"AKUsername"] ?: username;
+        // The plaintext password the person entered in iOS's sheet.
+        NSString *password = [result objectForKey:@"AKRawPassword"];
 
-        // The account is authenticated but AuthKit returned no Grand Slam
-        // token for com.apple.gs.xcode.auth in the result. Ask explicitly for
-        // the app token of that service (iOS mints it from the session).
-        if (!GSToken.length) {
-            [self _appTokenForContext:self.currentContext completion:^(NSString *token) {
-                [RPVLoginFallbackImpl finishDeviceLogin:result dsid:AKAltDSID
-                                                  token:(token.length ? token : GSToken)
-                                               username:username completion:completion];
-            }];
+        if (!account.length || !password.length) {
+            completion([NSError errorWithDomain:@"RPVDeviceAccount" code:5001 userInfo:@{
+                NSLocalizedDescriptionKey: @"iOS signed in but did not return the password for this Apple ID."
+            }], nil, nil);
             return;
         }
-
-        [RPVLoginFallbackImpl finishDeviceLogin:result dsid:AKAltDSID token:GSToken
-                                       username:username completion:completion];
+        completion(nil, account, password);
     }];
-}
-
-// Reads the Xcode Grand Slam token from an AuthKit result, whatever key
-// iOS 12 uses for it.
-+ (NSString*)xcodeTokenFromResult:(id)result {
-    if (![result respondsToSelector:@selector(objectForKey:)]) return nil;
-    NSString *service = @"com.apple.gs.xcode.auth";
-    // Nested token dictionaries AuthKit may use.
-    for (NSString *key in @[ @"AKIDMSToken", @"appTokens", @"AKAppTokens", @"serviceTokens", @"grandSlamTokens" ]) {
-        id dict = [result objectForKey:key];
-        if ([dict isKindOfClass:[NSDictionary class]]) {
-            id value = [dict objectForKey:service];
-            // Some builds nest again under { "token": ... } or { "pet": ... }.
-            if ([value isKindOfClass:[NSDictionary class]])
-                value = [value objectForKey:@"token"] ?: [value objectForKey:@"pet"] ?: [value objectForKey:@"value"];
-            if ([value isKindOfClass:[NSString class]] && [value length]) return value;
-        }
-    }
-    // A flat token on the result itself.
-    for (NSString *key in @[ service, @"AKAuthenticationToken", @"AKToken", @"pet" ]) {
-        id value = [result objectForKey:key];
-        if ([value isKindOfClass:[NSString class]] && [value length]) return value;
-    }
-    return nil;
-}
-
-// Asks AuthKit for the app token of a service for the already-signed-in
-// account (AKAppleIDAuthenticationController appTokensForServices:...).
-- (void)_appTokenForContext:(AKAppleIDAuthenticationContext*)context completion:(void(^)(NSString *token))completion {
-    SEL selector = NSSelectorFromString(@"appTokensForServices:withContext:completion:");
-    if (![self.authenticationController respondsToSelector:selector]) { completion(nil); return; }
-    void (^handler)(id, id) = ^(id tokens, id error) {
-        [RPVLoginFallbackImpl writeDeviceLoginDiagnostic:tokens error:error type:99];
-        completion([RPVLoginFallbackImpl xcodeTokenFromResult:tokens]);
-    };
-    NSArray *services = @[ @"com.apple.gs.xcode.auth" ];
-    // -performSelector can't pass a block; call through NSInvocation.
-    NSMethodSignature *signature = [self.authenticationController methodSignatureForSelector:selector];
-    NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
-    invocation.target = self.authenticationController;
-    invocation.selector = selector;
-    [invocation setArgument:&services atIndex:2];
-    [invocation setArgument:&context atIndex:3];
-    [invocation setArgument:&handler atIndex:4];
-    [invocation invoke];
-}
-
-+ (void)finishDeviceLogin:(id)result dsid:(NSString*)AKAltDSID token:(NSString*)GSToken username:(NSString*)username completion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion {
-    NSString *AKUsername = [result objectForKey:@"AKUsername"] ?: username;
-    if (!GSToken.length || !AKAltDSID.length) {
-        NSString *reason = !AKAltDSID.length
-            ? @"iOS signed in, but gave no account id (AKAltDSID)."
-            : @"iOS signed in, but did not release a developer (Xcode) token for this Apple ID. On iOS 12 this is usually blocked for third-party apps; see /var/mobile/Documents/ReProvision/device-login.txt.";
-        completion([NSError errorWithDomain:@"RPVDeviceAccount" code:5000 userInfo:@{ NSLocalizedDescriptionKey: reason }], nil, nil);
-        return;
-    }
-    completion(nil, [NSString stringWithFormat:@"%@|%@", AKAltDSID, AKUsername], GSToken);
 }
 
 // What AuthKit returned (keys and value types, no secrets), for diagnosis.
@@ -269,17 +212,9 @@ static const unsigned long long RPVAuthenticationTypeInteractive = 2;
         return;
     }
 
-    // Silently first: iOS uses the Apple ID it already holds.
-    [self _authenticateDeviceAccount:username type:RPVAuthenticationTypeSilent presentingViewController:nil completion:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
-        if (!error) {
-            completionHandler(nil, userIdentity, gsToken);
-            return;
-        }
-        // Then with iOS's own sign-in sheet (password and 2FA handled by iOS).
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self _authenticateDeviceAccount:username type:RPVAuthenticationTypeInteractive presentingViewController:presentingViewController completion:completionHandler];
-        });
-    }];
+    // iOS's own sign-in sheet, with the account prefilled: the person confirms
+    // their password (and 2FA) in Apple's UI, and iOS hands it back to us.
+    [self _authenticateDeviceAccount:username type:RPVAuthenticationTypeInteractive presentingViewController:presentingViewController completion:completionHandler];
 }
 
 @end

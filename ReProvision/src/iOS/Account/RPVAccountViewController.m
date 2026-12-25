@@ -93,34 +93,62 @@
 
 - (void)addDeviceAccountButton {
     NSString *deviceUsername = [RPVLoginFallbackImpl deviceAccountUsername];
-    if (deviceUsername.length && self.emailTextField.text.length == 0)
-        self.emailTextField.text = deviceUsername;
+    BOOL hasAccount = deviceUsername.length > 0;
+
+    // FireGecko build: the only way in is this device's Apple ID. Hide Firefox's
+    // (ReProvision's) email/password form and the Sign-in button.
+    self.emailTextField.hidden = YES;
+    self.passwordTextField.hidden = YES;
+    self.navigationItem.rightBarButtonItem = nil;
+
+    self.titleLabel.text = @"Sign in to ReProvision";
+    self.titleLabel.textAlignment = NSTextAlignmentCenter;
+    self.subtitleLabel.numberOfLines = 0;
+    self.subtitleLabel.textAlignment = NSTextAlignmentCenter;
+    self.subtitleLabel.text = hasAccount
+        ? [NSString stringWithFormat:@"ReProvision uses the Apple ID already signed in on this iPhone:\n%@\n\nTap below and confirm in Apple's own sign-in sheet. ReProvision never sees your password.", deviceUsername]
+        : @"No Apple ID is signed in on this iPhone.\n\nOpen Settings, sign in to iCloud with your Apple ID, then come back here.";
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
     button.translatesAutoresizingMaskIntoConstraints = NO;
-    button.titleLabel.font = [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold];
+    button.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
     button.titleLabel.numberOfLines = 0;
     button.titleLabel.textAlignment = NSTextAlignmentCenter;
-    NSString *title = deviceUsername.length
-        ? [NSString stringWithFormat:@"Use this iPhone's Apple ID\n%@", deviceUsername]
-        : @"Use this iPhone's Apple ID";
-    [button setTitle:title forState:UIControlStateNormal];
-    [button addTarget:self action:@selector(didTapDeviceAccountButton:) forControlEvents:UIControlEventTouchUpInside];
+    button.layer.cornerRadius = 10;
+    button.contentEdgeInsets = UIEdgeInsetsMake(12, 20, 12, 20);
+    if (@available(iOS 13.0, *)) {
+        button.backgroundColor = [UIColor systemBlueColor];
+        [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    } else {
+        button.backgroundColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
+        [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    }
+    [button setTitle:(hasAccount ? @"Use this iPhone's Apple ID" : @"Open Settings") forState:UIControlStateNormal];
+    [button addTarget:self
+              action:(hasAccount ? @selector(didTapDeviceAccountButton:) : @selector(openSettings))
+    forControlEvents:UIControlEventTouchUpInside];
 
-    UIView *container = self.passwordTextField.superview ?: self.view;
-    [container addSubview:button];
+    [self.view addSubview:button];
     [NSLayoutConstraint activateConstraints:@[
-        [button.topAnchor constraintEqualToAnchor:self.passwordTextField.bottomAnchor constant:24],
-        [button.centerXAnchor constraintEqualToAnchor:self.passwordTextField.centerXAnchor],
-        [button.widthAnchor constraintLessThanOrEqualToAnchor:container.widthAnchor constant:-32]
+        [button.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [button.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:28],
+        [button.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:32],
+        [button.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-32]
     ]];
     self.deviceAccountButton = button;
 }
 
+- (void)openSettings {
+    NSURL *url = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
+    if ([[UIApplication sharedApplication] canOpenURL:url]) {
+        [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
+    }
+}
+
 - (void)didTapDeviceAccountButton:(id)sender {
-    // AuthKit asks iOS for the Xcode token of the Apple ID signed in on this
-    // device; iOS shows its own sign-in sheet only if it needs the password
-    // or a 2FA code. ReProvision never sees the password.
+    // iOS shows its own sign-in sheet (password, 2FA) with the account
+    // prefilled, then hands the result to the normal login. ReProvision's own
+    // screen never asks for the password.
     [self.view endEditing:YES];
     self.deviceAccountButton.enabled = NO;
 
@@ -132,7 +160,7 @@
     [[RPVAccountChecker sharedInstance] checkDeviceAccountPresentingViewController:self withCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential *credentials) {
         dispatch_async(dispatch_get_main_queue(), ^{
             self.deviceAccountButton.enabled = YES;
-            [self.navigationItem setRightBarButtonItem:self.confirmButtonItem];
+            [self.navigationItem setRightBarButtonItem:nil];
 
             if (teamIDArray && credentials) {
                 [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credentials];

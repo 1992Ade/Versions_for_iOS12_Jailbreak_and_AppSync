@@ -126,7 +126,18 @@
     self.cachedUserIdentityFor2FA = nil;
     self.cachedIdmsTokenFor2FA = nil;
     self.cachedUserPasswordFor2FA = nil;
-    [self.fallbackImpl loginWithDeviceAccountPresentingViewController:presentingViewController completion:completion];
+    // iOS gives us the Apple ID and the password the person typed in its own
+    // sheet; from there it is the normal Grand Slam login (which ReProvision's
+    // developer-services signing already relies on, with its own 2FA step).
+    [self.fallbackImpl loginWithDeviceAccountPresentingViewController:presentingViewController completion:^(NSError *error, NSString *account, NSString *password) {
+        if (error || !account.length || !password.length) {
+            completion(error ?: [NSError errorWithDomain:@"RPVDeviceAccount" code:5001 userInfo:@{
+                NSLocalizedDescriptionKey: @"Could not get this device's Apple ID from iOS."
+            }], nil, nil);
+            return;
+        }
+        [self authenticateWithUsername:account password:password withCompletion:completion];
+    }];
 }
 
 - (NSDictionary*)appleIDHeadersForRequest:(NSURLRequest*)request {

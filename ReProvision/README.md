@@ -2,11 +2,18 @@
 
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn)
 (soh_satoh, AGPLv3) re-signs sideloaded apps on a jailbroken device. As of
-December 2026 its Apple ID sign-in fails. This branch adds a **Use this
-iPhone's Apple ID** button to its sign-in screen: ReProvision asks iOS
-(AuthKit) for the Xcode token of the Apple ID already signed in on the
-device — silently first, then with iOS's own sign-in sheet if iOS needs the
-password or a 2FA code. ReProvision never sees the password.
+December 2026 its own Apple ID form fails. This branch replaces that form with
+a single **Use this iPhone's Apple ID** screen: ReProvision takes the Apple ID
+already signed in on the device and opens **iOS's own sign-in sheet** (the
+account prefilled) for the password and 2FA; iOS hands back the credentials,
+which feed ReProvision's normal, working developer-services login. The person
+never types into ReProvision's own fields. If no Apple ID is signed in, the
+screen points them to Settings → iCloud first.
+
+iOS 12 does not give a third-party app a developer (Xcode) token for the device
+account, so this uses the password iOS returns (`AKRawPassword`) rather than a
+token. The diagnostic file `/var/mobile/Documents/ReProvision/device-login.txt`
+lists what AuthKit returned (keys only, no secrets).
 
 - `src/`: ReProvision Reborn's source (`UPSTREAM` gives the commit) with the
   changes: `Shared/libProvision/Apple Services/RPVLoginFallbackImpl.m`
