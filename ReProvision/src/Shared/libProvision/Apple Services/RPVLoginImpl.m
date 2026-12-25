@@ -575,7 +575,8 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 
             // A new identity: Apple may first ask to synchronise it, then
             // wants the same request again.
-            NSString *resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
+            id resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
+            if ([resyncData isKindOfClass:NSData.class]) resyncData = [resyncData base64EncodedStringWithOptions:0];
             if ([[initialResponseStatus objectForKey:@"hsc"] intValue] == 434 && [resyncData isKindOfClass:NSString.class]) {
                 NSDictionary *synchronised = [[RPVAnisette shared] headersAfterResyncWithData:resyncData];
                 if (synchronised) {
