@@ -41,6 +41,10 @@ enum GeckoWebsiteMode {
             let isGoogleSignIn = host == "accounts.google.com" || host.hasSuffix(".accounts.google.com")
             return isGoogleSignIn ? mobile() : mobile(userAgent: googleMobileUserAgent)
         }
+        // YouTube counts on iPhones having WebKit's own video fullscreen
+        // (webkitEnterFullscreen), which Gecko doesn't have. As Firefox for
+        // Android, it uses the standard fullscreen Gecko does have.
+        if let host, host == "youtube.com" || host.hasSuffix(".youtube.com") { return mobile() }
         return iPhone()
     }
 

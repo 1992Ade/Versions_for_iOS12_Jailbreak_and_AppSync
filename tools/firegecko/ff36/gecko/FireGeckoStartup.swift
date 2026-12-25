@@ -20,6 +20,7 @@ enum FireGeckoStartup {
         FGCrashCatcherInstall()
         FGBreadcrumb("startup: FireGecko \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "?") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?"))")
         observeLifecycle()
+        FGBreadcrumb("camera types missing on this iOS, filled: \(FGFillMissingCameraTypes())")
         if #available(iOS 14.0, *) {} else if getEntitlementValue("com.apple.private.security.no-sandbox") {
             configureUnsandboxedAppDataDirectories()
         }
@@ -109,5 +110,42 @@ enum FireGeckoStartup {
         try? FileManager.default.createDirectory(at: appData, withIntermediateDirectories: true)
         setenv("MOZ_APP_DATA", appData.path, 1)
         setenv("MOZ_LOCAL_APP_DATA", appData.path, 1)
+    }
+}
+
+/// The first-run tour: shown once for each version of the tour, and again
+/// when the same build is installed anew (the app's folder changes at each
+/// install). Its state can't rely on the app being deleted: without an app
+/// container, preferences stay in /var/mobile/Library/Preferences.
+enum FireGeckoTour {
+    private static let version = 2
+    private static let versionKey = "FireGeckoTourVersion"
+    private static let buildKey = "FireGeckoTourBuild"
+    private static let folderKey = "FireGeckoTourFolder"
+
+    private static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
+    private static var folder: String { Bundle.main.bundleURL.deletingLastPathComponent().lastPathComponent }
+
+    static var shouldShow: Bool {
+        let defaults = UserDefaults.standard
+        guard defaults.integer(forKey: versionKey) >= version else { return true }
+        guard defaults.string(forKey: folderKey) != folder else { return false }
+        // Same build in another folder: installed again. Another build: an
+        // update, whose folder is now the known one.
+        if defaults.string(forKey: buildKey) == build { return true }
+        noteInstall()
+        return false
+    }
+
+    static func markSeen() {
+        let defaults = UserDefaults.standard
+        defaults.set(version, forKey: versionKey)
+        noteInstall()
+    }
+
+    private static func noteInstall() {
+        let defaults = UserDefaults.standard
+        defaults.set(build, forKey: buildKey)
+        defaults.set(folder, forKey: folderKey)
     }
 }

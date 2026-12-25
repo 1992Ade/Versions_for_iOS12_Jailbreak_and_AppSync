@@ -372,6 +372,8 @@ open(p, "w").write(s)
 print("sync card patched")
 SYNCPY
 	grep -n 'themeControl.addTarget' Client/Frontend/Intro/IntroScreenSyncView.swift
+	# Share, tour, account, texts and licenses: every change must apply.
+	python3 "$HERE/firegecko-fixes.py" "$SRC"
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do

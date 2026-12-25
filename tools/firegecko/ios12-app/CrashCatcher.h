@@ -30,4 +30,11 @@ void FGCrashCatcherMarkCleanExit(void);
 /// once (the report is then kept as FireGeckoCrash-last.txt).
 NSString *_Nullable FGCrashCatcherTakePendingReport(void);
 
+/// iOS 12: gives Gecko a value for the camera types iOS 13 added (Ultra Wide,
+/// Dual Wide, Triple). Its list of cameras reads them without checking, and a
+/// page asking for the list (navigator.mediaDevices.enumerateDevices(), which
+/// DataDome's check does: BlaBlaCar, Leboncoin...) stopped the app on a NULL
+/// read. Call before Gecko starts. Returns how many were missing.
+int FGFillMissingCameraTypes(void);
+
 NS_ASSUME_NONNULL_END

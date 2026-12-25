@@ -15,6 +15,7 @@
 #import <fcntl.h>
 #import <mach-o/dyld.h>
 #import <mach-o/loader.h>
+#import <mach-o/nlist.h>
 #import <objc/objc-exception.h>
 #import <sys/stat.h>
 #import <unistd.h>
@@ -329,4 +330,70 @@ NSString *FGCrashCatcherTakePendingReport(void) {
     [NSFileManager.defaultManager removeItemAtPath:[directory stringByAppendingPathComponent:@"breadcrumbs-previous.txt"] error:nil];
   }
   return report;
+}
+
+// Gecko's device_info_objc / DeviceInfoAvFoundation builds an array of
+// AVCaptureDeviceType constants. Those from iOS 13 are weak imports: on iOS 12
+// their slot in XUL's __got is NULL, and reading the constant through it is a
+// crash (signal 11 at address 0x0, XUL + 0x4e9c9d0 in build 50). The slots are
+// filled with the address of a type iOS 12 has; the list then only names the
+// same camera type more than once.
+int FGFillMissingCameraTypes(void) {
+  const struct mach_header_64 *header = NULL;
+  intptr_t slide = 0;
+  for (uint32_t i = 0; i < _dyld_image_count(); i++) {
+    const char *name = _dyld_get_image_name(i);
+    const char *slash = name ? strrchr(name, '/') : NULL;
+    if (slash && strcmp(slash, "/XUL") == 0) {
+      header = (const struct mach_header_64 *)_dyld_get_image_header(i);
+      slide = _dyld_get_image_vmaddr_slide(i);
+      break;
+    }
+  }
+  // The address of the constant itself (AVFoundation is loaded with XUL).
+  void *wideAngle = dlsym(RTLD_DEFAULT, "AVCaptureDeviceTypeBuiltInWideAngleCamera");
+  if (!header || !wideAngle) return -1;
+
+  const struct segment_command_64 *linkedit = NULL;
+  const struct symtab_command *symtab = NULL;
+  const struct dysymtab_command *dysymtab = NULL;
+  const uint8_t *cursor = (const uint8_t *)(header + 1);
+  for (uint32_t i = 0; i < header->ncmds; i++) {
+    const struct load_command *command = (const struct load_command *)cursor;
+    if (command->cmd == LC_SYMTAB) symtab = (const void *)command;
+    if (command->cmd == LC_DYSYMTAB) dysymtab = (const void *)command;
+    if (command->cmd == LC_SEGMENT_64 && strcmp(((const struct segment_command_64 *)command)->segname, SEG_LINKEDIT) == 0) {
+      linkedit = (const void *)command;
+    }
+    cursor += command->cmdsize;
+  }
+  if (!linkedit || !symtab || !dysymtab) return -1;
+  uintptr_t base = (uintptr_t)(slide + linkedit->vmaddr - linkedit->fileoff);
+  const struct nlist_64 *symbols = (const void *)(base + symtab->symoff);
+  const char *strings = (const char *)(base + symtab->stroff);
+  const uint32_t *indirect = (const uint32_t *)(base + dysymtab->indirectsymoff);
+
+  int filled = 0;
+  cursor = (const uint8_t *)(header + 1);
+  for (uint32_t i = 0; i < header->ncmds; i++) {
+    const struct load_command *command = (const struct load_command *)cursor;
+    if (command->cmd == LC_SEGMENT_64) {
+      const struct segment_command_64 *segment = (const void *)command;
+      const struct section_64 *section = (const void *)(segment + 1);
+      for (uint32_t j = 0; j < segment->nsects; j++, section++) {
+        if ((section->flags & SECTION_TYPE) != S_NON_LAZY_SYMBOL_POINTERS) continue;
+        void **slots = (void **)(slide + section->addr);
+        for (uint64_t k = 0; k < section->size / sizeof(void *); k++) {
+          uint32_t index = indirect[section->reserved1 + k];
+          if (slots[k] || (index & (INDIRECT_SYMBOL_ABS | INDIRECT_SYMBOL_LOCAL)) || index >= symtab->nsyms) continue;
+          const char *name = strings + symbols[index].n_un.n_strx;
+          if (strncmp(name, "_AVCaptureDeviceTypeBuiltIn", 27) != 0) continue;
+          slots[k] = wideAngle;
+          filled++;
+        }
+      }
+    }
+    cursor += command->cmdsize;
+  }
+  return filled;
 }

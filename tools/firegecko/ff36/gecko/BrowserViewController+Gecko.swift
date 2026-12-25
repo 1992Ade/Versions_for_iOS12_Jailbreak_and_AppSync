@@ -198,8 +198,21 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
     // fullscreen, and put the chrome back on exit.
     func geckoWebView(_ webView: GeckoWebView, didChangeFullScreen fullScreen: Bool) {
         guard tabManager[webView] === tabManager.selectedTab else { return }
-        GeckoDiagnostics.log("fullscreen", fullScreen ? "enter" : "exit")
         setGeckoFullScreen(fullScreen)
+        if fullScreen {
+            let button = GeckoFullScreenExitButton.show(over: webView, in: view)
+            webView.onTouch = { [weak button] in button?.appear() }
+        } else {
+            GeckoFullScreenExitButton.remove(from: view)
+            webView.onTouch = nil
+        }
+        // The sizes once laid out: a video of the wrong size shows here.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self, weak webView] in
+            MainActor.assumeIsolated {
+                guard let self, let webView else { return }
+                GeckoDiagnostics.log("fullscreen", "\(fullScreen ? "enter" : "exit") \(webView.url?.host ?? "?") screen \(self.view.bounds.size) page view \(webView.frame) in \(self.webViewContainer.frame)")
+            }
+        }
     }
 
     /// Hides the toolbars and status bar and lets the content fill the screen
@@ -233,5 +246,55 @@ extension BrowserViewController {
     func unloadHiddenGeckoTabs() {
         let count = tabManager.tabs.compactMap { $0.webView }.filter { $0.unloadIfHidden() }.count
         FGBreadcrumb("memory: \(count) background tab(s) unloaded")
+    }
+}
+
+/// ✕ over a fullscreen page: leaves fullscreen whatever the page shows (its
+/// own button can be off screen). Fades out; a touch brings it back.
+final class GeckoFullScreenExitButton: UIButton {
+    private weak var webView: GeckoWebView?
+    private var hideTimer: Timer?
+
+    static func show(over webView: GeckoWebView, in view: UIView) -> GeckoFullScreenExitButton {
+        remove(from: view)
+        let button = GeckoFullScreenExitButton(type: .custom)
+        button.webView = webView
+        button.setTitle("✕", for: .normal)
+        button.titleLabel?.font = .systemFont(ofSize: 20, weight: .semibold)
+        button.backgroundColor = UIColor.black.withAlphaComponent(0.55)
+        button.layer.cornerRadius = 20
+        button.accessibilityLabel = fgLocalized("Exit Full Screen", "Quitter le plein écran")
+        button.addTarget(button, action: #selector(leave), for: .touchUpInside)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(button)
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: 40),
+            button.heightAnchor.constraint(equalToConstant: 40),
+            button.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
+            button.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 8),
+        ])
+        button.appear()
+        return button
+    }
+
+    static func remove(from view: UIView) {
+        for case let button as GeckoFullScreenExitButton in view.subviews {
+            button.hideTimer?.invalidate()
+            button.removeFromSuperview()
+        }
+    }
+
+    func appear() {
+        alpha = 1
+        hideTimer?.invalidate()
+        hideTimer = Timer.scheduledTimer(timeInterval: 4, target: self, selector: #selector(fade), userInfo: nil, repeats: false)
+    }
+
+    @objc private func fade() {
+        UIView.animate(withDuration: 0.3, delay: 0, options: .allowUserInteraction, animations: { self.alpha = 0 })
+    }
+
+    @objc private func leave() {
+        webView?.geckoSession.exitFullScreen()
     }
 }

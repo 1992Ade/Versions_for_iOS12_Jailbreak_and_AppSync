@@ -194,12 +194,18 @@ class GeckoWebView: UIView {
         geckoView.session = geckoSession
     }
 
+    /// Called for each touch on the page (fullscreen: shows the way out).
+    var onTouch: (() -> Void)?
+
     /// Where the user last touched the page, for anchoring pickers and menus
     /// next to the element they tapped.
     private(set) var lastTouch: (point: CGPoint, time: Date)?
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        if event?.type == .touches { lastTouch = (point, Date()) }
+        if event?.type == .touches {
+            lastTouch = (point, Date())
+            onTouch?()
+        }
         return super.hitTest(point, with: event)
     }
 
