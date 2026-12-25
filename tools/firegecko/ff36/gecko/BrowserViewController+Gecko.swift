@@ -191,6 +191,41 @@ extension BrowserViewController: GeckoWebViewNavigationDelegate {
         GeckoDiagnostics.log("download", String(response.uri.prefix(160)))
         FireGeckoDownloads.shared.start(response, from: presentedViewController ?? self)
     }
+
+    // A page (a <video>, or any element) entered or left DOM fullscreen.
+    // Firefox 36 never did this with Gecko, so the content stayed boxed inside
+    // the toolbars and its zoom ran away. Give Gecko the whole screen while
+    // fullscreen, and put the chrome back on exit.
+    func geckoWebView(_ webView: GeckoWebView, didChangeFullScreen fullScreen: Bool) {
+        guard tabManager[webView] === tabManager.selectedTab else { return }
+        GeckoDiagnostics.log("fullscreen", fullScreen ? "enter" : "exit")
+        setGeckoFullScreen(fullScreen)
+    }
+
+    /// Hides the toolbars and status bar and lets the content fill the screen
+    /// while a page is in fullscreen (a fullscreen <video>), and restores the
+    /// chrome and the page's zoom on exit.
+    func setGeckoFullScreen(_ on: Bool) {
+        guard isGeckoFullScreen != on else { return }
+        isGeckoFullScreen = on
+        if on {
+            // The toolbars must be fully shown (not mid-scroll) before we hide
+            // them, or their saved frames are wrong when they come back.
+            scrollController.showToolbars(animated: false)
+        }
+        header.isHidden = on
+        footer.isHidden = on
+        statusBarOverlay.isHidden = on
+        // The home panel, if any, must not sit over a fullscreen video.
+        firefoxHomeViewController?.view.isHidden = on
+        setNeedsStatusBarAppearanceUpdate()
+        view.setNeedsUpdateConstraints()
+        UIView.animate(withDuration: 0.2) { self.view.layoutIfNeeded() }
+        if !on {
+            // Return any runaway pinch zoom to the page's own scale.
+            scrollController.resetZoomState()
+        }
+    }
 }
 
 extension BrowserViewController {

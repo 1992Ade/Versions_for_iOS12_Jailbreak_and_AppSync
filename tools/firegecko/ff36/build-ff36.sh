@@ -210,6 +210,43 @@ assert s.count(old) == 1, "Tab.loadRequest tail not found"
 open(p, "w").write(s.replace(old, new))
 HOMEPY
 	grep -n 'restore() loads it once createWebview' Client/Frontend/Browser/Tab.swift
+
+	# FireGecko: give Gecko the whole screen for fullscreen video. Firefox 36
+	# never ran fullscreen with Gecko, so <video> fullscreen stayed boxed inside
+	# the toolbars and the zoom ran away with no way back. Add an isGeckoFullScreen
+	# state that hides the chrome and expands the content, and restores on exit.
+	python3 - Client/Frontend/Browser/BrowserViewController.swift <<'FSPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+
+# 1) state flag, next to webViewContainer
+a = "    var webViewContainer: UIView!\n"
+assert s.count(a) == 1, "webViewContainer decl"
+s = s.replace(a, a + "    // FireGecko: a page is in DOM fullscreen (fullscreen <video>): hide the\n    // chrome and let Gecko fill the screen.\n    var isGeckoFullScreen = false\n")
+
+# 2) status bar follows fullscreen
+a = "    override var prefersStatusBarHidden: Bool {\n        return false\n    }"
+assert s.count(a) == 1, "prefersStatusBarHidden"
+s = s.replace(a, "    override var prefersStatusBarHidden: Bool {\n        return isGeckoFullScreen\n    }")
+
+# 3) webViewContainer fills the screen in fullscreen
+a = """        webViewContainer.snp.remakeConstraints { make in
+            make.left.right.equalTo(self.view)
+"""
+assert s.count(a) == 1, "webViewContainer constraints"
+s = s.replace(a, """        webViewContainer.snp.remakeConstraints { make in
+            if self.isGeckoFullScreen {
+                make.edges.equalTo(self.view)
+                return
+            }
+            make.left.right.equalTo(self.view)
+""")
+
+open(p, "w").write(s)
+print("BVC fullscreen state patched")
+FSPY
+	grep -n 'isGeckoFullScreen' Client/Frontend/Browser/BrowserViewController.swift | head
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do

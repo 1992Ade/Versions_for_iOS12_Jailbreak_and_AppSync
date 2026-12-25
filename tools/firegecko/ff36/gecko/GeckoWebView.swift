@@ -65,6 +65,7 @@ protocol GeckoWebViewNavigationDelegate: AnyObject {
     func geckoWebViewContentProcessDidTerminate(_ webView: GeckoWebView)
     func geckoWebView(_ webView: GeckoWebView, contextMenuFor element: ContextElement, at point: CGPoint)
     func geckoWebView(_ webView: GeckoWebView, didReceiveDownload response: WebResponse)
+    func geckoWebView(_ webView: GeckoWebView, didChangeFullScreen fullScreen: Bool)
 }
 
 /// A Gecko-backed web view exposing the subset of the `WKWebView` API that
@@ -598,6 +599,10 @@ class GeckoWebView: UIView {
         geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
     }
 
+    fileprivate func onFullScreen(_ fullScreen: Bool) {
+        geckoNavigationDelegate?.geckoWebView(self, didChangeFullScreen: fullScreen)
+    }
+
     fileprivate func onContextMenu(_ element: ContextElement, x: Int, y: Int) {
         geckoNavigationDelegate?.geckoWebView(self, contextMenuFor: element, at: CGPoint(x: x, y: y))
     }
@@ -713,6 +718,10 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
 
     func onCloseRequest(session: GeckoSession) {
         onMain { $0.onClose() }
+    }
+
+    func onFullScreen(session: GeckoSession, fullScreen: Bool) {
+        onMain { $0.onFullScreen(fullScreen) }
     }
 
     func onCrash(session: GeckoSession) {
