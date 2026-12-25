@@ -12,7 +12,14 @@ import UIKit
 enum FireGeckoStartup {
     private static var memoryObserver: NSObjectProtocol?
 
+    private static var lifecycleObservers: [NSObjectProtocol] = []
+
     static func prepare() {
+        // Crash diagnostics and launch breadcrumbs, as in the light app:
+        // /var/mobile/Documents/FireGecko/breadcrumbs.txt (Filza).
+        FGCrashCatcherInstall()
+        FGBreadcrumb("startup: FireGecko \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "?") (\(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") ?? "?"))")
+        observeLifecycle()
         if #available(iOS 14.0, *) {} else if getEntitlementValue("com.apple.private.security.no-sandbox") {
             configureUnsandboxedAppDataDirectories()
         }
@@ -23,6 +30,48 @@ enum FireGeckoStartup {
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
         ) { _ in
             GeckoRuntime.applicationDidReceiveMemoryWarning()
+        }
+    }
+
+    /// Launch steps and what is on screen, to find why nothing shows.
+    private static func observeLifecycle() {
+        let center = NotificationCenter.default
+        let steps: [(Notification.Name, String)] = [
+            (UIApplication.didFinishLaunchingNotification, "app: did finish launching"),
+            (UIApplication.didBecomeActiveNotification, "app: active"),
+            (UIApplication.willResignActiveNotification, "app: will resign active"),
+            (UIApplication.didEnterBackgroundNotification, "app: background"),
+            (UIApplication.willEnterForegroundNotification, "app: foreground"),
+            (UIApplication.willTerminateNotification, "app: will terminate"),
+        ]
+        for (name, step) in steps {
+            lifecycleObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                FGBreadcrumb(step)
+                if name == UIApplication.didFinishLaunchingNotification {
+                    for delay in [0.5, 3.0, 10.0] {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { logScreen("after \(delay) s") }
+                    }
+                }
+                if name == UIApplication.didBecomeActiveNotification { logScreen("active") }
+                if name == UIApplication.didEnterBackgroundNotification { FGCrashCatcherMarkCleanExit() }
+            })
+        }
+    }
+
+    private static func describe(_ controller: UIViewController?) -> String {
+        guard let controller else { return "nil" }
+        var text = String(describing: type(of: controller))
+        text += controller.isViewLoaded ? " (view \(controller.view.bounds.size), \(controller.view.subviews.count) subviews)" : " (view not loaded)"
+        if let presented = controller.presentedViewController { text += " presenting " + describe(presented) }
+        if !controller.children.isEmpty { text += " children [" + controller.children.map { String(describing: type(of: $0)) }.joined(separator: ", ") + "]" }
+        return text
+    }
+
+    private static func logScreen(_ when: String) {
+        let windows = UIApplication.shared.windows
+        FGBreadcrumb("screen (\(when)): \(windows.count) window(s), state \(UIApplication.shared.applicationState.rawValue)")
+        for window in windows {
+            FGBreadcrumb("  \(type(of: window)) key=\(window.isKeyWindow) hidden=\(window.isHidden) alpha=\(window.alpha) level=\(window.windowLevel.rawValue) frame=\(window.frame) root=\(describe(window.rootViewController))")
         }
     }
 
