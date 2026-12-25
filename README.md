@@ -176,14 +176,13 @@ Cydia). These are the ones whose `.deb` is in our
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
 | **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). ⚠️ As of December 2026 its Apple ID sign-in fails, so it can't re-sign for now: re-sign Amethyst from a computer (see [Keeping the Amethyst app signed](#keeping-the-amethyst-app-signed)). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
-| **FckZck Revival** (elpapafrita23, after ifilipis' FckZck) | Keeps **WhatsApp** working on old iOS: it reports a current WhatsApp version to the server and turns off the forced-update and "platform no longer supported" checks, so the last WhatsApp the App Store offers on iOS 12 can still connect. A cat-and-mouse game with WhatsApp: it can stop working at any time. Remove other tweaks that change WhatsApp's version first; linking new devices doesn't work on these old WhatsApp builds. | [GitHub](https://github.com/elpapafrita23/FckZck-Revival) · copy in the release — install with **Filza** |
+| **FckZck Revival** (elpapafrita23, after ifilipis' FckZck) | Keeps **WhatsApp** working on old iOS: it reports a current WhatsApp version to the server and turns off the forced-update and "platform no longer supported" checks, so the last WhatsApp the App Store offers on iOS 12 can still connect. A cat-and-mouse game with WhatsApp: it can stop working at any time. Remove other tweaks that change WhatsApp's version first; linking new devices doesn't work on these old WhatsApp builds. | [GitHub](https://github.com/elpapafrita23/FckZck-Revival) · copy in the release |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
 package manager and install from there, which brings updates.
-**Exception: FckZck Revival installs with Filza, not Sileo.** It is only
-published as a `.deb` on GitHub: download it (or take it from our release),
-open it in **Filza** → tap the `.deb` → **Install**, then force-quit WhatsApp
-and respring. Some
+FckZck Revival is only published as a `.deb` on GitHub: download it (or take
+it from our release), open it with Sileo or Zebra → **Install**, then
+force-quit WhatsApp and respring. Some
 tweaks only start working on an iPhone 5s after a forced restart that
 follows their installation.
 
