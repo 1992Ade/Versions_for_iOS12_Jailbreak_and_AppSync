@@ -162,6 +162,25 @@ right one for your jailbreak.
    **Sileo**, not Filza: open it with Sileo (*Share* → Sileo, or from Filza
    *Open in* → Sileo) → **Install**, then respring if asked.
 
+## Jailbreak tweaks in this repository
+
+Tweaks are packages (`.deb`) that change iOS or other apps through Cydia
+Substrate; they need the jailbreak and install with Sileo (or Zebra /
+Cydia). These are the ones this guide uses or recommends, and what each
+brings to an iOS 12 device:
+
+| Tweak | What it is for | Where to get it |
+|---|---|---|
+| **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
+| **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
+| **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
+| **FckZck Revival** (elpapafrita23, after ifilipis' FckZck) | Keeps **WhatsApp** working on old iOS: it reports a current WhatsApp version to the server and turns off the forced-update and "platform no longer supported" checks, so the last WhatsApp the App Store offers on iOS 12 can still connect. A cat-and-mouse game with WhatsApp: it can stop working at any time. Remove other tweaks that change WhatsApp's version first; linking new devices doesn't work on these old WhatsApp builds. | [GitHub](https://github.com/elpapafrita23/FckZck-Revival) · copy in the release |
+| **Choicy** (opa334) | Chooses, app by app, which tweaks load: useful when a tweak makes one app crash. | Linked only: [Choicy](https://github.com/opa334/Choicy) (from your package manager) |
+
+Install from the original repos when you can: they bring updates. Some
+tweaks only start working on an iPhone 5s after a forced restart that
+follows their installation.
+
 ---
 
 ## TrollBox
@@ -347,6 +366,7 @@ third-party files are fetched, so that everything is in one place:
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (rootful; from Karen's repo, or its newest GitHub release when the repo doesn't answer) | [Karen's repo](https://cydia.akemi.ai/) · [GitHub releases](https://github.com/akemin-dayo/AppSync/releases) (`iphoneos-arm64` for rootless jailbreaks) | GPLv3 |
 | `jp.soh.reprovision_<version>_iphoneos-arm.deb` (when Havoc answers GitHub's servers) | [Havoc](https://havoc.app/package/rpr) · [source](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3, copied unchanged |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
+| `com.ifilipis.fckzck_<version>_iphoneos-arm.deb` (FckZck Revival) | [elpapafrita23/FckZck-Revival](https://github.com/elpapafrita23/FckZck-Revival/releases) (newest GitHub release) | no licence stated; copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only: **Filza**,
 **Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
@@ -359,6 +379,7 @@ Install from their repos when you can: they bring updates. Linked only: **Filza*
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
 
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
+[FckZck Revival](https://github.com/elpapafrita23/FckZck-Revival) (elpapafrita23, after ifilipis' FckZck) ·
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).
