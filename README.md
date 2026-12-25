@@ -361,7 +361,7 @@ third-party files are fetched, so that everything is in one place:
 |---|---|---|
 | `TrollBox-<version>-iOS12-Jailbreak-AppSync.ipa` | [`TrollBox/`](TrollBox) (built here) | ours |
 | `MYbloXXOriginal.pac`, `MYbloXXStevenBlack.pac`, `MYbloXXNoTemptation.pac`, `TrollBoxAdBlock-*-github.mobileconfig` | [`TrollBox/`](TrollBox) (built here) — Ad Blocking's GitHub source for the iOS 12 app | ours (StevenBlack hosts, MIT) |
-| `FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa` (once published) | [`app/`](app), [`engine/`](engine), [`patches/`](patches), [`tools/firegecko/`](tools/firegecko) (built here) | ours |
+| `FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa` | [`tools/firegecko/ff36/`](tools/firegecko/ff36) (built here) over [Firefox for iOS 36](https://github.com/mozilla-mobile/firefox-ios) with the [Gecko engine](https://github.com/mozilla/gecko-dev) | MPL-2.0 (Firefox for iOS and Gecko, Mozilla); our changes also MPL-2.0 |
 | `ViPER-Player-v<version>-iOS12-Jailbreak-AppSync.ipa` | folder [`ViPER/`](ViPER/) (built here, from [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios)) | GPL-3.0; ViPERDSP non-commercial; VLC MPL-2.0 / GPL-2.0+ |
 | `FreeGrindRetro-<version>.ipa` | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro/releases/latest) (built there, copied unchanged) | MIT; Agora video SDK under its own terms |
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |

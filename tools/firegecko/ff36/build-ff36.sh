@@ -181,6 +181,35 @@ assert s.count(old) == 1
 open(p, "w").write(s.replace(old, new))
 INTROPY
 	grep -n 'forKey: PrefsKeys.IntroSeen)' Client/Frontend/Browser/BrowserViewController.swift
+
+	# FireGecko: a new tab's homepage was lost. Firefox's Tab.loadRequest drops
+	# the request when the tab has no webView yet (a background/zombie tab);
+	# WebKit rebuilt it from session data, but Gecko has no internal home page,
+	# so a configured homepage never loaded. Remember the request as lastRequest
+	# so createWebview()/restore() loads it when the Gecko view is created.
+	python3 - Client/Frontend/Browser/Tab.swift <<'HOMEPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = """            return webView.load(request)
+        }
+        return nil
+    }
+"""
+new = """            return webView.load(request)
+        }
+        // No Gecko view yet (a background or restored tab): keep the request so
+        // restore() loads it once createWebview() runs. Without this a new tab's
+        // configured homepage was dropped and the tab stayed empty.
+        lastRequest = request
+        if let url = request.url { self.url = url }
+        return nil
+    }
+"""
+assert s.count(old) == 1, "Tab.loadRequest tail not found"
+open(p, "w").write(s.replace(old, new))
+HOMEPY
+	grep -n 'restore() loads it once createWebview' Client/Frontend/Browser/Tab.swift
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do
