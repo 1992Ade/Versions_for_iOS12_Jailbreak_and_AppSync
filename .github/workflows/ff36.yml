@@ -5,7 +5,7 @@ name: FireGecko (iOS 12)
 # - on main: the iOS 12 Gecko engine (3 cached stages, build-gecko.yml, rebuilt
 #   only when the engine, its patches or its scripts change), then Firefox for
 #   iOS 36 + Gecko with FireGecko's interface (application-services v80.0.1
-#   cached), published to the firegecko-ios12 release.
+#   cached); build.yml then puts it in the `latest` release.
 
 on:
   workflow_dispatch:
@@ -219,27 +219,8 @@ jobs:
           path: dist/*-Jailbreak-AppSync.ipa
           retention-days: 30
 
-      # The `firegecko-ios12` release of this repository; the `latest`
-      # release gathers it (build.yml runs again once this workflow ends).
-      - name: Release
-        if: github.ref == 'refs/heads/main' && env.FF36_ENGINE == 'gecko'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="$(cat tools/firegecko/ff36/VERSION)"
-          IPA="dist/FireGecko-$VERSION-iOS12-Jailbreak-AppSync.ipa"
-          test -f "$IPA"
-          NOTES="FireGecko $VERSION for iOS 12 and later (jailbreak + AppSync), based on the Firefox for iOS 36 interface, with the Gecko engine and web apps. Built from $(git rev-parse --short HEAD)."
-          if gh release view firegecko-ios12 >/dev/null 2>&1; then
-            gh release edit firegecko-ios12 --notes "$NOTES" --prerelease --title "FireGecko $VERSION (iOS 12)"
-            # Only this version's IPA in the release (the gather in build.yml takes FireGecko-*).
-            gh release view firegecko-ios12 --json assets -q '.assets[].name' | grep '^FireGecko.*\.ipa$' \
-              | grep -vxF "$(basename "$IPA")" | while read -r old; do gh release delete-asset firegecko-ios12 "$old" -y; done
-            gh release upload firegecko-ios12 "$IPA" --clobber
-          else
-            gh release create firegecko-ios12 "$IPA" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "FireGecko $VERSION (iOS 12)" --notes "$NOTES"
-          fi
+      # No release here: build.yml runs once this workflow ends and puts the
+      # IPA in the `latest` release, the only one.
 
       - name: Upload logs
         if: always()

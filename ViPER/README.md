@@ -18,7 +18,7 @@ in this version.
 | `ViPER/ios12/Resources/Icons` | Material Design Icons (Apache 2.0) as template images, in place of SF Symbols |
 | `ViPER/ios12/scripts/prepare.sh` | Removes the SwiftUI interface and the tweak installer, copies the overlay, sets the deployment target to 12.2 |
 | `ViPER/ios12/scripts/typecheck.sh` | Quick Swift type-check for iOS 12.2 before the long VLC build |
-| `.github/workflows/viper-ios12.yml` | Type-check, VLC + ViPER build, fake signature (ldid, `ViPER/ios12/entitlements.plist`), IPA checks, `viper-player-ios12` release |
+| `.github/workflows/viper-ios12.yml` | Type-check, VLC + ViPER build, fake signature (ldid, `ViPER/ios12/entitlements.plist`), IPA checks, `latest` release (through build.yml) |
 
 Upstream's interface uses SwiftUI and Combine (iOS 13+). Here the same
 screens are drawn with UIKit through a small declarative layer
@@ -26,5 +26,5 @@ screens are drawn with UIKit through a small declarative layer
 effect sections, dialogs and texts stay a line-by-line port of the original.
 VLC 3.7.4 itself still supports iOS 12.
 
-The `.ipa` is published to the `viper-player-ios12` release of this repository and
+The `.ipa` is published to the `latest` release (through build.yml) of this repository and
 gathered into the main `latest` release.

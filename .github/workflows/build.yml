@@ -279,21 +279,24 @@ jobs:
             echo "TrollBox wasn't built in this run: its files are kept from the current release (below)."
           fi
 
-          # FireGecko — iOS 12 build, once it exists
-          if gh release download firegecko-ios12 --repo "$GITHUB_REPOSITORY" \
-               --pattern 'FireGecko-*Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
-            ok "FireGecko (iOS 12): $(cd dist && ls FireGecko-*.ipa | tr '\n' ' ')"
-          else
-            echo "- 🚧 FireGecko for iOS 12: not published yet" >> /tmp/report.md
-          fi
-
-          # ViPER Player — iOS 12 build (ViPER/), published by viper-ios12.yml
-          if gh release download viper-player-ios12 --repo "$GITHUB_REPOSITORY" \
-               --pattern 'ViPER-Player-*-iOS12-Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
-            ok "ViPER Player (iOS 12): $(cd dist && ls ViPER-Player-*.ipa | tr '\n' ' ')"
-          else
-            echo "- 🚧 ViPER Player for iOS 12: not published yet" >> /tmp/report.md
-          fi
+          # Our other builds: the artifact of the newest successful run of
+          # their workflow. They have no release of their own, `latest` is the
+          # only one. $1 workflow, $2 branch, $3 artifact, $4 file, $5 name.
+          fetch_build() {
+            for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?branch=$2&status=success&per_page=5" --jq '.workflow_runs[].id'); do
+              rm -rf /tmp/fetch
+              if gh run download "$run" --repo "$GITHUB_REPOSITORY" --name "$3" --dir /tmp/fetch 2>/dev/null \
+                   && file="$(find /tmp/fetch -type f -name "$4" | head -1)" && [ -n "$file" ]; then
+                cp "$file" dist/
+                ok "$5: $(basename "$file")"
+                return 0
+              fi
+            done
+            echo "$5: no build to download, kept from the current release (below)."
+          }
+          fetch_build ff36.yml main FireGecko-iOS12-Jailbreak-AppSync.ipa 'FireGecko-*.ipa' "FireGecko (iOS 12)"
+          fetch_build viper-ios12.yml main viper-player-ios12 'ViPER-Player-*.ipa' "ViPER Player (iOS 12)"
+          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-deb 'ReProvision-Omnisette-*.deb' "ReProvision Omnisette (test build)"
 
           # Free Grind Retro — latest release of its own repository
           if gh release download --repo 1992Ade/freegrindretro \
@@ -382,7 +385,7 @@ jobs:
           for pattern in 'TrollBox-*.ipa' '*.pac' 'TrollBoxAdBlock-*-github.mobileconfig' \
                          'FireGecko-*.ipa' 'ViPER-Player-*.ipa' 'FreeGrindRetro-*.ipa' 'RetroBitchat-*.ipa' \
                          'Amethyst*.ipa' 'ai.akemi.appsyncunified_*.deb' 'ru.computershik.storeauthfix_*.deb' \
-                         'jp.soh.reprovision*.deb'; do
+                         'jp.soh.reprovision*.deb' 'ReProvision-Omnisette-*.deb'; do
             if ! compgen -G "dist/$pattern" > /dev/null; then
               if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir dist 2>/dev/null \
                    && compgen -G "dist/$pattern" > /dev/null; then

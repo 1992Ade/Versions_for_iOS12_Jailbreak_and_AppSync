@@ -135,19 +135,4 @@ jobs:
         with:
           name: viper-player-ios12
           path: out/*.ipa
-      - name: Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          IPA=$(ls out/*.ipa)
-          NOTES="ViPER Player (VLC for iOS 3.7.4 + ViPER DSP inside the app) for iOS 12.2 and later, jailbreak + AppSync. Player only: no system-wide tweak, no ViPER4iOS. Built from viper-ios $(cut -c1-7 ViPER/UPSTREAM) with the UIKit interface in ViPER/ios12 of this repository ($(git rev-parse --short HEAD))."
-          if gh release view viper-player-ios12 >/dev/null 2>&1; then
-            gh release edit viper-player-ios12 --notes "$NOTES" --prerelease
-            gh release view viper-player-ios12 --json assets --jq '.assets[].name' | while read -r A; do
-              [ "$A" = "$(basename "$IPA")" ] || gh release delete-asset viper-player-ios12 "$A" --yes
-            done
-            gh release upload viper-player-ios12 "$IPA" --clobber
-          else
-            gh release create viper-player-ios12 "$IPA" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "ViPER Player (iOS 12)" --notes "$NOTES"
-          fi
+      # No release here: build.yml puts the IPA in the `latest` release.
