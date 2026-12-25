@@ -176,11 +176,13 @@ import sys
 p = sys.argv[1]
 s = open(p).read()
 old = "self.view.alpha = (profile.prefs.intForKey(PrefsKeys.IntroSeen) != nil) ? 1.0 : 0.0"
-new = "profile.prefs.setInt(1, forKey: PrefsKeys.IntroSeen)\n            self.view.alpha = 1.0"
+# The FireGecko tour is a fullScreen modal over the browser, so the browser
+# need not be blanked behind it; keeping it visible avoids the old black screen.
+new = "self.view.alpha = 1.0"
 assert s.count(old) == 1
 open(p, "w").write(s.replace(old, new))
 INTROPY
-	grep -n 'forKey: PrefsKeys.IntroSeen)' Client/Frontend/Browser/BrowserViewController.swift
+	grep -n 'self.view.alpha = 1.0' Client/Frontend/Browser/BrowserViewController.swift | head -1
 
 	# FireGecko: a new tab's homepage was lost. Firefox's Tab.loadRequest drops
 	# the request when the tab has no webView yet (a background/zombie tab);
@@ -247,6 +249,129 @@ open(p, "w").write(s)
 print("BVC fullscreen state patched")
 FSPY
 	grep -n 'isGeckoFullScreen' Client/Frontend/Browser/BrowserViewController.swift | head
+
+	# FireGecko's first-run tour: Firefox 36's two-card intro, reworked.
+	# Welcome card: drop the Firefox-account buttons (sign up / sign in).
+	python3 - Client/Frontend/Intro/IntroScreenWelcomeView.swift <<'WELCOMEPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+# Welcome subtitle mentions web apps.
+old = 'label.text = Strings.CardTextWelcome'
+new = 'label.text = fgLocalized("A fast, private browser \\u2014 and your favourite sites as apps on your Home Screen.", "Un navigateur rapide et priv\\u00e9 \\u2014 et tes sites pr\\u00e9f\\u00e9r\\u00e9s en apps sur l\\u2019\\u00e9cran d\\u2019accueil.")'
+assert s.count(old) == 1, "welcome subtitle"
+s = s.replace(old, new)
+# Hide the Firefox-account buttons.
+old = """        [titleLabel, subTitleLabelPage1, signUpButton, signInButton, nextButton].forEach {
+             bottomHolder.addSubview($0)
+        }"""
+assert old in s, "welcome forEach"
+s = s.replace(old, old + """
+        // FireGecko: no Firefox account.
+        signUpButton.isHidden = true
+        signInButton.isHidden = true""")
+open(p, "w").write(s)
+print("welcome card patched")
+WELCOMEPY
+	grep -n 'signUpButton.isHidden = true' Client/Frontend/Intro/IntroScreenWelcomeView.swift
+
+	# Second card: web apps + theme, in place of Firefox's "sync your devices"
+	# (Firefox account) card.
+	python3 - Client/Frontend/Intro/IntroScreenSyncView.swift <<'SYNCPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+
+# Title and description -> web apps.
+old = 'label.text = Strings.CardTitleFxASyncDevices'
+assert s.count(old) == 1
+s = s.replace(old, 'label.text = fgLocalized("Your sites as apps", "Tes sites en apps")')
+old = 'label.text = Strings.CardDescriptionFxASyncDevices'
+assert s.count(old) == 1
+s = s.replace(old, 'label.text = fgLocalized("Open a site, then Share \\u2192 Add to Home Screen. Its icon opens it full screen, with its own accounts and cookies.", "Ouvre un site, puis Partager \\u2192 Sur l\\u2019\\u00e9cran d\\u2019accueil. Son ic\\u00f4ne l\\u2019ouvre en plein \\u00e9cran, avec ses propres comptes et cookies.")')
+
+# A theme picker, declared next to startBrowsingButton.
+old = """    private let topContainerView = UIView()"""
+assert s.count(old) == 1
+s = s.replace(old, """    // FireGecko: pick a theme during the tour (Firefox 36 has no theme card).
+    private lazy var themeLabel: UILabel = {
+        let label = UILabel()
+        label.text = fgLocalized("Theme", "Th\\u00e8me")
+        label.textColor = fxTextThemeColour
+        label.font = UIFont.systemFont(ofSize: 16, weight: .semibold)
+        label.textAlignment = .center
+        return label
+    }()
+    private lazy var themeControl: UISegmentedControl = {
+        let control = UISegmentedControl(items: [
+            fgLocalized("Light", "Clair"),
+            fgLocalized("Dark", "Sombre"),
+            fgLocalized("Auto", "Auto"),
+        ])
+        if ThemeManager.instance.systemThemeIsOn {
+            control.selectedSegmentIndex = 2
+        } else {
+            control.selectedSegmentIndex = ThemeManager.instance.currentName == .dark ? 1 : 0
+        }
+        return control
+    }()
+    private let topContainerView = UIView()""")
+
+# Add the theme views to the hierarchy and hide the Firefox-account button.
+old = """        addSubview(topContainerView)
+        addSubview(signUpButton)
+        addSubview(startBrowsingButton)
+    }"""
+assert s.count(old) == 1
+s = s.replace(old, """        addSubview(topContainerView)
+        addSubview(signUpButton)
+        addSubview(themeLabel)
+        addSubview(themeControl)
+        addSubview(startBrowsingButton)
+        // FireGecko: no Firefox account; the button's slot holds the theme picker.
+        signUpButton.isHidden = true
+    }""")
+
+# Constrain the theme picker in the (hidden) sign-up button's slot and wire it.
+old = """        // Sign-up and start browsing button action
+        signUpButton.addTarget(self, action: #selector(signUpAction), for: .touchUpInside)
+        startBrowsingButton.addTarget(self, action: #selector(startBrowsingAction), for: .touchUpInside)
+    }"""
+assert s.count(old) == 1
+s = s.replace(old, """        themeControl.snp.makeConstraints { make in
+            make.bottom.equalTo(signUpButton.snp.bottom)
+            make.left.right.equalToSuperview().inset(24)
+            make.height.equalTo(40)
+        }
+        themeLabel.snp.makeConstraints { make in
+            make.bottom.equalTo(themeControl.snp.top).offset(-8)
+            make.left.right.equalToSuperview().inset(24)
+        }
+        // Start browsing button action
+        startBrowsingButton.addTarget(self, action: #selector(startBrowsingAction), for: .touchUpInside)
+        themeControl.addTarget(self, action: #selector(themeChanged), for: .valueChanged)
+    }
+
+    @objc private func themeChanged() {
+        switch themeControl.selectedSegmentIndex {
+        case 1:
+            ThemeManager.instance.systemThemeIsOn = false
+            ThemeManager.instance.current = DarkTheme()
+        case 2:
+            ThemeManager.instance.systemThemeIsOn = true
+        default:
+            ThemeManager.instance.systemThemeIsOn = false
+            ThemeManager.instance.current = NormalTheme()
+        }
+        backgroundColor = fxBackgroundThemeColour
+        titleLabel.textColor = fxTextThemeColour
+        descriptionLabel.textColor = fxTextThemeColour
+        themeLabel.textColor = fxTextThemeColour
+    }""")
+open(p, "w").write(s)
+print("sync card patched")
+SYNCPY
+	grep -n 'themeControl.addTarget' Client/Frontend/Intro/IntroScreenSyncView.swift
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do

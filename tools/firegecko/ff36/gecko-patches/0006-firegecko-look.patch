@@ -7,9 +7,9 @@ index efb621b..e9838e9 100644
      var isCmdClickForNewTab = false
  
 -    fileprivate var shouldShowIntroScreen: Bool { profile.prefs.intForKey(PrefsKeys.IntroSeen) == nil }
-+    // FireGecko: no Firefox tour (its foxes and Firefox account pages); the
-+    // FireGecko tour comes later.
-+    fileprivate var shouldShowIntroScreen: Bool { false }
++    // FireGecko's own first-run tour (welcome, web apps, theme); no Firefox
++    // account. Shown once, then PrefsKeys.IntroSeen is set.
++    fileprivate var shouldShowIntroScreen: Bool { profile.prefs.intForKey(PrefsKeys.IntroSeen) == nil }
  
      init(profile: Profile, tabManager: TabManager) {
          self.profile = profile
