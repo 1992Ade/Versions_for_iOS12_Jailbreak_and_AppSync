@@ -86,8 +86,9 @@ installed stays, but you can't re-jailbreak after a reboot).
   ([package page](https://havoc.app/package/rpr), id `jp.soh.reprovision`,
   version 0.8.4~release, iOS 9.0–14.8.1, rootful). The `.deb` is also in
   [this repository's release](../../releases/latest) when Havoc answers
-  GitHub's servers. Not tested on our side yet: Apple's sign-in service has
-  been refusing several on-device signers since autumn 2026.
+  GitHub's servers. ⚠️ As of December 2026 its **Apple ID sign-in fails**
+  (Apple's sign-in service has been refusing several on-device signers
+  since autumn 2026), so for now re-sign Amethyst from a computer.
   The original [ReProvision](https://github.com/Matchstic/ReProvision)
   (Matt Clarke, archived in 2021) isn't offered: its last package (0.5.2)
   made other things crash in our tests, and the two conflict.
@@ -167,16 +168,15 @@ right one for your jailbreak.
 
 Tweaks are packages (`.deb`) that change iOS or other apps through Cydia
 Substrate; they need the jailbreak and install with Sileo (or Zebra /
-Cydia). These are the ones this guide uses or recommends, and what each
-brings to an iOS 12 device:
+Cydia). These are the ones whose `.deb` is in our
+[release](../../releases/latest), and what each brings to an iOS 12 device:
 
 | Tweak | What it is for | Where to get it |
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
+| **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). ⚠️ As of December 2026 its Apple ID sign-in fails, so it can't re-sign for now: re-sign Amethyst from a computer (see [Keeping the Amethyst app signed](#keeping-the-amethyst-app-signed)). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
 | **FckZck Revival** (elpapafrita23, after ifilipis' FckZck) | Keeps **WhatsApp** working on old iOS: it reports a current WhatsApp version to the server and turns off the forced-update and "platform no longer supported" checks, so the last WhatsApp the App Store offers on iOS 12 can still connect. A cat-and-mouse game with WhatsApp: it can stop working at any time. Remove other tweaks that change WhatsApp's version first; linking new devices doesn't work on these old WhatsApp builds. | [GitHub](https://github.com/elpapafrita23/FckZck-Revival) · copy in the release |
-| **Choicy** (opa334) | Chooses, app by app, which tweaks load: useful when a tweak makes one app crash. | Linked only: [Choicy](https://github.com/opa334/Choicy) (from your package manager) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
 package manager and install from there, which brings updates. FckZck Revival
