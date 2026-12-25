@@ -7,6 +7,7 @@
 //
 
 #import "RPVLoginImpl.h"
+#import "RPVAnisette.h"
 
 #import <corecrypto/ccsrp.h>
 #import <corecrypto/ccdrbg.h>
@@ -256,10 +257,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     self = [super init];
     
     if (self) {
-        // The Mac we present ourselves as. Apple answers -22410 to the old one
-        // (macOS 10.14.6, Xcode 11.2); these are the values isideload/iloader
-        // signs in with (github.com/nab138/isideload, December 2026).
-        self.clientInfoOverride = @"<MacBookPro17,1> <Mac OS X;27.2.1;26B131> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+        self.clientInfoOverride = RPVAnisette.clientInfo;
         
 #if TARGET_OS_IOS
         // Create rng pointer
@@ -317,6 +315,11 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 }
 
 - (NSDictionary *)_anisetteData {
+    // The anisette server's identity, sent as iloader does: these three
+    // headers only. This device's is the fallback.
+    NSDictionary *remote = [[RPVAnisette shared] headers];
+    if (remote) return remote;
+
     NSDateFormatter *formatter = [NSDateFormatter new];
     formatter.locale = [NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"];
     formatter.calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian];
@@ -345,6 +348,9 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 }
 
 - (NSDictionary *)_deviceData {
+    // This iPhone's id and serial number must not come with another identity.
+    if ([[RPVAnisette shared] headers]) return @{};
+
     // Note: X-Apple-I-PRK is also sent, however it's a password reset key which (I think) may not always
     // be present even in genuine requests. It requires another account on device. So let's not include
     // it for now.
@@ -377,8 +383,10 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     return @{
         @"X-MMe-Client-Info": self.clientInfoOverride,
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
-        @"Accept": @"*/*"
+        @"User-Agent": RPVAnisette.userAgent,
+        @"X-Xcode-Version": RPVAnisette.xcodeVersion,
+        @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
+        @"Accept": @"text/x-xml-plist"
     };
 }
 
@@ -445,15 +453,15 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
+        @"User-Agent": RPVAnisette.userAgent,
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Xcode-Version": @"27.0 (27A5218g)",
+        @"X-Xcode-Version": RPVAnisette.xcodeVersion,
     } mutableCopy];
     
-    [httpHeaders addEntriesFromDictionary:[self _anisetteData]];
-    [httpHeaders addEntriesFromDictionary:[self _deviceData]];
+    // Apple's addresses need no machine identity.
+    httpHeaders[@"X-MMe-Client-Info"] = self.clientInfoOverride;
     
     [httpHeaders enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
         [request setValue:value forHTTPHeaderField:key];
@@ -499,11 +507,11 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
         } else {
     
             NSMutableDictionary *clientData = @{
-                @"bootstrap": @YES,
-                @"icscrec": @YES,
-                @"loc": NSLocale.currentLocale.localeIdentifier,
-                @"pbe": @NO,
-                @"prkgen": @YES,
+                @"bootstrap": @"true",
+                @"icscrec": @"true",
+                @"loc": @"en_US",
+                @"pbe": @"false",
+                @"prkgen": @"true",
                 @"svct": @"iCloud",
             }.mutableCopy;
             [clientData addEntriesFromDictionary:[self _anisetteData]];
@@ -564,6 +572,30 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
             }
             
             NSDictionary *initialResponseStatus = [initResponse objectForKey:@"Status"];
+
+            // A new identity: Apple may first ask to synchronise it, then
+            // wants the same request again.
+            NSString *resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
+            if ([[initialResponseStatus objectForKey:@"hsc"] intValue] == 434 && [resyncData isKindOfClass:NSString.class]) {
+                NSDictionary *synchronised = [[RPVAnisette shared] headersAfterResyncWithData:resyncData];
+                if (synchronised) {
+                    [clientData addEntriesFromDictionary:synchronised];
+                    dispatch_semaphore_t again = dispatch_semaphore_create(0);
+                    [self makeRequestWithParameters:@{
+                        @"A2k": AData,
+                        @"ps": ps,
+                        @"cpd": clientData,
+                        @"u": username,
+                        @"o": @"init"
+                    } completion:^(NSError *err, NSDictionary *response) {
+                        if (response) initResponse = response;
+                        dispatch_semaphore_signal(again);
+                    }];
+                    dispatch_semaphore_wait(again, DISPATCH_TIME_FOREVER);
+                    initialResponseStatus = [initResponse objectForKey:@"Status"];
+                }
+            }
+
             if ([initialResponseStatus objectForKey:@"ec"] &&
                 [[initialResponseStatus objectForKey:@"ec"] intValue] != 0) {
                 // Error during request
@@ -856,12 +888,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
+        @"User-Agent": RPVAnisette.userAgent,
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-Client-App-Name": @"Xcode",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Xcode-Version": @"27.0 (27A5218g)",
+        @"X-Xcode-Version": RPVAnisette.xcodeVersion,
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     
@@ -926,12 +958,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Sort out headers
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
+        @"User-Agent": RPVAnisette.userAgent,
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
         @"X-Apple-Client-App-Name": @"Xcode",
-        @"X-Xcode-Version": @"27.0 (27A5218g)",
+        @"X-Xcode-Version": RPVAnisette.xcodeVersion,
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     
@@ -1014,12 +1046,12 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
         @"security-code": code,
         @"Content-Type": @"text/x-xml-plist",
-        @"User-Agent": @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0",
+        @"User-Agent": RPVAnisette.userAgent,
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
         @"X-Apple-Client-App-Name": @"Xcode",
-        @"X-Xcode-Version": @"27.0 (27A5218g)",
+        @"X-Xcode-Version": RPVAnisette.xcodeVersion,
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
     

@@ -9,6 +9,7 @@
 #import "RPVAuthentication.h"
 #import "AuthKit.h"
 #include "RPVLoginImpl.h"
+#import "RPVAnisette.h"
 #include "RPVLoginFallbackImpl.h"
 
 @interface RPVAuthentication ()
@@ -141,6 +142,15 @@
 }
 
 - (NSDictionary*)appleIDHeadersForRequest:(NSURLRequest*)request {
+    // The same machine identity as at sign-in, or Apple refuses the token.
+    NSDictionary *remote = [[RPVAnisette shared] headers];
+    if (remote) {
+        NSMutableDictionary *headers = [remote mutableCopy];
+        headers[@"X-Apple-App-Info"] = @"com.apple.gs.xcode.auth";
+        headers[@"X-MMe-Client-Info"] = RPVAnisette.clientInfo;
+        return headers;
+    }
+
     if (!self.appleIDSession){
         self.appleIDSession = [[AKAppleIDSession alloc] initWithIdentifier:@"com.apple.gs.xcode.auth"];
     }
