@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds Firefox for iOS 36.0 (the last version for iOS 12, August 2021)
 # with Xcode 16 for iOS 12 on arm64 devices, signed with ldid for jailbreak
-# + AppSync: dist/FireGecko-Jailbreak-AppSync.ipa (FireGecko for iOS 12).
+# + AppSync: dist/FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa (FireGecko for iOS 12).
 #
 # Mozilla's source at tag v36.0 with tools/firegecko/ff36/patches/*.patch
 # (what Xcode 16 needs). FF36_ENGINE=gecko (the default) also puts Gecko in
@@ -34,6 +34,11 @@ GECKO_DIST="$GECKO_SRC/obj-aarch64-apple-ios/dist"
 GV_PRODUCTS="$ROOT_DIR/build/ff36-geckoview/xcode/Release-iphoneos"
 HELPER="Reynard Helper.appex"
 PB=/usr/libexec/PlistBuddy
+# FireGecko's version (same numbering as FireGecko for iOS 15+), shown in
+# About and in the IPA's name; the build number is the workflow run.
+FIREGECKO_VERSION="${FIREGECKO_VERSION:-$(cat "$ROOT_DIR/tools/firegecko/ff36/VERSION")}"
+FIREGECKO_BUILD="${GITHUB_RUN_NUMBER:-1}"
+echo "== FireGecko $FIREGECKO_VERSION ($FIREGECKO_BUILD)"
 echo "== Engine: $ENGINE"
 if [ "$ENGINE" = gecko ] && [ -z "$PREPARE_ONLY" ]; then
 	test -f "$GECKO_DIST/bin/XUL" || { echo "No iOS 12 Gecko dist in engine/" >&2; exit 1; }
@@ -150,6 +155,17 @@ if [ "$ENGINE" = gecko ]; then
 	sedi -e "s/^MOZ_BUNDLE_DISPLAY_NAME = .*/MOZ_BUNDLE_DISPLAY_NAME = FireGecko/" \
 		-e "s/^MOZ_BUNDLE_ID = .*/MOZ_BUNDLE_ID = com.1992ade.firegecko.legacy/" Client/Configuration/Fennec.xcconfig
 	grep -E "^MOZ_BUNDLE_(DISPLAY_NAME|ID)" Client/Configuration/Fennec.xcconfig
+	# About: FireGecko's version, like FireGecko for iOS 15+, on Firefox 36's interface.
+	python3 - Client/Frontend/Settings/AppSettingsOptions.swift <<'ABOUTPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = '"\\(AppName.longName) \\(VersionSetting.appVersion) (\\(VersionSetting.appBuildNumber))"'
+new = '"FireGecko \\(VersionSetting.appVersion) (\\(VersionSetting.appBuildNumber)) for iOS 12 \\u{2014} based on the Firefox 36 interface"'
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, new))
+ABOUTPY
+	grep -n 'based on the Firefox 36 interface' Client/Frontend/Settings/AppSettingsOptions.swift
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do
@@ -331,6 +347,12 @@ PAYLOAD="$WORK/Payload"
 mkdir -p "$PAYLOAD"
 cp -R "$APP_BUILT" "$PAYLOAD/"
 APP="$PAYLOAD/$APP_NAME"
+# FireGecko's version in the app and its extensions (they must match).
+find "$APP" -maxdepth 3 -path '*.appex/Info.plist' | while read -r plist; do
+	$PB -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$plist"
+done
+$PB -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$APP/Info.plist"
+echo "== version $($PB -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($($PB -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
 
 if [ "$ENGINE" = gecko ]; then
 	echo "== Gecko in the app"
@@ -366,7 +388,9 @@ if [ "$ENGINE" = gecko ]; then
 	xcrun nm -n --defined-only "$APP/$APP_EXEC" | awk '$2 ~ /^[tT]$/ {print $1, $3}' | grep -i "gecko" \
 		| xcrun swift-demangle --simplified | sed 's/^/symbol /' || true
 
-	IOS13_ONLY='^(___chkstk_darwin|_objc_opt_(self|class|new|isKindOfClass|respondsToSelector))$'
+	# Also strchrnul (libSystem from iOS 16; SQLCipher's configure finds it in
+	# the new SDK): "Symbol not found: _strchrnul" at launch.
+	IOS13_ONLY='^(___chkstk_darwin|_objc_opt_(self|class|new|isKindOfClass|respondsToSelector)|_strchrnul)$'
 	MISSING=""
 	while read -r file; do
 		if file "$file" | grep -q 'Mach-O'; then
@@ -376,10 +400,10 @@ if [ "$ENGINE" = gecko ]; then
 		fi
 	done < <(find "$APP" -type f)
 	if [ -n "$MISSING" ]; then
-		echo "error: these binaries need functions that only exist from iOS 13:$MISSING"
+		echo "error: these binaries need functions missing on iOS 12:$MISSING"
 		exit 1
 	fi
-	echo "No binary needs ___chkstk_darwin or objc_opt_* from iOS."
+	echo "No binary needs ___chkstk_darwin, objc_opt_* or strchrnul from iOS."
 fi
 
 echo "== Mach-O minimum versions"
@@ -456,7 +480,7 @@ echo "== size of the app's parts (MB)"
 
 # FireGecko for iOS 12 (the light app's identifier: installed over it, it
 # keeps its Gecko profile and web apps).
-if [ "$ENGINE" = gecko ]; then OUTPUT="$DIST/FireGecko-Jailbreak-AppSync.ipa"; else OUTPUT="$DIST/Firefox36-webkit-iOS12-Jailbreak-AppSync.ipa"; fi
+if [ "$ENGINE" = gecko ]; then OUTPUT="$DIST/FireGecko-$FIREGECKO_VERSION-iOS12-Jailbreak-AppSync.ipa"; else OUTPUT="$DIST/Firefox36-webkit-iOS12-Jailbreak-AppSync.ipa"; fi
 rm -f "$OUTPUT"
 (cd "$WORK" && zip -qry "$OUTPUT" Payload)
 ls -la "$OUTPUT"

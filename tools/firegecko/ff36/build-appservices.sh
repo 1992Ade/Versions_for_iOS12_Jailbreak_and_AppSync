@@ -130,8 +130,16 @@ p = "libs/build-sqlcipher-ios.sh"
 s = open(p).read()
 assert "  -fembed-bitcode \\\n" in s
 s = s.replace("  -fembed-bitcode \\\n", "", 1)
+# strchrnul exists only from iOS 16 in libSystem, but the new SDK declares it:
+# SQLCipher's configure finds it and the app fails to launch on iOS 12
+# ("Symbol not found: _strchrnul"). Tell configure it is missing.
+lines = s.split("\n")
+assert lines[0].startswith("#!")
+lines.insert(1, "export ac_cv_func_strchrnul=no")
+s = "\n".join(lines)
 open(p, "w").write(s)
 PY
+grep -n 'ac_cv_func_strchrnul' libs/build-sqlcipher-ios.sh
 grep -n 'disable_werror' libs/build-nss-ios.sh
 grep -n 'TARGET_ARCHS=\|IOS_MIN_SDK_VERSION=' libs/build-all-ios.sh
 grep -n 'LIBS_ARCHS=\|IOS_TRIPLES=\|UNIVERSAL_BINARY\|cargo"\? build\|HOME=' build-scripts/xc-universal-binary.sh

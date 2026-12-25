@@ -278,8 +278,8 @@ jobs:
 
           # FireGecko — iOS 12 build, once it exists
           if gh release download firegecko-ios12 --repo "$GITHUB_REPOSITORY" \
-               --pattern 'FireGecko-Jailbreak-AppSync*.ipa' --dir dist --clobber 2>/dev/null; then
-            ok "FireGecko (iOS 12)"
+               --pattern 'FireGecko-*Jailbreak-AppSync.ipa' --dir dist --clobber 2>/dev/null; then
+            ok "FireGecko (iOS 12): $(cd dist && ls FireGecko-*.ipa | tr '\n' ' ')"
           else
             echo "- 🚧 FireGecko for iOS 12: not published yet" >> /tmp/report.md
           fi

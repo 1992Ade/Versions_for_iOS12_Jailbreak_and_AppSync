@@ -113,7 +113,7 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: FireGecko-Jailbreak-AppSync.ipa
+          name: FireGecko-iOS12-Jailbreak-AppSync.ipa
           path: dist/*-Jailbreak-AppSync.ipa
           retention-days: 30
 
@@ -124,14 +124,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          IPA=dist/FireGecko-Jailbreak-AppSync.ipa
-          NOTES="FireGecko for iOS 12 and later (jailbreak + AppSync): Firefox for iOS 36 with the Gecko engine, web apps and FireGecko's interface. Built from $(git rev-parse --short HEAD)."
+          VERSION="$(cat tools/firegecko/ff36/VERSION)"
+          IPA="dist/FireGecko-$VERSION-iOS12-Jailbreak-AppSync.ipa"
+          test -f "$IPA"
+          NOTES="FireGecko $VERSION for iOS 12 and later (jailbreak + AppSync), based on the Firefox for iOS 36 interface, with the Gecko engine and web apps. Built from $(git rev-parse --short HEAD)."
           if gh release view firegecko-ios12 >/dev/null 2>&1; then
-            gh release edit firegecko-ios12 --notes "$NOTES" --prerelease
+            gh release edit firegecko-ios12 --notes "$NOTES" --prerelease --title "FireGecko $VERSION (iOS 12)"
+            # Only this version's IPA in the release (the gather in build.yml takes FireGecko-*).
+            gh release view firegecko-ios12 --json assets -q '.assets[].name' | grep '^FireGecko.*\.ipa$' \
+              | grep -vxF "$(basename "$IPA")" | while read -r old; do gh release delete-asset firegecko-ios12 "$old" -y; done
             gh release upload firegecko-ios12 "$IPA" --clobber
           else
             gh release create firegecko-ios12 "$IPA" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "FireGecko (iOS 12)" --notes "$NOTES"
+              --title "FireGecko $VERSION (iOS 12)" --notes "$NOTES"
           fi
 
       - name: Upload logs
