@@ -134,10 +134,20 @@ In Sileo (or Zebra / Cydia):
 AppSync by hand:
 1. On the computer, download the AppSync Unified `.deb`
    (`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
-   [the release](../../releases/latest) when it's there, or from Karen's repo
-   in a browser.
+   [the release](../../releases/latest). It is taken from Karen's repo when it
+   answers, otherwise from the newest
+   [AppSync Unified GitHub release](https://github.com/akemin-dayo/AppSync/releases).
 2. Send it to the iPhone (LocalSend, or AirDrop), open it with **Sileo**
    (*Share* → Sileo) → **Install**, then respring.
+
+**Which AppSync `.deb`?** The one in our release is the **rootful**
+(`iphoneos-arm`) build, for the jailbreaks of iOS 12 – 14 (Amethyst, unc0ver,
+checkra1n, Taurine, Odyssey…). A **rootless** jailbreak (iOS 15 and later:
+Dopamine, palera1n rootless) needs the `iphoneos-arm64` build instead:
+download it from the
+[AppSync Unified GitHub releases](https://github.com/akemin-dayo/AppSync/releases),
+or install AppSync from Karen's repo in your package manager, which picks the
+right one for your jailbreak.
 
 ## 4. Install our apps
 
@@ -332,7 +342,7 @@ third-party files are fetched, so that everything is in one place:
 | `FreeGrindRetro-<version>.ipa` | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro/releases/latest) (built there, copied unchanged) | MIT; Agora video SDK under its own terms |
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
-| `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (when Karen's repo answers GitHub's servers) | [Karen's repo](https://cydia.akemi.ai/) · [source](https://github.com/akemin-dayo/AppSync) | GPLv3 |
+| `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (rootful; from Karen's repo, or its newest GitHub release when the repo doesn't answer) | [Karen's repo](https://cydia.akemi.ai/) · [GitHub releases](https://github.com/akemin-dayo/AppSync/releases) (`iphoneos-arm64` for rootless jailbreaks) | GPLv3 |
 | `jp.soh.reprovision_<version>_iphoneos-arm.deb` (when Havoc answers GitHub's servers) | [Havoc](https://havoc.app/package/rpr) · [source](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3, copied unchanged |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
