@@ -168,6 +168,19 @@ assert s.count(old) == 1
 open(p, "w").write(s.replace(old, new))
 ABOUTPY
 	grep -n 'based on the Firefox 36 interface' Client/Frontend/Settings/AppSettingsOptions.swift
+	# Firefox hides the browser (alpha 0) until its tour is dismissed. FireGecko
+	# has no Firefox tour (0006): the browser stayed invisible, a black screen.
+	# Mark the tour as seen and show the browser.
+	python3 - Client/Frontend/Browser/BrowserViewController.swift <<'INTROPY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old = "self.view.alpha = (profile.prefs.intForKey(PrefsKeys.IntroSeen) != nil) ? 1.0 : 0.0"
+new = "profile.prefs.setInt(1, forKey: PrefsKeys.IntroSeen)\n            self.view.alpha = 1.0"
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, new))
+INTROPY
+	grep -n 'forKey: PrefsKeys.IntroSeen)' Client/Frontend/Browser/BrowserViewController.swift
 	# FireGecko's icon in place of Fennec's (same sizes).
 	# FireGecko's icon also on the launch screen, in place of Firefox's logo.
 	[ -n "$PREPARE_ONLY" ] || for png in Client/Assets/Images.xcassets/splash.imageset/*.png; do
