@@ -95,10 +95,12 @@
     NSString *deviceUsername = [RPVLoginFallbackImpl deviceAccountUsername];
     BOOL hasAccount = deviceUsername.length > 0;
 
-    // FireGecko build: the only way in is this device's Apple ID. Hide Firefox's
-    // (ReProvision's) email/password form and the Sign-in button.
-    self.emailTextField.hidden = YES;
-    self.passwordTextField.hidden = YES;
+    // The only way in is this device's Apple ID. The storyboard's old form has
+    // more than the two fields (their "Apple ID"/"Password" labels, a privacy
+    // note, a helper button) and none of those have outlets, so hide every
+    // label / text field / button already on screen, keeping only the title and
+    // subtitle, then build the device-account UI on top.
+    [self hideLegacyLoginViewsIn:self.view];
     self.navigationItem.rightBarButtonItem = nil;
 
     self.titleLabel.text = @"Sign in to ReProvision";
@@ -136,6 +138,21 @@
         [button.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-32]
     ]];
     self.deviceAccountButton = button;
+}
+
+// Hides the storyboard's old login views (field labels, text fields, the
+// privacy note, helper buttons), keeping only titleLabel and subtitleLabel.
+- (void)hideLegacyLoginViewsIn:(UIView *)view {
+    for (UIView *sub in view.subviews) {
+        if (sub == self.titleLabel || sub == self.subtitleLabel) continue;
+        if ([sub isKindOfClass:[UILabel class]] ||
+            [sub isKindOfClass:[UITextField class]] ||
+            [sub isKindOfClass:[UIButton class]]) {
+            sub.hidden = YES;
+        } else {
+            [self hideLegacyLoginViewsIn:sub];
+        }
+    }
 }
 
 - (void)openSettings {
