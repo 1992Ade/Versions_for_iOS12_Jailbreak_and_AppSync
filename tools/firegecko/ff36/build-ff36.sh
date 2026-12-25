@@ -295,6 +295,10 @@ GCC_OPTIMIZATION_LEVEL = s
 ENABLE_DEBUG_DYLIB = NO
 ENABLE_TESTABILITY = NO
 DEBUG_INFORMATION_FORMAT = dwarf
+// Frameworks newer than iOS 12 (WidgetKit brings SwiftUI): weak, or the app
+// can't launch on iOS 12 ("Library not loaded: SwiftUI"). Their code only
+// runs from iOS 13/14 on.
+OTHER_LDFLAGS = $(inherited) -weak_framework SwiftUI -weak_framework WidgetKit -weak_framework BackgroundTasks -weak_framework Combine
 XCCONFIG
 set +e
 XCODE_XCCONFIG_FILE="$APP_XCCONFIG" xcodebuild -project Client.xcodeproj -scheme "$SCHEME" \
@@ -318,6 +322,13 @@ if [ -z "$APP_BUILT" ]; then
 	exit 1
 fi
 APP_NAME="$(basename "$APP_BUILT")"
+# No framework newer than iOS 12 may be linked strongly (it would not load).
+APP_BIN="$APP_BUILT/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_BUILT/Info.plist")"
+xcrun otool -l "$APP_BIN" | awk '/cmd LC_LOAD_DYLIB$/ {strong=1} /cmd LC_LOAD_WEAK_DYLIB$/ {strong=0} /name / && strong {print $2}' > "$WORK/strong-libs.txt"
+if grep -E "/(SwiftUI|WidgetKit|BackgroundTasks|Combine|UniformTypeIdentifiers|CryptoKit|LinkPresentation)\.framework/" "$WORK/strong-libs.txt"; then
+	echo "== iOS 13+ framework linked strongly: the app would not launch on iOS 12"; exit 1
+fi
+echo "== no iOS 13+ framework linked strongly"
 APP_EXEC="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_BUILT/Info.plist")"
 echo "== built $APP_NAME (executable $APP_EXEC)"
 PAYLOAD="$WORK/Payload"
