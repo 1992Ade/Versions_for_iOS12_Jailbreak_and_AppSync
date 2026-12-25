@@ -73,6 +73,30 @@ enum FireGeckoStartup {
         for window in windows {
             FGBreadcrumb("  \(type(of: window)) key=\(window.isKeyWindow) hidden=\(window.isHidden) alpha=\(window.alpha) level=\(window.windowLevel.rawValue) frame=\(window.frame) root=\(describe(window.rootViewController))")
         }
+        // The views on screen, once (3 s after launch): what covers the
+        // browser or why it draws nothing.
+        if when == "after 3.0 s" {
+            var lines = 0
+            for window in windows { dumpViews(window, depth: 0, lines: &lines) }
+        }
+    }
+
+    private static func dumpViews(_ view: UIView, depth: Int, lines: inout Int) {
+        guard lines < 160, depth <= 7 else { return }
+        lines += 1
+        var color = "-"
+        if let background = view.backgroundColor {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            if background.getRed(&r, green: &g, blue: &b, alpha: &a) {
+                color = String(format: "#%02X%02X%02X/%.2f", Int(r * 255), Int(g * 255), Int(b * 255), a)
+            } else {
+                color = "pattern"
+            }
+        }
+        let flags = (view.isHidden ? " HIDDEN" : "") + (view.alpha < 0.01 ? " ALPHA0" : (view.alpha < 1 ? " alpha=\(view.alpha)" : ""))
+        let owner = (view.next as? UIViewController).map { " <\(type(of: $0))>" } ?? ""
+        FGBreadcrumb("view " + String(repeating: ". ", count: depth) + "\(type(of: view))\(owner) frame=\(view.frame.integral) bg=\(color)\(flags) subviews=\(view.subviews.count)")
+        for subview in view.subviews { dumpViews(subview, depth: depth + 1, lines: &lines) }
     }
 
     /// Without a sandbox (jailbreak, iOS < 14), Gecko's profile goes in Caches.

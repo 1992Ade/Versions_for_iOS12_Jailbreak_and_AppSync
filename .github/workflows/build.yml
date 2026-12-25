@@ -251,7 +251,9 @@ jobs:
   release:
     name: Gather the release
     needs: trollbox
-    if: github.event_name != 'pull_request'
+    # Also when the TrollBox build didn't run (no macOS runner free): the
+    # previous TrollBox files are kept, see below.
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -267,12 +269,15 @@ jobs:
           miss() { echo "- ⚠️ $1" >> /tmp/report.md; echo "::warning::$1"; }
 
           # TrollBox — built by the job above
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name trollbox-ios12 --dir /tmp/tb
-          # .ipa, service .deb, and the Ad Blocking files the iOS 12 app fetches
-          # from this release (GitHub source): the 2 PACs + 2 GitHub profiles.
-          find /tmp/tb -type f \( -name '*.ipa' -o -name '*.deb' -o -name '*.pac' -o -name '*-github.mobileconfig' \) -exec cp {} dist/ \;
-          BUILD=$(find /tmp/tb -name build-number.txt -exec cat {} \; | head -1)
-          ok "TrollBox (iOS 12), build ${BUILD:-?}: $(cd dist && ls TrollBox-*.ipa 2>/dev/null | tr '\n' ' ')"
+          if gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name trollbox-ios12 --dir /tmp/tb; then
+            # .ipa, service .deb, and the Ad Blocking files the iOS 12 app fetches
+            # from this release (GitHub source): the 2 PACs + 2 GitHub profiles.
+            find /tmp/tb -type f \( -name '*.ipa' -o -name '*.deb' -o -name '*.pac' -o -name '*-github.mobileconfig' \) -exec cp {} dist/ \;
+            BUILD=$(find /tmp/tb -name build-number.txt -exec cat {} \; | head -1)
+            ok "TrollBox (iOS 12), build ${BUILD:-?}: $(cd dist && ls TrollBox-*.ipa 2>/dev/null | tr '\n' ' ')"
+          else
+            echo "TrollBox wasn't built in this run: its files are kept from the current release (below)."
+          fi
 
           # FireGecko — iOS 12 build, once it exists
           if gh release download firegecko-ios12 --repo "$GITHUB_REPOSITORY" \
@@ -380,6 +385,21 @@ jobs:
           else
             miss "Amethyst: latest release not found"
           fi
+
+          # Anything this run couldn't fetch (a repo down, no macOS runner for
+          # TrollBox, a release being rebuilt) is kept from the current
+          # release, so a file never disappears from it.
+          for pattern in 'TrollBox-*.ipa' '*.pac' 'TrollBoxAdBlock-*-github.mobileconfig' \
+                         'FireGecko-*.ipa' 'ViPER-Player-*.ipa' 'FreeGrindRetro-*.ipa' 'RetroBitchat-*.ipa' \
+                         'Amethyst*.ipa' 'ai.akemi.appsyncunified_*.deb' 'ru.computershik.storeauthfix_*.deb' \
+                         'com.ifilipis.fckzck_*.deb' 'jp.soh.reprovision*.deb'; do
+            if ! compgen -G "dist/$pattern" > /dev/null; then
+              if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir dist 2>/dev/null \
+                   && compgen -G "dist/$pattern" > /dev/null; then
+                echo "- ♻️ Kept from the previous build: $(cd dist && ls $pattern | tr '\n' ' ')" >> /tmp/report.md
+              fi
+            fi
+          done
 
           ls -la dist
           (cd dist && sha256sum * > SHA256SUMS.txt) || true
