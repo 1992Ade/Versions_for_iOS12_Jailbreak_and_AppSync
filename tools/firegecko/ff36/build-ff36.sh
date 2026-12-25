@@ -295,10 +295,6 @@ GCC_OPTIMIZATION_LEVEL = s
 ENABLE_DEBUG_DYLIB = NO
 ENABLE_TESTABILITY = NO
 DEBUG_INFORMATION_FORMAT = dwarf
-// Frameworks newer than iOS 12 (WidgetKit brings SwiftUI): weak, or the app
-// can't launch on iOS 12 ("Library not loaded: SwiftUI"). Their code only
-// runs from iOS 13/14 on.
-OTHER_LDFLAGS = $(inherited) -weak_framework SwiftUI -weak_framework WidgetKit -weak_framework BackgroundTasks -weak_framework Combine
 XCCONFIG
 set +e
 XCODE_XCCONFIG_FILE="$APP_XCCONFIG" xcodebuild -project Client.xcodeproj -scheme "$SCHEME" \

@@ -41,7 +41,12 @@ target.build_configurations.each do |config|
                                      GeckoView/Runtime GeckoView/Support].map { |dir| "\"#{browser_dir}/#{dir}\"" })
   add.call("LIBRARY_SEARCH_PATHS", ["\"#{gecko_dist}/bin\""])
   add.call("OTHER_SWIFT_FLAGS", [swift_flags])
-  add.call("OTHER_LDFLAGS", ["-framework", "GeckoView", "\"#{gecko_dist}/bin/XUL\""] + libs)
+  add.call("OTHER_LDFLAGS", ["-framework", "GeckoView", "\"#{gecko_dist}/bin/XUL\""] + libs +
+           # Frameworks newer than iOS 12 (WidgetKit brings SwiftUI): weak, or the
+           # app can't launch on iOS 12 ("Library not loaded: SwiftUI"). Their
+           # code only runs from iOS 13/14 on. Client target only: in the
+           # xcconfig for every target, it replaced the targets' own flags.
+           %w[SwiftUI WidgetKit BackgroundTasks Combine].flat_map { |f| ["-weak_framework", f] })
   add.call("LD_RUNPATH_SEARCH_PATHS", ["@executable_path/Frameworks/GeckoView.framework"])
 end
 
