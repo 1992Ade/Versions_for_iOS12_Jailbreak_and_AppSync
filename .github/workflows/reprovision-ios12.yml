@@ -1,0 +1,85 @@
+# ReProvision Reborn with "Use this iPhone's Apple ID" (ReProvision/src).
+# Builds the iOS .deb (rootful, iphoneos-arm) on GitHub's macOS runners, so a
+# change can be tested on a device without a Mac. No Firebase: the build drops
+# GoogleService-Info.plist and the Crashlytics upload step (the app only
+# starts Firebase when that file is there).
+name: ReProvision Reborn (iOS 12)
+
+on:
+  push:
+    branches: [reprovision]
+    paths:
+      - "ReProvision/**"
+      - ".github/workflows/reprovision-ios12.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: ReProvision/src
+
+jobs:
+  deb:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          brew install ldid dpkg
+          # bin/ldid2 is an old i386/x86_64 binary: use Homebrew's ldid.
+          cp "$(command -v ldid)" bin/ldid2
+
+      - name: Pods
+        run: pod install
+
+      - name: Drop Firebase's config and Crashlytics upload from the build
+        run: |
+          gem install --user-install xcodeproj >/dev/null
+          ruby - <<'RUBY'
+          require 'xcodeproj'
+          project = Xcodeproj::Project.open('ReProvision.xcodeproj')
+          project.files.select { |f| f.path.to_s.end_with?('GoogleService-Info.plist') }.each do |ref|
+            ref.build_files.each(&:remove_from_project)
+            ref.remove_from_project
+          end
+          project.targets.each do |t|
+            t.shell_script_build_phases.select { |p| p.shell_script.include?('FirebaseCrashlytics/run') }.each { |p| t.build_phases.delete(p) }
+          end
+          project.save
+          RUBY
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ReProvision.xcworkspace -scheme iOS -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            GCC_TREAT_WARNINGS_AS_ERRORS=NO IPHONEOS_DEPLOYMENT_TARGET=11.0 \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*RPVLoginFallbackImpl|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED" build.log
+
+      - name: Package
+        run: |
+          ls iOS/CydiaPackages 2>/dev/null || true
+          DEB="$(ls iOS/CydiaPackages/*.deb 2>/dev/null | head -1)"
+          if [ -z "$DEB" ]; then
+            # iosod didn't run: package iOS/Package ourselves.
+            mkdir -p out
+            find iOS/Package -name .DS_Store -delete
+            dpkg-deb -Zgzip -b iOS/Package out/
+            DEB="$(ls out/*.deb | head -1)"
+          fi
+          mkdir -p dist && cp "$DEB" "dist/ReProvision-Reborn-device-apple-id.deb"
+          dpkg-deb -I dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReProvision-Reborn-deb
+          path: ReProvision/src/dist/*.deb
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: ReProvision/src/build.log

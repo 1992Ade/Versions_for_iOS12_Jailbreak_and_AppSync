@@ -1,0 +1,17 @@
+LatestBuild/
+*.deb
+Working/
+*.dylib
+.theos/
+reddit_post.md
+Screenshots/
+iOS/CydiaPackages/
+Pods/
+Legacy/
+Output/
+iOS/GoogleService-Info.plist
+iOS/Package/Applications/ReProvision.app/
+iOS/Package/usr/libexec/reprovisiond
+*xcworkspace/xcuserdata/*
+*xcodeproj/xcuserdata/*
+*xcodeproj/project.xcworkspace/xcuserdata/*
