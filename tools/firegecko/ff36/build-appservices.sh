@@ -15,7 +15,7 @@ WORK="$ROOT_DIR/build/ff36-appservices"
 OUT="$ROOT_DIR/build/ff36-deps"
 AS_TAG="v80.0.1"
 RUST_VERSION="1.52.1"
-IOS_MIN="12.0"
+IOS_MIN="12.2"
 
 rm -rf "$WORK" "$OUT"
 mkdir -p "$WORK" "$OUT"
@@ -81,7 +81,7 @@ python3 - <<'PY'
 import re
 p = "libs/build-all-ios.sh"
 s = open(p).read()
-s = s.replace('IOS_MIN_SDK_VERSION="11.0"', 'IOS_MIN_SDK_VERSION="12.0"')
+s = s.replace('IOS_MIN_SDK_VERSION="11.0"', 'IOS_MIN_SDK_VERSION="12.2"')
 s = s.replace('TARGET_ARCHS=("x86_64" "arm64")', 'TARGET_ARCHS=("arm64")')
 # The x86_64-only NSS libraries (simulator) aren't built.
 s = "\n".join(l for l in s.split("\n") if not l.rstrip().endswith('"x86_64"'))

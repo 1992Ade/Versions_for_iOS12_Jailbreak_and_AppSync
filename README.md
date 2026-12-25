@@ -43,7 +43,7 @@ together, in one place:
 | | App | What it is | iOS 12 version | Main repository |
 |:---:|---|---|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
-| <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🚧 In progress — [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
+| <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | 🧪 Being tested, iOS 12.2+ — [download](../../releases/latest) · [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 | <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
@@ -234,16 +234,18 @@ Main repository (TrollStore version, iOS 15+, full documentation):
 Source of the version here: this repository's main branch
 ([how it is organised](docs/FIREGECKO-IOS12-SOURCE.md), [status](docs/FIREGECKO-IOS12-STATUS.md)).
 
-🚧 **In progress.** A light version is being prepared: Gecko on iOS 12 is
-being tested first. If it works, it will be published here as
-`FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa`. On these old phones, Home Screen web apps
-are the main point of the browser.
+🧪 **Being tested.** FireGecko for iOS 12 is Firefox for iOS 36's interface
+(the last one for iOS 12), cleaned up and restyled like FireGecko, with the
+Gecko engine: `FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa` in the
+[latest release](../../releases/latest). It needs **iOS 12.2 or later**
+(iOS's own Swift runtime, which keeps the app lighter). On these old
+phones, Home Screen web apps are the main point of the browser.
 
 Which iOS versions it is for:
 
 | You are on | FireGecko to use |
 |---|---|
-| iOS 12 – 13 | This version, on a jailbroken device with AppSync Unified. |
+| iOS 12.2 – 13 | This version, on a jailbroken device with AppSync Unified. |
 | iOS 14 | This version too, installed with **TrollStore** (no jailbreak needed), or with jailbreak + AppSync. FireGecko's TrollStore version is built on Firefox for iOS, which needs iOS 15. |
 | iOS 15 and later | The [TrollStore version](https://github.com/1992Ade/firegecko). |
 

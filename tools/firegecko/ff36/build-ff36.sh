@@ -24,7 +24,9 @@ DEPS="$ROOT_DIR/build/ff36-deps"
 SRC="$WORK/src"
 DIST="$ROOT_DIR/dist"
 FF_TAG="v36.0"
-IOS_MIN="12.0"
+# iOS 12.2 minimum: from 12.2 the Swift runtime is in iOS, so the app does
+# not carry its own libswiftCore/libswiftFoundation (~30 MB lighter).
+IOS_MIN="12.2"
 SCHEME="Fennec"
 CONFIGURATION="Fennec"
 ENGINE="${FF36_ENGINE:-gecko}"
@@ -352,6 +354,17 @@ find "$APP" -maxdepth 3 -path '*.appex/Info.plist' | while read -r plist; do
 	$PB -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$plist"
 done
 $PB -c "Set :CFBundleShortVersionString $FIREGECKO_VERSION" -c "Set :CFBundleVersion $FIREGECKO_BUILD" "$APP/Info.plist"
+$PB -c "Set :MinimumOSVersion $IOS_MIN" "$APP/Info.plist"
+# With iOS 12.2 minimum, iOS's own Swift runtime is used.
+for lib in libswiftCore.dylib libswiftFoundation.dylib; do
+	if [ -f "$APP/Frameworks/$lib" ]; then rm -f "$APP/Frameworks/$lib"; echo "== removed $lib (in iOS from 12.2)"; fi
+done
+# Frameworks built for 12.0 (GeckoView, deps) load @rpath/libswiftCore.dylib:
+# iOS's copy in /usr/lib/swift must be on the app's search path.
+if ! xcrun otool -l "$APP/$APP_EXEC" | grep -A2 LC_RPATH | grep -q ' /usr/lib/swift '; then
+	xcrun install_name_tool -add_rpath /usr/lib/swift "$APP/$APP_EXEC"
+fi
+xcrun otool -l "$APP/$APP_EXEC" | grep -A2 LC_RPATH | awk '/ path /{print "rpath", $2}'
 echo "== version $($PB -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($($PB -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
 
 if [ "$ENGINE" = gecko ]; then
@@ -375,7 +388,7 @@ if [ "$ENGINE" = gecko ]; then
 	# com.apple.ar.viewer only exists from iOS 13 (see build-ios12-app.sh).
 	$PB -c "Set :NSExtension:NSExtensionPointIdentifier com.apple.share-services" "$APP/PlugIns/$HELPER/Info.plist"
 	for plist in "$APP/PlugIns/$HELPER/Info.plist" "$APP/Frameworks/GeckoView.framework/Info.plist"; do
-		$PB -c "Set :MinimumOSVersion 12.0" "$plist" 2>/dev/null || $PB -c "Add :MinimumOSVersion string 12.0" "$plist"
+		$PB -c "Set :MinimumOSVersion $IOS_MIN" "$plist" 2>/dev/null || $PB -c "Add :MinimumOSVersion string $IOS_MIN" "$plist"
 	done
 	HELPER_EXEC="$($PB -c 'Print :CFBundleExecutable' "$APP/PlugIns/$HELPER/Info.plist")"
 	for binary in "$APP/Frameworks/GeckoView.framework/GeckoView" "$APP/PlugIns/$HELPER/$HELPER_EXEC" \
