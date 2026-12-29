@@ -90,23 +90,18 @@ final class WebAppStore {
 enum WebAppInstaller {
     static let urlScheme = "firegecko-webapp"
 
-    /// iOS 12 asks "Open in FireGecko?" before an icon opens a custom address.
-    /// The answers are kept in com.apple.launchservices.schemeapproval, as
-    /// "<app that asks>--><scheme>" = "<app that opens>". FireGecko answers for
-    /// its own private scheme only, for what can open a Home Screen icon.
-    static func approveScheme() {
+    /// Build 54 wrote scheme approvals in iOS's preferences to avoid the
+    /// question "Open in FireGecko?": it had no effect. Removes them.
+    static func forgetApprovals() {
         let domain = "com.apple.launchservices.schemeapproval" as CFString
-        guard let bundle = Bundle.main.bundleIdentifier else { return }
-        let suffix = "-->\(urlScheme)"
-        // The approvals iOS wrote itself, to know who asks on this device.
-        let known = (CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String] ?? [])
-            .filter { $0.hasSuffix(suffix) }
-        GeckoDiagnostics.log("webapp", "approvals for \(urlScheme): \(known.isEmpty ? "none" : known.joined(separator: " "))")
-        let askers = ["com.apple.springboard", "com.apple.SpringBoard", "com.apple.webapp", "com.apple.mobilesafari"]
-        for key in Set(askers.map { $0 + suffix } + known) {
-            CFPreferencesSetValue(key as CFString, bundle as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        let written = (CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String] ?? [])
+            .filter { $0.hasSuffix("-->\(urlScheme)") }
+        guard !written.isEmpty else { return }
+        for key in written {
+            CFPreferencesSetValue(key as CFString, nil, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         }
         CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        GeckoDiagnostics.log("webapp", "scheme approvals removed: \(written.joined(separator: " "))")
     }
 
     /// Installs the Home Screen web clip through MCProfileConnection, as a

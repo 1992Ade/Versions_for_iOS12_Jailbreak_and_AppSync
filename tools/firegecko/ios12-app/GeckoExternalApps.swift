@@ -62,8 +62,32 @@ enum GeckoExternalApps {
         return opened
     }
 
+    /// A web page written as a link to an app: Safari's own x-safari-https://,
+    /// or an Android intent whose scheme is https (YouTube and others write
+    /// them for a browser that says it is on Android). Safari "opens" those:
+    /// FireGecko, a browser, shows the page itself and doesn't offer Safari.
+    private static func webPage(for target: URL) -> URL? {
+        switch target.scheme?.lowercased() {
+        case "http", "https": return target
+        case "x-safari-http", "x-safari-https":
+            return URL(string: String(target.absoluteString.dropFirst("x-safari-".count)))
+        default: return nil
+        }
+    }
+    private static var lastPage: (url: URL, time: Date)?
+
     static func open(_ url: URL, from presenter: UIViewController, loadFallback: (URL) -> Void) async {
+        guard url.scheme?.isEmpty == false else { return }
         let intent = AndroidIntentURL(url)
+        if let page = webPage(for: intent?.appURL ?? url) {
+            let destination = intent?.fallbackURL ?? page
+            GeckoDiagnostics.log("apps", "web page, not Safari: \(GeckoDiagnostics.short(destination))")
+            // A page that sends to itself this way would reload forever.
+            if let lastPage, lastPage.url == destination, Date().timeIntervalSince(lastPage.time) < 30 { return }
+            lastPage = (destination, Date())
+            loadFallback(destination)
+            return
+        }
         guard let target = intent == nil ? url : intent?.appURL else {
             if let fallback = intent?.fallbackURL { loadFallback(fallback) }
             return
@@ -170,7 +194,12 @@ extension GeckoExternalApps {
               workspace.responds(to: appsSelector),
               let apps = workspace.perform(appsSelector, with: url)?.takeUnretainedValue() as? [NSObject]
         else { return nil }
-        return apps.filter { ($0.value(forKey: "bundleIdentifier") as? String) != Bundle.main.bundleIdentifier }
+        // Not FireGecko, and never Safari: another browser to open a link
+        // that FireGecko didn't recognize is no use.
+        return apps.filter { app in
+            let bundle = app.value(forKey: "bundleIdentifier") as? String
+            return bundle != Bundle.main.bundleIdentifier && bundle != "com.apple.mobilesafari"
+        }
     }
 }
 

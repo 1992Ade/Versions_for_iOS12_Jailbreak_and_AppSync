@@ -114,7 +114,8 @@ if [ "$ENGINE" = gecko ]; then
 		GeckoWebsiteMode Prompts RuntimePreferences Support WebApps WebResponse+Download; do
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done
-	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$IOS12_APP/CrashCatcher.h" "$IOS12_APP/CrashCatcher.m" "$FG/"
+	cp "$IOS12_APP/GeckoUtils.h" "$IOS12_APP/GeckoUtils.m" "$IOS12_APP/CrashCatcher.h" "$IOS12_APP/CrashCatcher.m" \
+		"$IOS12_APP/WebAppPackage.h" "$IOS12_APP/WebAppPackage.m" "$FG/"
 	# The Client target is built with -disable-availability-checking (Swift
 	# runtime for iOS 12), which makes every `#available` true: on iOS 12,
 	# Firefox took the iOS 13 branches and called iOS 13 APIs (crash at
@@ -388,7 +389,7 @@ SYNCPY
 import sys
 path = sys.argv[1]
 text = open(path).read()
-imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n#import "CrashCatcher.h"\n'
+imports = '#import <GeckoView/IOSBootstrap.h>\n#import "GeckoUtils.h"\n#import "CrashCatcher.h"\n#import "WebAppPackage.h"\n'
 text = text.replace("#endif", imports + "\n#endif", 1) if "#endif" in text else text + imports
 open(path, "w").write(text)
 BRIDGE
@@ -590,6 +591,13 @@ if [ "$ENGINE" = gecko ]; then
 	xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=12.0 -Os \
 		"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.c" -o "$APP/jb_ptrace_jit"
 	chmod 0755 "$APP/jb_ptrace_jit"
+	# The app behind each web app's Home Screen icon (WebAppPackage.m).
+	xcrun --sdk iphoneos clang -arch arm64 -isysroot "$SDK" -miphoneos-version-min=12.0 -Os -fobjc-arc \
+		-framework UIKit -framework Foundation \
+		"$IOS12_APP/webapp-launcher/main.m" -o "$APP/WebAppLauncher"
+	chmod 0755 "$APP/WebAppLauncher"
+	xcrun ibtool --compile "$APP/WebAppLauncher.storyboardc" "$IOS12_APP/webapp-launcher/WebAppLauncher.storyboard" \
+		--minimum-deployment-target 12.0
 	BUNDLE_ID="$($PB -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
 	$PB -c "Set :CFBundleIdentifier $BUNDLE_ID.Helper" "$APP/PlugIns/$HELPER/Info.plist"
 	# com.apple.ar.viewer only exists from iOS 13 (see build-ios12-app.sh).
@@ -693,6 +701,13 @@ find "$APP/PlugIns" -maxdepth 1 -name '*.appex' 2>/dev/null | while read -r ext;
 done
 if [ -f "$APP/jb_ptrace_jit" ]; then
 	ldid -S"$ROOT_DIR/browser/Reynard/JIT/Unsandboxed/ptrace_jit.entitlements" "$APP/jb_ptrace_jit"
+fi
+if [ -f "$APP/WebAppLauncher" ]; then
+	# FireGecko puts each web app's identifier in place of this one: it must
+	# be in the signature.
+	ldid -Icom.1992ade.firegecko.webapp.000000000000 -S"$IOS12_APP/webapp-launcher/launcher.entitlements" "$APP/WebAppLauncher"
+	[ "$(LC_ALL=C grep -ac 'com.1992ade.firegecko.webapp.000000000000' "$APP/WebAppLauncher")" -ge 1 ]
+	codesign -dvv "$APP/WebAppLauncher" 2>&1 | grep '^Identifier=com.1992ade.firegecko.webapp.000000000000$'
 fi
 ldid -S"$ENTITLEMENTS" "$APP/$APP_EXEC"
 echo "== size of the app's parts (MB)"

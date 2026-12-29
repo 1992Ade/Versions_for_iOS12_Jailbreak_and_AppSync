@@ -69,16 +69,50 @@ extension BrowserViewController: WebAppHost {
         var app = app
         app.lastURL = existing?.lastURL
         WebAppStore.shared.save(app)
-        WebAppInstaller.approveScheme()
         // The web app starts with the browser's cookies for its site (signed
         // in, and with the clearance bot protections gave the browser).
         if existing == nil, let host = app.startURL.host {
             let contextId = app.contextId
             Task { _ = try? await GeckoStorageController.copySiteCookies(host: host, toSessionContextId: contextId) }
         }
-        let installed = WebAppInstaller.installWebClip(for: app, icon: icon)
-        GeckoDiagnostics.log("webapp", "\(app.name) \(app.startURL) installed=\(installed)")
-        let name = app.name
+        Task { @MainActor in
+            let installed = await Self.installIcon(for: app, icon: icon)
+            GeckoDiagnostics.log("webapp", "\(app.name) \(app.startURL) installed=\(installed)")
+            self.showInstalled(installed, name: app.name)
+        }
+    }
+
+    /// The Home Screen icon: a small app that opens FireGecko on the web app
+    /// without iOS's question. If iOS refuses to install it, the web clip of
+    /// earlier versions (iOS 12 then asks "Open in FireGecko?").
+    private static func installIcon(for app: WebApp, icon: UIImage) async -> Bool {
+        var icons: [String: Data] = [:]
+        for (file, side) in [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)] {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = true
+            let size = CGSize(width: side, height: side)
+            icons[file] = UIGraphicsImageRenderer(size: size, format: format).pngData { _ in
+                icon.draw(in: CGRect(origin: .zero, size: size))
+            }
+        }
+        let files = icons
+        let failure: String? = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: FGInstallWebAppLauncher(
+                    app.id, app.name, "\(WebAppInstaller.urlScheme)://open?id=\(app.id)", files))
+            }
+        }
+        guard let failure else {
+            // The same web app's icon from an earlier version, if any.
+            FGRemoveProfile(app.profileIdentifier)
+            return true
+        }
+        GeckoDiagnostics.log("webapp", "icon app not installed, web clip instead: \(failure)")
+        return WebAppInstaller.installWebClip(for: app, icon: icon)
+    }
+
+    private func showInstalled(_ installed: Bool, name: String) {
         let alert = UIAlertController(
             title: installed ? fgLocalized("Added", "Ajouté") : fgLocalized("Not added", "Non ajouté"),
             message: installed
