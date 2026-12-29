@@ -24,6 +24,11 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)userAgent;
 + (NSString *)xcodeVersion;
 
+/// What else that Mac says of itself: serial number, app name and identifier.
+/// Since December 2026 Apple refuses most identities provisioned without the
+/// serial number (-29004, "possible environment mismatch").
++ (NSDictionary<NSString *, NSString *> *)machineHeaders;
+
 /// X-Apple-I-MD, X-Apple-I-MD-M and X-Mme-Device-Id; nil when no server
 /// answered. Waits for the network: provisioning, the first time, takes a few
 /// seconds.
@@ -32,6 +37,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// The same after Apple asked to synchronise the identity (Status hsc 434
 /// with X-Apple-I-MD-DATA, `data`).
 - (nullable NSDictionary<NSString *, NSString *> *)headersAfterResyncWithData:(NSString *)data;
+
+/// Apple refused this identity at sign-in (-29004) and never takes it again:
+/// forgets it and provisions another, on the next server.
+- (nullable NSDictionary<NSString *, NSString *> *)headersAfterRefusal;
 
 @end
 

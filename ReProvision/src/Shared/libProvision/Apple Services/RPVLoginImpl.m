@@ -379,6 +379,15 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     return result;
 }
 
+/// The Mac the anisette server's identity was provisioned as (not with this
+/// device's own identity, which has its own serial number).
+- (void)_addMachineHeadersTo:(NSMutableURLRequest *)request {
+    if (![[RPVAnisette shared] headers]) return;
+    [RPVAnisette.machineHeaders enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        [request setValue:value forHTTPHeaderField:key];
+    }];
+}
+
 - (NSDictionary*)defaultRequestHeaders {
     return @{
         @"X-MMe-Client-Info": self.clientInfoOverride,
@@ -414,6 +423,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     [defaultHeaders enumerateKeysAndObjectsUsingBlock:^(id  _Nonnull key, id  _Nonnull obj, BOOL * _Nonnull stop) {
         [request setValue:obj forHTTPHeaderField:key];
     }];
+    [self _addMachineHeadersTo:request];
     
     NSURLSessionTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
         
@@ -513,6 +523,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
                 @"pbe": @"false",
                 @"prkgen": @"true",
                 @"svct": @"iCloud",
+                @"capp": @"Xcode",
             }.mutableCopy;
             [clientData addEntriesFromDictionary:[self _anisetteData]];
             [clientData addEntriesFromDictionary:[self _deviceData]];
@@ -573,28 +584,42 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
             
             NSDictionary *initialResponseStatus = [initResponse objectForKey:@"Status"];
 
-            // A new identity: Apple may first ask to synchronise it, then
-            // wants the same request again.
-            id resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
-            if ([resyncData isKindOfClass:NSData.class]) resyncData = [resyncData base64EncodedStringWithOptions:0];
-            if ([[initialResponseStatus objectForKey:@"hsc"] intValue] == 434 && [resyncData isKindOfClass:NSString.class]) {
-                NSDictionary *synchronised = [[RPVAnisette shared] headersAfterResyncWithData:resyncData];
-                if (synchronised) {
-                    [clientData addEntriesFromDictionary:synchronised];
-                    dispatch_semaphore_t again = dispatch_semaphore_create(0);
-                    [self makeRequestWithParameters:@{
-                        @"A2k": AData,
-                        @"ps": ps,
-                        @"cpd": clientData,
-                        @"u": username,
-                        @"o": @"init"
-                    } completion:^(NSError *err, NSDictionary *response) {
-                        if (response) initResponse = response;
-                        dispatch_semaphore_signal(again);
-                    }];
-                    dispatch_semaphore_wait(again, DISPATCH_TIME_FOREVER);
-                    initialResponseStatus = [initResponse objectForKey:@"Status"];
+            // Two answers call for the same request again with other machine
+            // data: "synchronise this identity" (hsc 434, a new one), and
+            // "this identity is refused" (-29004), before the password counts.
+            int synchronisations = 0, refusals = 0;
+            while (YES) {
+                NSDictionary *machine = nil;
+                id resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
+                if ([resyncData isKindOfClass:NSData.class]) resyncData = [resyncData base64EncodedStringWithOptions:0];
+                if ([[initialResponseStatus objectForKey:@"hsc"] intValue] == 434 && [resyncData isKindOfClass:NSString.class]
+                    && synchronisations < 4) {
+                    synchronisations++;
+                    machine = [[RPVAnisette shared] headersAfterResyncWithData:resyncData];
+                } else if ([[initialResponseStatus objectForKey:@"ec"] intValue] == -29004 && refusals < 3) {
+                    refusals++;
+                    machine = [[RPVAnisette shared] headersAfterRefusal];
                 }
+                if (!machine) break;
+                [clientData addEntriesFromDictionary:machine];
+                dispatch_semaphore_t again = dispatch_semaphore_create(0);
+                __block BOOL answered = NO;
+                [self makeRequestWithParameters:@{
+                    @"A2k": AData,
+                    @"ps": ps,
+                    @"cpd": clientData,
+                    @"u": username,
+                    @"o": @"init"
+                } completion:^(NSError *err, NSDictionary *response) {
+                    if (response) {
+                        initResponse = response;
+                        answered = YES;
+                    }
+                    dispatch_semaphore_signal(again);
+                }];
+                dispatch_semaphore_wait(again, DISPATCH_TIME_FOREVER);
+                if (!answered) break;
+                initialResponseStatus = [initResponse objectForKey:@"Status"];
             }
 
             if ([initialResponseStatus objectForKey:@"ec"] &&
@@ -906,6 +931,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
     
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    [self _addMachineHeadersTo:request];
     
     // Do the request
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request
@@ -976,6 +1002,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
     
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    [self _addMachineHeadersTo:request];
     
     log_debug("Request Headers: %s", httpHeaders.description.UTF8String);
     
@@ -1064,6 +1091,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
     
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    [self _addMachineHeadersTo:request];
     
     log_debug("Request Headers: %s", httpHeaders.description.UTF8String);
     

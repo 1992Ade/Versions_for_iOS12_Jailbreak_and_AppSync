@@ -13,7 +13,7 @@
 #import <SocketRocket/SRWebSocket.h>
 
 static NSString *const kKeychainService = @"com.1992ade.reprovisionomnisette";
-static NSString *const kKeychainAccount = @"anisetteState";
+static NSString *const kKeychainAccount = @"anisetteState2"; // 2: provisioned with a serial number.
 static const NSTimeInterval kLifetime = 50;   // The one-time password changes every minute.
 static const NSTimeInterval kTimeout = 20;
 
@@ -110,6 +110,8 @@ static void AnisetteLog(NSString *format, ...) {
 @property (nonatomic, strong, nullable) NSDictionary *cached;
 @property (nonatomic, strong, nullable) NSDate *cachedAt;
 @property (nonatomic, strong, nullable) NSDictionary *lookupURLs;
+/// Servers whose identity Apple refused since the app was opened: tried last.
+@property (nonatomic, strong) NSMutableArray<NSString *> *refusedServers;
 @end
 
 @implementation RPVAnisette
@@ -126,6 +128,14 @@ static void AnisetteLog(NSString *format, ...) {
 + (NSString *)userAgent { return @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"; }
 + (NSString *)xcodeVersion { return @"27.0 (27A5218g)"; }
 
+// iloader's (isideload 1.0.1). Not a real Mac's serial number: the fourth
+// character of a real one is a letter.
++ (NSDictionary<NSString *, NSString *> *)machineHeaders {
+    return @{ @"X-Apple-I-SRL-NO": @"C02000000000",
+              @"X-Apple-Client-App-Name": @"Xcode",
+              @"X-Apple-I-Client-Bundle-Id": @"com.apple.dt.Xcode" };
+}
+
 /// iloader's list (December 2026): Mac servers, whose identities Apple accepts.
 + (NSArray<NSString *> *)servers {
     return @[ @"https://mac-ani.jkcoxson.com", @"https://ani.iloader.app",
@@ -137,6 +147,7 @@ static void AnisetteLog(NSString *format, ...) {
         NSURLSessionConfiguration *configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration;
         configuration.timeoutIntervalForRequest = kTimeout;
         // Its own queue: `headers` may be called, and wait, on the main one.
+        _refusedServers = [NSMutableArray array];
         _session = [NSURLSession sessionWithConfiguration:configuration delegate:nil delegateQueue:[NSOperationQueue new]];
     }
     return self;
@@ -170,6 +181,9 @@ static void AnisetteLog(NSString *format, ...) {
     [request setValue:RPVAnisette.userAgent forHTTPHeaderField:@"User-Agent"];
     [request setValue:RPVAnisette.xcodeVersion forHTTPHeaderField:@"X-Xcode-Version"];
     [request setValue:@"com.apple.gs.xcode.auth" forHTTPHeaderField:@"X-Apple-App-Info"];
+    [RPVAnisette.machineHeaders enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+        [request setValue:value forHTTPHeaderField:key];
+    }];
     return request;
 }
 
@@ -304,6 +318,20 @@ static void AnisetteLog(NSString *format, ...) {
     }
 }
 
+- (nullable NSDictionary<NSString *, NSString *> *)headersAfterRefusal {
+    @synchronized (self) {
+        NSString *server = [self savedState][@"server"];
+        AnisetteLog(@"Apple refused the identity from %@ (-29004): making another", server);
+        if (server) {
+            [self.refusedServers removeObject:server];
+            [self.refusedServers addObject:server];
+        }
+        [SAMKeychain deletePasswordForService:kKeychainService account:kKeychainAccount];
+        self.cached = nil;
+        return [self headers];
+    }
+}
+
 - (nullable NSDictionary<NSString *, NSString *> *)headers {
     @synchronized (self) {
         if (self.cached && -self.cachedAt.timeIntervalSinceNow < kLifetime) return self.cached;
@@ -313,6 +341,10 @@ static void AnisetteLog(NSString *format, ...) {
         // for Apple, which then asks for a verification code again.
         NSDictionary *state = [self savedState];
         NSMutableArray<NSString *> *servers = [RPVAnisette.servers mutableCopy];
+        for (NSString *refused in self.refusedServers) {
+            [servers removeObject:refused];
+            [servers addObject:refused];
+        }
         if (state) {
             [servers removeObject:state[@"server"]];
             [servers insertObject:state[@"server"] atIndex:0];

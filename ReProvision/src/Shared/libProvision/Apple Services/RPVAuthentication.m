@@ -148,6 +148,7 @@
         NSMutableDictionary *headers = [remote mutableCopy];
         headers[@"X-Apple-App-Info"] = @"com.apple.gs.xcode.auth";
         headers[@"X-MMe-Client-Info"] = RPVAnisette.clientInfo;
+        [headers addEntriesFromDictionary:RPVAnisette.machineHeaders];
         return headers;
     }
 
