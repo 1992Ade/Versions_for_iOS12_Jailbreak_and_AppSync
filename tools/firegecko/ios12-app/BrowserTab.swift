@@ -105,10 +105,9 @@ final class BrowserTab: UIView {
         }
         let handler = BrowserTabEventHandler(owner: self)
         self.handler = handler
-        session.navigationDelegate = handler
-        session.progressDelegate = handler
-        session.contentDelegate = handler
-        session.promptDelegate = prompts
+        attachDelegates()
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
         for edge in [UIRectEdge.left, .right] {
             let gesture = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleEdgeSwipe(_:)))
             gesture.edges = edge
@@ -118,6 +117,35 @@ final class BrowserTab: UIView {
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Closing a session drops its delegates: set again before it reopens.
+    private func attachDelegates() {
+        session.navigationDelegate = handler
+        session.progressDelegate = handler
+        session.contentDelegate = handler
+        session.promptDelegate = prompts
+    }
+
+    /// The page's process died: its Gecko window must be opened again (see
+    /// GeckoWebView.restorePage).
+    private var needsRestore = false
+    private var recentLosses: [Date] = []
+
+    @objc private func applicationDidBecomeActive() {
+        if needsRestore, window != nil { restorePage() }
+    }
+
+    private func restorePage() {
+        guard needsRestore, UIApplication.shared.applicationState != .background,
+              let url = currentOrRequestedURL else { return }
+        needsRestore = false
+        session.close()
+        openSessionIfNeeded()
+        session.setActive(window != nil)
+        session.setFocused(true)
+        load(url)
+        GeckoDiagnostics.log("restore", GeckoDiagnostics.short(url))
+    }
 
     deinit {
         // A closed tab closes its Gecko window too (it kept running otherwise).
@@ -150,7 +178,9 @@ final class BrowserTab: UIView {
         FGBreadcrumb("tab \(debugId): preferences")
         GeckoRuntimePreferences.applyOnce()
         FGBreadcrumb("tab \(debugId): session.open")
+        attachDelegates()
         session.open(windowId: pendingWindowId)
+        pendingWindowId = nil
         FGBreadcrumb("tab \(debugId): attaching the session to the view")
         geckoView.session = session
         FGBreadcrumb("tab \(debugId): session ready")
@@ -159,6 +189,10 @@ final class BrowserTab: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         FGBreadcrumb("tab \(debugId): didMoveToWindow (window: \(window != nil))")
+        if needsRestore {
+            if window != nil { restorePage() }
+            return
+        }
         openSessionIfNeeded()
         FGBreadcrumb("tab \(debugId): setActive(\(window != nil))")
         session.setActive(window != nil)
@@ -187,6 +221,7 @@ final class BrowserTab: UIView {
     }
 
     func reload() {
+        if needsRestore { return restorePage() }
         beginLoading()
         applyWebsiteMode(for: url)
         session.reload()
@@ -405,6 +440,10 @@ final class BrowserTab: UIView {
         GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
         isLoading = false
         changed()
+        needsRestore = true
+        // A page that keeps dying: stop here, a reload still opens it again.
+        recentLosses = recentLosses.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        if recentLosses.count <= 3, window != nil { restorePage() }
     }
 
     fileprivate func onLoadError(_ error: WebRequestError) {

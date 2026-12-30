@@ -76,6 +76,14 @@ final class GeckoPageCover {
         finish("stopped")
     }
 
+    /// The page's process died: nothing on screen is worth keeping.
+    func pageLost() {
+        finish("crashed")
+        hasPainted = false
+        view?.removeFromSuperview()
+        view = nil
+    }
+
     private func finish(_ reason: String) {
         // Not committed yet: the old page is still there, the new one is coming.
         guard let commit else { return }

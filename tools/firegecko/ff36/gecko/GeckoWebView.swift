@@ -81,6 +81,7 @@ class GeckoWebView: UIView {
     private var keyboardAvoidance: GeckoKeyboardAvoidance?
     private lazy var cover = GeckoPageCover(page: geckoView, in: self)
     private var sessionState: GeckoSessionState?
+    private var eventHandler: GeckoWebViewEventHandler?
     private var isSecure = true
     private var pendingWindowId: String?
     /// Opened by a page (target=_blank, window.open), so closing it when its
@@ -159,17 +160,25 @@ class GeckoWebView: UIView {
             _ = self?.reload()
         }
 
-        let handler = GeckoWebViewEventHandler(owner: self)
-        geckoSession.navigationDelegate = handler
-        geckoSession.progressDelegate = handler
-        geckoSession.contentDelegate = handler
-        geckoSession.scrollDelegate = handler
+        eventHandler = GeckoWebViewEventHandler(owner: self)
         let prompts = PromptPresenter(presenter: { [weak self] in
             var top = self?.window?.rootViewController
             while let presented = top?.presentedViewController, !presented.isBeingDismissed { top = presented }
             return top
         })
         self.prompts = prompts
+        attachDelegates()
+        NotificationCenter.default.addObserver(self, selector: #selector(applicationDidBecomeActive),
+                                               name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Closing a session drops its delegates: set again before it reopens
+    /// (Gecko also reads then which events are wanted).
+    private func attachDelegates() {
+        geckoSession.navigationDelegate = eventHandler
+        geckoSession.progressDelegate = eventHandler
+        geckoSession.contentDelegate = eventHandler
+        geckoSession.scrollDelegate = eventHandler
         geckoSession.promptDelegate = prompts
     }
 
@@ -193,7 +202,9 @@ class GeckoWebView: UIView {
     func openSessionIfNeeded() {
         guard !geckoSession.isOpen() else { return }
         GeckoRuntimePreferences.applyOnce()
+        attachDelegates()
         geckoSession.open(windowId: pendingWindowId)
+        pendingWindowId = nil
         geckoView.session = geckoSession
     }
 
@@ -220,32 +231,70 @@ class GeckoWebView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        openSessionIfNeeded()
+        if !needsRestore { openSessionIfNeeded() }
         // Gecko's view is transparent: without this, the black window shows
         // wherever the page isn't drawn yet.
         backgroundColor = UIColor.theme.browser.background
-        geckoSession.setActive(window != nil)
-        if window != nil { geckoSession.setFocused(true) }
+        if geckoSession.isOpen() { geckoSession.setActive(window != nil) }
+        if window != nil, geckoSession.isOpen() { geckoSession.setFocused(true) }
         if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
-        if window != nil, let url = unloadedURL {
-            unloadedURL = nil
-            FGBreadcrumb("tab reloaded after a memory warning")
-            load(URLRequest(url: url))
-        }
+        if window != nil, needsRestore { restorePage() }
     }
 
-    /// The page to load again when a tab unloaded after a memory warning is shown.
-    private var unloadedURL: URL?
+    // MARK: - Lost pages
+
+    /// The page's process died (iOS kills it when memory runs short, or after
+    /// a while in the background), or the page was closed to free memory. It
+    /// can't be reloaded: its Gecko window must be opened again, otherwise the
+    /// tab stays white.
+    private var needsRestore = false
+    private var recentLosses: [Date] = []
+
+    @objc private func applicationDidBecomeActive() {
+        if needsRestore, window != nil { restorePage() }
+    }
+
+    /// Opens a lost page again, with its history, scroll position and forms.
+    private func restorePage() {
+        // Processes started in the background are killed again.
+        guard needsRestore, UIApplication.shared.applicationState != .background else { return }
+        needsRestore = false
+        let state = sessionState
+        geckoSession.close()
+        openSessionIfNeeded()
+        geckoSession.setActive(window != nil)
+        geckoSession.setFocused(true)
+        beginLoading()
+        applyWebsiteMode(for: url)
+        if let state, !state.history.isEmpty {
+            geckoSession.restoreState(state)
+        } else if let url {
+            load(URLRequest(url: url))
+        }
+        GeckoDiagnostics.log("restore", GeckoDiagnostics.short(url))
+    }
+
+    fileprivate func onCrash() {
+        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
+        needsRestore = true
+        isLoading = false
+        cover.pageLost()
+        // A page that keeps dying: stop here, Reload still opens it again.
+        recentLosses = recentLosses.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        guard recentLosses.count <= 3 else { return }
+        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
+    }
 
     /// Memory warning (iPhone 5s: 1 GB): a tab that isn't shown closes its
-    /// Gecko window and loads its page again when shown, as the light app
-    /// does. Its address (`url`) stays, so Firefox still saves the tab.
+    /// Gecko window and loads its page again when shown. Its address (`url`)
+    /// stays, so Firefox still saves the tab.
     @discardableResult
     func unloadIfHidden() -> Bool {
-        guard window == nil, geckoSession.isOpen(), let url, ["http", "https"].contains(url.scheme ?? "") else {
+        guard window == nil, !needsRestore, geckoSession.isOpen(), let url,
+              ["http", "https"].contains(url.scheme ?? "") else {
             return false
         }
-        unloadedURL = url
+        needsRestore = true
         geckoSession.close()
         return true
     }
@@ -261,6 +310,10 @@ class GeckoWebView: UIView {
     @discardableResult
     func load(_ request: URLRequest) -> GeckoNavigation? {
         guard let url = request.url else { return nil }
+        if needsRestore {
+            needsRestore = false
+            geckoSession.close()
+        }
         openSessionIfNeeded()
         beginLoading()
         if Self.isHome(url) {
@@ -288,6 +341,10 @@ class GeckoWebView: UIView {
 
     @discardableResult
     func reload() -> GeckoNavigation? {
+        if needsRestore {
+            restorePage()
+            return GeckoNavigation()
+        }
         beginLoading()
         applyWebsiteMode(for: url)
         geckoSession.reload()
@@ -296,6 +353,10 @@ class GeckoWebView: UIView {
 
     @discardableResult
     func reloadFromOrigin() -> GeckoNavigation? {
+        if needsRestore {
+            restorePage()
+            return GeckoNavigation()
+        }
         beginLoading()
         applyWebsiteMode(for: url)
         geckoSession.reload(flags: GeckoSessionLoadFlags.bypassCache)
@@ -622,12 +683,6 @@ class GeckoWebView: UIView {
     /// Google's results (Chrome for Android's), a site was asked for as Chrome,
     /// then read Firefox for iPhone in the page. Bot protections see that.
     fileprivate func prepareIdentity(for url: URL) { applyWebsiteMode(for: url) }
-
-    fileprivate func onCrash() {
-        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
-        cover.pageStopped()
-        geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
-    }
 
     fileprivate func onFullScreen(_ fullScreen: Bool) {
         geckoNavigationDelegate?.geckoWebView(self, didChangeFullScreen: fullScreen)
