@@ -67,11 +67,12 @@ enum GeckoRuntimePreferences {
         "browser.cache.memory.max_entry_size": 5120,
         "media.memory_cache_max_size": 8192,             // 8 MB
         "media.cache_size": 16384,
-        // Decoded images: cap the cache and drop them when not visible.
-        "image.mem.surfacecache.max_size_kb": 40960,     // 40 MB
-        "image.mem.surfacecache.min_expiration_ms": 10000,
-        "image.mem.surfacecache.discard_factor": 2,
-        "image.mem.shared.unmap.min_expiration_ms": 10000,
+        // Decoded images: cap the cache, but not so low that the pictures of
+        // the page on screen don't fit (at 40 MB, one 12-megapixel photo was
+        // too big) or are dropped and decoded again every few seconds.
+        "image.mem.surfacecache.max_size_kb": 98304,     // 96 MB (Gecko: 256)
+        "image.mem.surfacecache.min_expiration_ms": 30000,
+        "image.mem.shared.unmap.min_expiration_ms": 30000,
         // Collect JavaScript garbage sooner and more often.
         "javascript.options.mem.high_water_mark": 32,    // MB before a GC
         "javascript.options.mem.gc_incremental_slice_ms": 10,
