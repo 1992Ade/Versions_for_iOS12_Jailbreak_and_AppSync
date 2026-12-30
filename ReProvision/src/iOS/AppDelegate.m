@@ -103,7 +103,10 @@
     // nop
     NSLog(@"*** [ReProvision] :: applicationDidBecomeActive");
 
-    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/var/lib/dpkg/info/com.1992ade.reprovisionomnisette.list"]) exit(1);
+    // Under RootHide, the app and dpkg's files are in the jailbreak's own root,
+    // whose name changes: only a rootful install is checked.
+    BOOL rootful = [NSBundle.mainBundle.bundlePath hasPrefix:@"/Applications/"];
+    if (rootful && ![[NSFileManager defaultManager] fileExistsAtPath:@"/var/lib/dpkg/info/com.1992ade.reprovisionomnisette.list"]) exit(1);
 
     self.applicationIsActive = YES;
     if (self.pendingDaemonConnectionAlert) {

@@ -78,6 +78,15 @@ jobs:
           mkdir -p dist && cp "$DEB" "dist/ReProvision-Omnisette-iOS12.deb"
           dpkg-deb -I dist/*.deb
 
+      # For tests on RootHide (iOS 15+): an artifact only, not in the release.
+      - name: RootHide package
+        run: bash bin/make-roothide-deb.sh iOS/Package dist-roothide/ReProvision-Omnisette-roothide_iphoneos-arm64e.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReProvision-Omnisette-roothide-deb
+          path: ReProvision/src/dist-roothide/*.deb
+
       - uses: actions/upload-artifact@v4
         with:
           name: ReProvision-Omnisette-deb
