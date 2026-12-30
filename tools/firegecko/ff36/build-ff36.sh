@@ -110,7 +110,7 @@ if [ "$ENGINE" = gecko ]; then
 	# Shared with FireGecko's own iOS 12 interface.
 	# BrowserTab, WebApps, Downloads: the web apps' window and the downloads,
 	# shared with the light app as they are.
-	for file in BrowserTab Diagnostics Downloads GeckoExternalApps GeckoJIT GeckoOS GeckoPullToRefresh \
+	for file in BrowserTab Diagnostics Downloads GeckoExternalApps GeckoJIT GeckoKeyboardAvoidance GeckoOS GeckoPullToRefresh \
 		GeckoWebsiteMode Prompts RuntimePreferences Support WebApps WebResponse+Download; do
 		cp "$IOS12_APP/$file.swift" "$FG/"
 	done

@@ -78,6 +78,7 @@ class GeckoWebView: UIView {
     let geckoSession: GeckoSession
     private let geckoView = GeckoView(frame: .zero)
     private var pullToRefresh: GeckoPullToRefresh?
+    private var keyboardAvoidance: GeckoKeyboardAvoidance?
     private var sessionState: GeckoSessionState?
     private var isSecure = true
     private var pendingWindowId: String?
@@ -152,6 +153,7 @@ class GeckoWebView: UIView {
             geckoView.bottomAnchor.constraint(equalTo: bottomAnchor),
             geckoView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+        keyboardAvoidance = GeckoKeyboardAvoidance(geckoView: geckoView)
         pullToRefresh = GeckoPullToRefresh(geckoView: geckoView, in: self) { [weak self] in
             _ = self?.reload()
         }

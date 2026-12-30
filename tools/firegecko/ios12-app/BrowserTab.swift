@@ -44,6 +44,7 @@ final class BrowserTab: UIView {
     let session: GeckoSession
     private let geckoView = GeckoView(frame: .zero)
     private var pullToRefresh: GeckoPullToRefresh?
+    private var keyboardAvoidance: GeckoKeyboardAvoidance?
     private var handler: BrowserTabEventHandler?
     private lazy var prompts = PromptPresenter(presenter: { [weak self] in
         guard let self else { return nil }
@@ -98,6 +99,7 @@ final class BrowserTab: UIView {
             geckoView.bottomAnchor.constraint(equalTo: bottomAnchor),
             geckoView.trailingAnchor.constraint(equalTo: trailingAnchor),
         ])
+        keyboardAvoidance = GeckoKeyboardAvoidance(geckoView: geckoView)
         pullToRefresh = GeckoPullToRefresh(geckoView: geckoView, in: self) { [weak self] in
             self?.reload()
         }
