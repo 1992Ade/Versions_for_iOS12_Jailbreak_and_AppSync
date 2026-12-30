@@ -188,3 +188,8 @@ edit("Client/Assets/About/Licenses.html",
 </ul>
 <p>Firefox and Mozilla are trademarks of the Mozilla Foundation.</p>
 """))
+
+# --- Web apps: this version's own address too (WebAppInstaller.ownScheme).
+edit("Client/Info.plist",
+     ("\t\t\t\t<string>firegecko-webapp</string>\n",
+      "\t\t\t\t<string>firegecko-webapp</string>\n\t\t\t\t<string>firegecko-legacy-webapp</string>\n"))

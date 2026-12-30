@@ -59,7 +59,7 @@ final class FireGeckoAppDelegate: UIResponder, UIApplicationDelegate {
     private func handle(_ url: URL) {
         guard let browser else { return }
         switch url.scheme?.lowercased() {
-        case WebAppInstaller.urlScheme:
+        case WebAppInstaller.urlScheme, WebAppInstaller.ownScheme:
             let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "id" })?.value
             if let id { browser.openWebApp(id: id) }

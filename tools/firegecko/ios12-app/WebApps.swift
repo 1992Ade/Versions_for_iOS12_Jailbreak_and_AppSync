@@ -89,6 +89,14 @@ final class WebAppStore {
 @MainActor
 enum WebAppInstaller {
     static let urlScheme = "firegecko-webapp"
+    /// This version's own address, for its icons on iOS 14 and later, where
+    /// FireGecko 15+ may be installed too and answers to the one above.
+    static let ownScheme = "firegecko-legacy-webapp"
+    static func isWebAppScheme(_ scheme: String?) -> Bool {
+        [urlScheme, ownScheme].contains(scheme?.lowercased() ?? "")
+    }
+    /// Why the last icon wasn't added, for the message shown.
+    private(set) static var lastFailure: String?
 
     /// Build 54 wrote scheme approvals in iOS's preferences to avoid the
     /// question "Open in FireGecko?": it had no effect. Removes them.
@@ -107,14 +115,19 @@ enum WebAppInstaller {
     /// Installs the Home Screen web clip through MCProfileConnection, as a
     /// device management would (needs `com.apple.managedconfiguration.profiled-access`).
     static func installWebClip(for app: WebApp, icon: UIImage) -> Bool {
+        lastFailure = "web clip: not available on this iOS"
+        let besideOther = GeckoOS.isAtLeast(14)
+        let scheme = besideOther && Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes").map { "\($0)".contains(ownScheme) } == true
+            ? ownScheme : urlScheme
+        let profileIdentifier = besideOther ? "com.1992ade.firegecko.legacy.webapp.\(app.id)" : app.profileIdentifier
         guard let iconData = icon.pngData(),
-              let url = URL(string: "\(urlScheme)://open?id=\(app.id)"),
+              let url = URL(string: "\(scheme)://open?id=\(app.id)"),
               dlopen("/System/Library/PrivateFrameworks/ManagedConfiguration.framework/ManagedConfiguration", RTLD_NOW) != nil,
               let connectionClass = NSClassFromString("MCProfileConnection") as? NSObject.Type else { return false }
         let clip: [String: Any] = [
             "PayloadType": "com.apple.webClip.managed",
             "PayloadVersion": 1,
-            "PayloadIdentifier": "\(app.profileIdentifier).clip",
+            "PayloadIdentifier": "\(profileIdentifier).clip",
             "PayloadUUID": UUID().uuidString,
             "PayloadDisplayName": app.name,
             "Label": app.name,
@@ -127,7 +140,7 @@ enum WebAppInstaller {
         let profile: [String: Any] = [
             "PayloadType": "Configuration",
             "PayloadVersion": 1,
-            "PayloadIdentifier": app.profileIdentifier,
+            "PayloadIdentifier": profileIdentifier,
             "PayloadUUID": UUID().uuidString,
             "PayloadDisplayName": "FireGecko – \(app.name)",
             "PayloadDescription": fgLocalized("Home Screen icon for a FireGecko web app.",
@@ -147,7 +160,8 @@ enum WebAppInstaller {
         let install = unsafeBitCast(connection.method(for: installSelector), to: Install.self)
         var error: NSError?
         let identifier = install(connection, installSelector, data as NSData, &error)
-        if let error { GeckoDiagnostics.log("webapp", "install refused: \(error.localizedDescription)") }
+        lastFailure = error.map { "\($0.localizedDescription) (\($0.domain) \($0.code))" } ?? (identifier == nil ? "web clip: no answer from iOS" : nil)
+        if let lastFailure { GeckoDiagnostics.log("webapp", "install refused: \(lastFailure)") }
         return identifier != nil && error == nil
     }
 }

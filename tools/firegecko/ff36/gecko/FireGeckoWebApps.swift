@@ -86,6 +86,8 @@ extension BrowserViewController: WebAppHost {
     /// without iOS's question. If iOS refuses to install it, the web clip of
     /// earlier versions (iOS 12 then asks "Open in FireGecko?").
     private static func installIcon(for app: WebApp, icon: UIImage) async -> Bool {
+        // The small app needs AppSync. From iOS 14, the web clip, as FireGecko 15+.
+        if GeckoOS.isAtLeast(14) { return WebAppInstaller.installWebClip(for: app, icon: icon) }
         var icons: [String: Data] = [:]
         for (file, side) in [("AppIcon60x60@2x.png", 120), ("AppIcon60x60@3x.png", 180), ("AppIcon76x76@2x~ipad.png", 152)] {
             let format = UIGraphicsImageRendererFormat()
@@ -117,7 +119,8 @@ extension BrowserViewController: WebAppHost {
             title: installed ? fgLocalized("Added", "Ajouté") : fgLocalized("Not added", "Non ajouté"),
             message: installed
                 ? fgLocalized("“\(name)” is on your Home Screen.", "« \(name) » est sur votre écran d’accueil.")
-                : fgLocalized("iOS refused to add the icon.", "iOS a refusé d’ajouter l’icône."),
+                : fgLocalized("iOS refused to add the icon.", "iOS a refusé d’ajouter l’icône.")
+                    + "\n" + (WebAppInstaller.lastFailure ?? ""),
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default))
@@ -140,7 +143,7 @@ extension BrowserViewController: WebAppHost {
 
     /// `firegecko-webapp://open?id=…`; false for any other address.
     static func openFireGeckoURL(_ url: URL) -> Bool {
-        guard url.scheme?.lowercased() == WebAppInstaller.urlScheme else { return false }
+        guard WebAppInstaller.isWebAppScheme(url.scheme) else { return false }
         let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "id" })?.value
         if let id { BrowserViewController.foregroundBVC().openWebApp(id: id) }
