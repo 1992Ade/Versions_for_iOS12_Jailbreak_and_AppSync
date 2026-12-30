@@ -181,6 +181,84 @@
 
             if (teamIDArray && credentials) {
                 [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credentials];
+            } else if ([resultCode isEqualToString:@"appSpecificRequired"]) {
+                [self requestCodeByTextMessage:NO];
+            } else {
+                [self changeUIToIncorrectStatus:failureReason];
+            }
+        });
+    }];
+}
+
+////////////////////////////////////////////////////////
+// Verification code (two-factor authentication)
+////////////////////////////////////////////////////////
+
+- (void)setWaiting:(BOOL)waiting {
+    self.deviceAccountButton.enabled = !waiting;
+    if (!waiting) {
+        [self.navigationItem setRightBarButtonItem:nil];
+        return;
+    }
+    UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+    [spinner startAnimating];
+    [self.navigationItem setRightBarButtonItem:[[UIBarButtonItem alloc] initWithCustomView:spinner]];
+}
+
+- (void)requestCodeByTextMessage:(BOOL)textMessage {
+    [self setWaiting:YES];
+    void (^sent)(NSError *) = ^(NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self setWaiting:NO];
+            // Even if Apple didn't confirm: a code may be on another device.
+            [self askForCodeWithMessage:error ? error.localizedDescription
+                : (textMessage ? @"Enter the code Apple sent by text message." : @"Enter the code shown on your Apple devices.")];
+        });
+    };
+    if (textMessage) {
+        [[RPVAccountChecker sharedInstance] requestTextMessageCodeWithCompletionHandler:sent];
+    } else {
+        [[RPVAccountChecker sharedInstance] requestLoginCodeWithCompletionHandler:sent];
+    }
+}
+
+- (void)askForCodeWithMessage:(NSString *)message {
+    // On a trusted device, iOS shows its own alert with the code over this one.
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Verification Code" message:message preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"6 digits";
+        field.keyboardType = UIKeyboardTypeNumberPad;
+        field.textAlignment = NSTextAlignmentCenter;
+        if (@available(iOS 12.0, *)) field.textContentType = UITextContentTypeOneTimeCode;
+    }];
+    __weak UIAlertController *weakAlert = alert;
+    UIAlertAction *confirm = [UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSCharacterSet *others = NSCharacterSet.decimalDigitCharacterSet.invertedSet;
+        NSString *code = [[weakAlert.textFields.firstObject.text componentsSeparatedByCharactersInSet:others] componentsJoinedByString:@""];
+        if (code.length != 6) {
+            [self askForCodeWithMessage:@"The code has 6 digits."];
+        } else {
+            [self checkCode:code];
+        }
+    }];
+    [alert addAction:confirm];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Send It by Text Message" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [self requestCodeByTextMessage:YES];
+    }]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    alert.preferredAction = confirm;
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)checkCode:(NSString *)code {
+    [self setWaiting:YES];
+    [[RPVAccountChecker sharedInstance] validateLoginCode:code withCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential *credentials) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self setWaiting:NO];
+            if (teamIDArray && credentials) {
+                [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credentials];
+            } else if ([failureReason isEqualToString:@"2FA code is incorrect"]) {
+                [self askForCodeWithMessage:@"This code is not right. Try again."];
             } else {
                 [self changeUIToIncorrectStatus:failureReason];
             }

@@ -24,6 +24,7 @@
  Requests a login code for the current authentication content
  */
 - (void)requestLoginCodeWithCompletion:(void(^)(NSError*))completionHandler;
+- (void)requestTextMessageCodeWithCompletion:(void(^)(NSError*))completionHandler;
 
 /**
  Requests a login code via direct AuthKit calls

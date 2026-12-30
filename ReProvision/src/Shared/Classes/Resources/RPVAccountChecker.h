@@ -15,6 +15,7 @@
 - (void)checkUsername:(NSString*)username withPassword:(NSString*)password andCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler;
 
 - (void)requestLoginCodeWithCompletionHandler:(void (^)(NSError *error))completion;
+- (void)requestTextMessageCodeWithCompletionHandler:(void (^)(NSError *error))completion;
 
 - (void)request2FAFallbackWithCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler;
 

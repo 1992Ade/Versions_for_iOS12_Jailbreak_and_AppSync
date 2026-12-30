@@ -244,6 +244,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 @interface RPVLoginImpl ()
 
 @property (nonatomic, strong) NSDictionary *lookupURLs;
+@property (nonatomic, strong) NSNumber *phoneNumberId;
 
 #if TARGET_OS_IOS
 @property (nonatomic, readwrite) struct ccrng_state *rngState;
@@ -894,68 +895,76 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
 }
 
-- (void)_checkAuthEndpointWithUserIdentity:(NSString*)userIdentity idmsToken:(NSString*)token andCompletion:(void (^)(NSError *error, NSArray *deviceIds))completionHandler {
-    
-    NSString *dsid = [userIdentity componentsSeparatedByString:@"|"].firstObject;
-    
-    NSURL *URL = self.lookupURLs ?
-        [NSURL URLWithString:[self.lookupURLs objectForKey:@"secondaryAuth"]] :
-        [NSURL URLWithString:@"https://gsa.apple.com/auth"];
-    
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:URL];
-    
-    log_debug("Request to: %s", URL.description.UTF8String);
-    
+#pragma mark Code by text message
+
+/// As iloader (isideload, two_factor.rs): JSON requests to gsa.apple.com/auth.
+- (void)_authRequest:(NSString *)method path:(NSString *)path dsid:(NSString *)dsid idmsToken:(NSString *)token body:(NSDictionary *)body
+          completion:(void (^)(NSError *error, NSInteger status, NSDictionary *json))completionHandler {
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://gsa.apple.com/auth" stringByAppendingString:path]]];
+    request.HTTPMethod = method;
     NSString *identityToken = [NSString stringWithFormat:@"%@:%@", dsid, token];
-    
-    NSData *identityTokenData = [identityToken dataUsingEncoding:NSUTF8StringEncoding];
-    NSString *encodedIdentityToken = [identityTokenData base64EncodedStringWithOptions:0];
-    
-    // Sort out headers
-    NSMutableDictionary<NSString *, NSString *> *httpHeaders = [@{
-        @"Content-Type": @"text/x-xml-plist",
+    NSMutableDictionary<NSString *, NSString *> *headers = [@{
+        @"Content-Type": @"application/json",
+        @"Accept": @"application/json",
         @"User-Agent": RPVAnisette.userAgent,
-        @"Accept": @"text/x-xml-plist",
-        @"Accept-Language": @"en-us",
-        @"X-Apple-Client-App-Name": @"Xcode",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
         @"X-Xcode-Version": RPVAnisette.xcodeVersion,
-        @"X-Apple-Identity-Token": encodedIdentityToken,
+        @"X-Apple-Identity-Token": [[identityToken dataUsingEncoding:NSUTF8StringEncoding] base64EncodedStringWithOptions:0],
     } mutableCopy];
-    
-    [httpHeaders addEntriesFromDictionary:[self _anisetteData]];
-    [httpHeaders addEntriesFromDictionary:[self _deviceData]];
-    
-    [httpHeaders enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+    [headers addEntriesFromDictionary:[self _anisetteData]];
+    [headers addEntriesFromDictionary:[self _deviceData]];
+    [headers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
         [request setValue:value forHTTPHeaderField:key];
     }];
-    
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    [request setValue:[RPVAnisette shared].routingInfo forHTTPHeaderField:@"X-Apple-I-MD-RINFO"];
     [self _addMachineHeadersTo:request];
-    
-    // Do the request
-    NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request
-        completionHandler:^(NSData * _Nullable data, NSURLResponse * _Nullable response, NSError * _Nullable error) {
-        
-        log_debug("Response code: %ld", (long)[(NSHTTPURLResponse*)response statusCode]);
-        
-        if (!data || error) {
-            log_debug("NO DATA OR ERROR");
-            completionHandler(error, @[]);
-        } else {
-            // Parse the response
-            NSError *parseError;
-            NSDictionary *responseDictionary = [NSPropertyListSerialization propertyListWithData:data options:0 format:nil error:&parseError];
-            
-            if (responseDictionary) {
-                log_debug("Reponse: %s", responseDictionary.description.UTF8String);
-            }
-            
-            // TODO: Something with the response
-            completionHandler(nil, @[]);
-        }
+    if (body) request.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
+
+    [[[NSURLSession sharedSession] dataTaskWithRequest:request completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        id json = data.length ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        completionHandler(error, status, [json isKindOfClass:NSDictionary.class] ? json : nil);
+    }] resume];
+}
+
+/// Apple's own words for an error ("service_errors"), or the HTTP status.
+- (NSError *)_authErrorFrom:(NSDictionary *)json status:(NSInteger)status {
+    id errors = json[@"service_errors"] ?: json[@"serviceErrors"];
+    NSDictionary *first = [errors isKindOfClass:NSArray.class] ? [errors firstObject] : nil;
+    if ([first isKindOfClass:NSDictionary.class]) {
+        NSInteger code = [[first[@"code"] description] integerValue];
+        if (code == -21669) return [self createError:@"Incorrect 2FA code" :RPVInternalLoginIncorrect2FACodeError];
+        return [self createError:[first[@"message"] description] ?: @"Apple refused the request" :(int)code];
+    }
+    return [self createError:[NSString stringWithFormat:@"Apple refused the request (HTTP %ld)", (long)status] :RPVInternalLoginError];
+}
+
+- (void)_requestTextMessageWithDsid:(NSString *)dsid idmsToken:(NSString *)token completion:(void (^)(NSError *error))completionHandler {
+    [self _authRequest:@"GET" path:@"" dsid:dsid idmsToken:token body:nil completion:^(NSError *error, NSInteger status, NSDictionary *json) {
+        NSArray *numbers = json[@"trustedPhoneNumbers"];
+        NSDictionary *number = [numbers isKindOfClass:NSArray.class] ? numbers.firstObject : nil;
+        id identifier = [number isKindOfClass:NSDictionary.class] ? number[@"id"] : nil;
+        self.phoneNumberId = [identifier isKindOfClass:NSNumber.class] ? identifier : @1;
+        [self _authRequest:@"PUT" path:@"/verify/phone" dsid:dsid idmsToken:token
+                      body:@{ @"phoneNumber": @{ @"id": self.phoneNumberId }, @"mode": @"sms" }
+                completion:^(NSError *error, NSInteger status, NSDictionary *json) {
+            [RPVAnisette log:[NSString stringWithFormat:@"code asked by text message: HTTP %ld %@", (long)status, error.localizedDescription ?: @""]];
+            if (error) return completionHandler(error);
+            completionHandler(status >= 200 && status < 300 ? nil : [self _authErrorFrom:json status:status]);
+        }];
     }];
-    [task resume];
+}
+
+- (void)submitTextMessageCode:(NSString *)code withUserIdentity:(NSString *)userIdentity idmsToken:(NSString *)token andCompletion:(RPVTwoFactorResultBlock)completionHandler {
+    NSString *dsid = [userIdentity componentsSeparatedByString:@"|"].firstObject;
+    [self _authRequest:@"POST" path:@"/verify/phone/securitycode" dsid:dsid idmsToken:token
+                  body:@{ @"securityCode": @{ @"code": code }, @"phoneNumber": @{ @"id": self.phoneNumberId ?: @1 }, @"mode": @"sms" }
+            completion:^(NSError *error, NSInteger status, NSDictionary *json) {
+        [RPVAnisette log:[NSString stringWithFormat:@"text message code checked: HTTP %ld", (long)status]];
+        if (error) return completionHandler(error);
+        completionHandler(status >= 200 && status < 300 ? nil : [self _authErrorFrom:json status:status]);
+    }];
 }
 
 - (void)requestTwoFactorCodeWithUserIdentity:(NSString*)userIdentity idmsToken:(NSString*)token mode:(int)mode andCompletion:(void (^)(NSError *error))completionHandler {
@@ -963,16 +972,14 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     // Parse the real dsid out of the identity
     NSString *dsid = [userIdentity componentsSeparatedByString:@"|"].firstObject;
     
-    // Change URL depending on the mode
-    NSURL *URL = nil;
-    if (mode == RPVInternalLogin2FARequiredTrustedDeviceError) {
-        URL = self.lookupURLs ?
-                [NSURL URLWithString:[self.lookupURLs objectForKey:@"trustedDeviceSecondaryAuth"]] :
-                [NSURL URLWithString:@"https://gsa.apple.com/auth/verify/trusteddevice"];
-    } else {
-        URL = [NSURL URLWithString:@"https://gsa.apple.com/auth/verify/phone/put?mode=sms&referrer=/auth/verify/trusteddevice"];
+    if (mode == RPVInternalLogin2FARequiredSecondaryAuthError) {
+        [self _requestTextMessageWithDsid:dsid idmsToken:token completion:completionHandler];
+        return;
     }
-    
+
+    // Shows the code on the account's trusted devices.
+    NSURL *URL = [NSURL URLWithString:[self.lookupURLs objectForKey:@"trustedDeviceSecondaryAuth"] ?: @"https://gsa.apple.com/auth/verify/trusteddevice"];
+
     NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:URL];
     
     log_debug("Request to: %s", URL.description.UTF8String);
@@ -1002,29 +1009,10 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
     
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    if ([[RPVAnisette shared] headers]) [request setValue:[RPVAnisette shared].routingInfo forHTTPHeaderField:@"X-Apple-I-MD-RINFO"];
     [self _addMachineHeadersTo:request];
     
     log_debug("Request Headers: %s", httpHeaders.description.UTF8String);
-    
-    // Match post data used by Preferences
-    if (mode == RPVInternalLogin2FARequiredSecondaryAuthError) {
-        // This really should be querying https://gsa.apple.com/auth/ for available numbers?
-        NSDictionary *postData = @{
-            @"serverInfo": @{
-                @"phoneNumber.id": @"1"
-            },
-        };
-        
-        request.HTTPMethod = @"POST";
-        request.HTTPBody = [NSPropertyListSerialization dataWithPropertyList:postData
-                                                                      format:NSPropertyListXMLFormat_v1_0
-                                                                     options:0
-                                                                       error:nil];
-        
-        [self _checkAuthEndpointWithUserIdentity:userIdentity idmsToken:token andCompletion:^(NSError *error, NSArray *deviceIds) {
-            
-        }];
-    }
     
     // Do the request
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:request
@@ -1032,8 +1020,10 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
         
         log_debug("Response code: %ld", (long)[(NSHTTPURLResponse*)response statusCode]);
         
-        if (!data || error) {
-            completionHandler(error);
+        NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)response).statusCode : 0;
+        [RPVAnisette log:[NSString stringWithFormat:@"code asked on the trusted devices: HTTP %ld %@", (long)status, error.localizedDescription ?: @""]];
+        if (!data || error || status >= 400) {
+            completionHandler(error ?: [self createError:[NSString stringWithFormat:@"Apple did not send the code (HTTP %ld)", (long)status] :RPVInternalLoginError]);
         } else {
             // Parse the response
             NSError *parseError;
@@ -1091,6 +1081,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
     }];
     
     [request setValue:self.clientInfoOverride forHTTPHeaderField:@"X-MMe-Client-Info"];
+    if ([[RPVAnisette shared] headers]) [request setValue:[RPVAnisette shared].routingInfo forHTTPHeaderField:@"X-Apple-I-MD-RINFO"];
     [self _addMachineHeadersTo:request];
     
     log_debug("Request Headers: %s", httpHeaders.description.UTF8String);
@@ -1117,6 +1108,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
             log_debug("Request Reponse: %s", responseDictionary.description.UTF8String);
             
             NSInteger errorCode = [responseDictionary[@"ec"] integerValue]; // Same for NSString or NSNumber.
+            [RPVAnisette log:[NSString stringWithFormat:@"code checked: %ld", (long)errorCode]];
             if (errorCode == 0) {
                 // Success! However, still need to re-login again
                 completionHandler(nil);

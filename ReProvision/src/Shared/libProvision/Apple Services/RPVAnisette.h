@@ -19,6 +19,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)shared;
 
+/// Adds a step to anisette.txt: never a code, a password or a token.
++ (void)log:(NSString *)step;
+
 /// The Mac we present ourselves as, the same in every request.
 + (NSString *)clientInfo;
 + (NSString *)userAgent;
@@ -33,6 +36,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// answered. Waits for the network: provisioning, the first time, takes a few
 /// seconds.
 - (nullable NSDictionary<NSString *, NSString *> *)headers;
+
+/// X-Apple-I-MD-RINFO, which the verification code requests also carry.
+@property (nonatomic, copy, readonly) NSString *routingInfo;
 
 /// The same after Apple asked to synchronise the identity (Status hsc 434
 /// with X-Apple-I-MD-DATA, `data`).

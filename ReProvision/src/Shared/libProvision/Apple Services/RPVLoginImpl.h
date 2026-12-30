@@ -28,4 +28,7 @@ typedef void (^RPVTwoFactorResultBlock)(NSError *error);
 
 - (void)submitTwoFactorCode:(NSString*)code withUserIdentity:(NSString*)userIdentity idmsToken:(NSString*)token andCompletion:(RPVTwoFactorResultBlock)completionHandler;
 
+/// The same for a code received by text message.
+- (void)submitTextMessageCode:(NSString *)code withUserIdentity:(NSString *)userIdentity idmsToken:(NSString *)token andCompletion:(RPVTwoFactorResultBlock)completionHandler;
+
 @end

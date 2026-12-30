@@ -79,6 +79,10 @@
     [[EEAppleServices sharedInstance] requestTwoFactorLoginCodeWithCompletionHandler:completion];
 }
 
+- (void)requestTextMessageCodeWithCompletionHandler:(void (^)(NSError *error))completion {
+    [[EEAppleServices sharedInstance] requestTextMessageLoginCodeWithCompletionHandler:completion];
+}
+
 - (void)validateLoginCode:(NSString*)code withCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler {
     [[EEAppleServices sharedInstance] validateLoginCode:code andCompletionHandler:^(NSError *error, NSDictionary *plist, NSURLCredential *credentials) {
 

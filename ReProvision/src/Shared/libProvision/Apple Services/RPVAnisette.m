@@ -107,6 +107,7 @@ static void AnisetteLog(NSString *format, ...) {
 
 @interface RPVAnisette ()
 @property (nonatomic, strong) NSURLSession *session;
+@property (nonatomic, copy, readwrite) NSString *routingInfo;
 @property (nonatomic, strong, nullable) NSDictionary *cached;
 @property (nonatomic, strong, nullable) NSDate *cachedAt;
 @property (nonatomic, strong, nullable) NSDictionary *lookupURLs;
@@ -148,6 +149,7 @@ static void AnisetteLog(NSString *format, ...) {
         configuration.timeoutIntervalForRequest = kTimeout;
         // Its own queue: `headers` may be called, and wait, on the main one.
         _refusedServers = [NSMutableArray array];
+        _routingInfo = @"17106176";
         _session = [NSURLSession sessionWithConfiguration:configuration delegate:nil delegateQueue:[NSOperationQueue new]];
     }
     return self;
@@ -301,6 +303,7 @@ static void AnisetteLog(NSString *format, ...) {
         *needsProvisioning = [message containsString:@"-45061"];
         return nil;
     }
+    if ([json[@"X-Apple-I-MD-RINFO"] isKindOfClass:NSString.class]) self.routingInfo = json[@"X-Apple-I-MD-RINFO"];
     return @{ @"X-Apple-I-MD": password, @"X-Apple-I-MD-M": machine,
               @"X-Mme-Device-Id": [RPVAnisette deviceIdFor:state[@"identifier"]] ?: @"" };
 }
@@ -317,6 +320,8 @@ static void AnisetteLog(NSString *format, ...) {
         return headers;
     }
 }
+
++ (void)log:(NSString *)step { AnisetteLog(@"%@", step); }
 
 - (nullable NSDictionary<NSString *, NSString *> *)headersAfterRefusal {
     @synchronized (self) {

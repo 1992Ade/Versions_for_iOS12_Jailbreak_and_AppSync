@@ -287,6 +287,10 @@ NSString *const REProtocolVersion = @"QH65B2";
     [self.authentication requestLoginCodeWithCompletion:completion];
 }
 
+- (void)requestTextMessageLoginCodeWithCompletionHandler:(void (^)(NSError *))completion {
+    [self.authentication requestTextMessageCodeWithCompletion:completion];
+}
+
 - (void)validateLoginCode:(NSString *)code andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler {
     [self.authentication validateLoginCode:code withCompletion:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
         if (error) {

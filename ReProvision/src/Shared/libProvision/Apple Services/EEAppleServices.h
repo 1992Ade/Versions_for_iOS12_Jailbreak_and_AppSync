@@ -35,6 +35,7 @@ typedef enum : NSUInteger {
 - (void)signInWithDeviceAccountPresentingViewController:(id)presentingViewController andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 
 - (void)requestTwoFactorLoginCodeWithCompletionHandler:(void (^)(NSError *))completion;
+- (void)requestTextMessageLoginCodeWithCompletionHandler:(void (^)(NSError *))completion;
 
 - (void)validateLoginCode:(NSString *)code andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 

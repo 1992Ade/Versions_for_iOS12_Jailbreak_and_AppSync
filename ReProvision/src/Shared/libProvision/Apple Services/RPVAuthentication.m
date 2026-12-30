@@ -74,39 +74,37 @@
 }
 
 - (void)requestLoginCodeWithCompletion:(void(^)(NSError*))completionHandler {
-    [self.loginImpl requestTwoFactorCodeWithUserIdentity:self.cachedUserIdentityFor2FA
-                                       idmsToken:self.cachedIdmsTokenFor2FA
-                                        mode:self.requested2FAMode
-                                   andCompletion:completionHandler];
+    // Off the main thread: the machine identity may be asked again.
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        [self.loginImpl requestTwoFactorCodeWithUserIdentity:self.cachedUserIdentityFor2FA
+                                                   idmsToken:self.cachedIdmsTokenFor2FA
+                                                        mode:self.requested2FAMode
+                                               andCompletion:completionHandler];
+    });
+}
+
+- (void)requestTextMessageCodeWithCompletion:(void(^)(NSError*))completionHandler {
+    self.requested2FAMode = RPVInternalLogin2FARequiredSecondaryAuthError;
+    [self requestLoginCodeWithCompletion:completionHandler];
 }
 
 - (void)validateLoginCode:(NSString*)code withCompletion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion {
-    
-    // First, validate the code.
-    [self.loginImpl submitTwoFactorCode:code
-                       withUserIdentity:self.cachedUserIdentityFor2FA
-                              idmsToken:self.cachedIdmsTokenFor2FA
-                          andCompletion:^(NSError *error) {
+    NSString *identity = self.cachedUserIdentityFor2FA, *idmsToken = self.cachedIdmsTokenFor2FA, *password = self.cachedUserPasswordFor2FA;
+    RPVTwoFactorResultBlock checked = ^(NSError *error) {
         if (error) {
             completion(error, nil, nil);
-        } else {
-            // Success, re-login again to get the GS Token
-            NSString *username = [self.cachedUserIdentityFor2FA componentsSeparatedByString:@"|"].lastObject;
-            [self authenticateWithUsername:username
-                                  password:self.cachedUserPasswordFor2FA
-                            withCompletion:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
-                
-                // Clear cache if needed
-                if (!error) {
-                    self.cachedUserIdentityFor2FA = nil;
-                    self.cachedIdmsTokenFor2FA = nil;
-                    self.cachedUserPasswordFor2FA = nil;
-                }
-                
-                completion(error, userIdentity, gsToken);
-            }];
+            return;
         }
-    }];
+        // The code is right: sign in again to get the GS token.
+        [self authenticateWithUsername:[identity componentsSeparatedByString:@"|"].lastObject password:password withCompletion:completion];
+    };
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        if (self.requested2FAMode == RPVInternalLogin2FARequiredSecondaryAuthError) {
+            [self.loginImpl submitTextMessageCode:code withUserIdentity:identity idmsToken:idmsToken andCompletion:checked];
+        } else {
+            [self.loginImpl submitTwoFactorCode:code withUserIdentity:identity idmsToken:idmsToken andCompletion:checked];
+        }
+    });
 }
 
 - (void)fallback2FACodeRequest:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completionHandler {
