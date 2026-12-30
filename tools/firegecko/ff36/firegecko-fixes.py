@@ -193,3 +193,24 @@ edit("Client/Assets/About/Licenses.html",
 edit("Client/Info.plist",
      ("\t\t\t\t<string>firegecko-webapp</string>\n",
       "\t\t\t\t<string>firegecko-webapp</string>\n\t\t\t\t<string>firegecko-legacy-webapp</string>\n"))
+
+# --- Tour: the web app tutorial (FireGeckoWebAppCard), between the welcome
+# card and the theme card.
+edit("Client/Frontend/Intro/IntroViewController.swift",
+     ("    // Closure delegate\n    var didFinishClosure",
+      "    private lazy var webAppCard = FireGeckoWebAppCard()\n    // Closure delegate\n    var didFinishClosure"),
+     ("        view.addSubview(syncCard)\n        view.addSubview(welcomeCard)\n",
+      """        view.addSubview(syncCard)
+        view.addSubview(webAppCard)
+        view.addSubview(welcomeCard)
+        webAppCard.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        webAppCard.nextClosure = { [weak self] in
+            UIView.animate(withDuration: 0.3, animations: {
+                self?.webAppCard.alpha = 0
+            }) { _ in
+                self?.webAppCard.isHidden = true
+            }
+        }
+"""))

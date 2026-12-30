@@ -271,6 +271,21 @@ Which iOS versions it is for:
 | iOS 14 | This version too, installed with **TrollStore** (no jailbreak needed), or with jailbreak + AppSync. FireGecko's TrollStore version is built on Firefox for iOS, which needs iOS 15. |
 | iOS 15 and later | The [TrollStore version](https://github.com/1992Ade/firegecko). |
 
+### Add a web app
+
+1. Open the site in FireGecko and tap **•••** in the address bar.
+2. Tap **Share**.
+3. Pick **Add to Home Screen**. If you don't see it, slide the bottom row to
+   the left.
+4. Change the name if you like and tap **Add**. The icon appears on the Home
+   Screen.
+
+The web app opens full screen, with its own accounts and cookies, apart from
+the browser. On iOS 12 and 13 its icon is a small app that needs AppSync
+Unified. If iOS refuses to install it, FireGecko adds a shortcut instead, and
+iOS asks for a confirmation each time you open it. The same steps are in the
+app: *Settings → Show Tour*.
+
 Its limitations compared with the TrollStore version will be listed here
 once the first build runs on iOS 12.
 

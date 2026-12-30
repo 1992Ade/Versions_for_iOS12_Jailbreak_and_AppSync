@@ -119,7 +119,7 @@ enum FireGeckoStartup {
 /// install). Its state can't rely on the app being deleted: without an app
 /// container, preferences stay in /var/mobile/Library/Preferences.
 enum FireGeckoTour {
-    private static let version = 2
+    private static let version = 3   // 3: the web app tutorial.
     private static let versionKey = "FireGeckoTourVersion"
     private static let buildKey = "FireGeckoTourBuild"
     private static let folderKey = "FireGeckoTourFolder"

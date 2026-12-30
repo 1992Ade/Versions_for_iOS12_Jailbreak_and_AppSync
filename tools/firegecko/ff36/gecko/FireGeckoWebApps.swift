@@ -161,6 +161,22 @@ enum FireGeckoShareActivities {
         return activities
     }
 
+    /// A square with a plus, also shown in the tour.
+    static var addToHomeScreenSymbol: UIImage {
+        symbol { box in
+            let square = UIBezierPath(roundedRect: box, cornerRadius: 6)
+            square.lineWidth = 2
+            square.stroke()
+            let plus = UIBezierPath()
+            plus.move(to: CGPoint(x: box.midX, y: box.minY + 6))
+            plus.addLine(to: CGPoint(x: box.midX, y: box.maxY - 6))
+            plus.move(to: CGPoint(x: box.minX + 6, y: box.midY))
+            plus.addLine(to: CGPoint(x: box.maxX - 6, y: box.midY))
+            plus.lineWidth = 2
+            plus.stroke()
+        }
+    }
+
     /// A template symbol drawn in code (iOS 12 has no SF Symbols).
     static func symbol(_ draw: (CGRect) -> Void) -> UIImage {
         let size = CGSize(width: 30, height: 30)
@@ -182,20 +198,7 @@ final class AddWebAppActivity: UIActivity {
 
     override var activityType: UIActivity.ActivityType? { UIActivity.ActivityType("org.firegecko.add-web-app") }
     override var activityTitle: String? { fgLocalized("Add to Home Screen", "Sur l’écran d’accueil") }
-    override var activityImage: UIImage? {
-        FireGeckoShareActivities.symbol { box in
-            let square = UIBezierPath(roundedRect: box, cornerRadius: 6)
-            square.lineWidth = 2
-            square.stroke()
-            let plus = UIBezierPath()
-            plus.move(to: CGPoint(x: box.midX, y: box.minY + 6))
-            plus.addLine(to: CGPoint(x: box.midX, y: box.maxY - 6))
-            plus.move(to: CGPoint(x: box.minX + 6, y: box.midY))
-            plus.addLine(to: CGPoint(x: box.maxX - 6, y: box.midY))
-            plus.lineWidth = 2
-            plus.stroke()
-        }
-    }
+    override var activityImage: UIImage? { FireGeckoShareActivities.addToHomeScreenSymbol }
     override class var activityCategory: UIActivity.Category { .action }
 
     override func canPerform(withActivityItems activityItems: [Any]) -> Bool { tab != nil }

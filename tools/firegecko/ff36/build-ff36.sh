@@ -276,7 +276,7 @@ print("welcome card patched")
 WELCOMEPY
 	grep -n 'signUpButton.isHidden = true' Client/Frontend/Intro/IntroScreenWelcomeView.swift
 
-	# Second card: web apps + theme, in place of Firefox's "sync your devices"
+	# Last card: theme (the web app tutorial comes before it), in place of Firefox's "sync your devices"
 	# (Firefox account) card.
 	python3 - Client/Frontend/Intro/IntroScreenSyncView.swift <<'SYNCPY'
 import sys
@@ -286,10 +286,10 @@ s = open(p).read()
 # Title and description -> web apps.
 old = 'label.text = Strings.CardTitleFxASyncDevices'
 assert s.count(old) == 1
-s = s.replace(old, 'label.text = fgLocalized("Your sites as apps", "Tes sites en apps")')
+s = s.replace(old, 'label.text = fgLocalized("Pick a theme", "Choisis un thème")')
 old = 'label.text = Strings.CardDescriptionFxASyncDevices'
 assert s.count(old) == 1
-s = s.replace(old, 'label.text = fgLocalized("Open a site, then Share → Add to Home Screen. Its icon opens it full screen, with its own accounts and cookies.", "Ouvre un site, puis Partager → Sur l’écran d’accueil. Son icône l’ouvre en plein écran, avec ses propres comptes et cookies.")')
+s = s.replace(old, 'label.text = fgLocalized("You can change it any time in Settings, and see this tour again with Settings → Show Tour.", "Tu pourras le changer dans les réglages, et revoir cette visite avec Réglages → Montrer la visite guidée.")')
 
 # A theme picker, declared next to startBrowsingButton.
 old = """    private let topContainerView = UIView()"""
