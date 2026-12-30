@@ -226,12 +226,6 @@ NSString *const REProtocolVersion = @"QH65B2";
     }];
 }
 
-- (void)signInWithDeviceAccountPresentingViewController:(id)presentingViewController andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler {
-    [self.authentication authenticateWithDeviceAccountPresentingViewController:presentingViewController completion:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
-        [self _finishSignInWithError:error userIdentity:userIdentity gsToken:gsToken completionHandler:completionHandler];
-    }];
-}
-
 - (void)_finishSignInWithError:(NSError *)error userIdentity:(NSString *)userIdentity gsToken:(NSString *)gsToken completionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler {
         if (error) {
             NSMutableDictionary *resultDictionary = [NSMutableDictionary dictionary];
@@ -338,52 +332,6 @@ NSString *const REProtocolVersion = @"QH65B2";
     }];
 }
 
-- (void)fallback2FACodeRequest:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler {
-    [self.authentication fallback2FACodeRequest:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
-        if (error) {
-            NSMutableDictionary *resultDictionary = [NSMutableDictionary dictionary];
-
-            if (error.code == 4012) {
-                [resultDictionary setObject:@"2FA code is incorrect" forKey:@"userString"];
-                [resultDictionary setObject:@"incorrectCredentials" forKey:@"reason"];
-            } else {
-                if (![error.localizedDescription isEqualToString:@""]) {
-                    [resultDictionary setObject:[NSString stringWithFormat:@"%@ (%ld)", error.localizedDescription, (long)error.code] forKey:@"userString"];
-                } else {
-                    [resultDictionary setObject:[NSString stringWithFormat:@"Unknown error occurred (%ld)", (long)error.code] forKey:@"userString"];
-                }
-
-                [resultDictionary setObject:@"incorrectCredentials" forKey:@"reason"];
-            }
-
-            completionHandler(nil, resultDictionary, nil);
-
-            return;
-        }
-
-        self.credentials = [[NSURLCredential alloc] initWithUser:userIdentity password:gsToken persistence:NSURLCredentialPersistencePermanent];
-
-        // Do a request to listTeams.action to check that the user is a member of a team
-        [self listTeamsWithCompletionHandler:^(NSError *error, NSDictionary *plist) {
-            NSArray *teams = [plist objectForKey:@"teams"];
-
-            if (!teams) {
-                // Error of some kind?
-                // TODO: HANDLE ME
-
-                completionHandler(error, plist, nil);
-                return;
-            }
-
-            NSMutableDictionary *resultDictionary = [NSMutableDictionary dictionary];
-
-            [resultDictionary setObject:@"" forKey:@"userString"];
-            [resultDictionary setObject:@"authenticated" forKey:@"reason"];
-
-            completionHandler(nil, resultDictionary, self.credentials);
-        }];
-    }];
-}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Team ID methods.

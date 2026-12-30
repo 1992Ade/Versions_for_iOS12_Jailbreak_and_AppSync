@@ -1,7 +1,7 @@
 Package: com.1992ade.reprovisionomnisette
 Name: ReProvision Omnisette
-Version: 0.8.3~release
-Description: Re-sign applications on your device (fork of ReProvision Reborn using this device's Apple ID)
+Version: 0.8.4~release
+Description: Re-sign applications on your device (fork of ReProvision Reborn). Use a secondary Apple ID, not your main one
 Section: Utilities
 Depends: firmware (>= 9.0)
 Priority: optional

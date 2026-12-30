@@ -32,14 +32,12 @@ typedef enum : NSUInteger {
  */
 - (void)signInWithUsername:(NSString *)email password:(NSString *)password andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 // Signs in with the Apple ID of this device (AuthKit; iOS's own sign-in sheet if needed).
-- (void)signInWithDeviceAccountPresentingViewController:(id)presentingViewController andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 
 - (void)requestTwoFactorLoginCodeWithCompletionHandler:(void (^)(NSError *))completion;
 - (void)requestTextMessageLoginCodeWithCompletionHandler:(void (^)(NSError *))completion;
 
 - (void)validateLoginCode:(NSString *)code andCompletionHandler:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 
-- (void)fallback2FACodeRequest:(void (^)(NSError *, NSDictionary *, NSURLCredential *))completionHandler;
 
 /**
  * TODO: Docs!

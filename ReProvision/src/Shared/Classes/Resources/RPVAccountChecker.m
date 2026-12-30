@@ -35,13 +35,6 @@
     }];
 }
 
-- (void)checkDeviceAccountPresentingViewController:(id)presentingViewController withCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler {
-
-    [[EEAppleServices sharedInstance] signInWithDeviceAccountPresentingViewController:presentingViewController andCompletionHandler:^(NSError *error, NSDictionary *plist, NSURLCredential *credentials) {
-        [self _handleSignInError:error plist:plist credentials:credentials completionHandler:completionHandler];
-    }];
-}
-
 - (void)_handleSignInError:(NSError*)error plist:(NSDictionary*)plist credentials:(NSURLCredential*)credentials completionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler {
 
          if (error) {
@@ -85,41 +78,6 @@
 
 - (void)validateLoginCode:(NSString*)code withCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler {
     [[EEAppleServices sharedInstance] validateLoginCode:code andCompletionHandler:^(NSError *error, NSDictionary *plist, NSURLCredential *credentials) {
-
-         if (error) {
-             completionHandler(error.localizedDescription, @"err", nil,nil);
-             return;
-         }
-
-         NSString *resultCode = [plist objectForKey:@"reason"];
-         NSString *userString = [plist objectForKey:@"userString"];
-
-         if ((!userString || [userString isEqualToString:@""]) && plist) {
-             // Get Team ID array
-             [[EEAppleServices sharedInstance] listTeamsWithCompletionHandler:^(NSError *error, NSDictionary *plist) {
-                  if (error) {
-                      completionHandler(error.localizedDescription, @"err", nil,nil);
-                      return;
-                  }
-
-                  NSArray *teams = [plist objectForKey:@"teams"];
-                  if (teams.count == 0) {
-                      completionHandler(@"Please accept the Apple Developer terms at https://developer.apple.com", resultCode, teams,nil);
-                  } else {
-                      NSString *userString = [plist objectForKey:@"userString"];
-                      completionHandler(userString, resultCode, teams, credentials);
-                  }
-              }];
-         } else if (plist) {
-             completionHandler(userString, resultCode, nil, credentials);
-         } else {
-             completionHandler(nil, @"err", nil, credentials);
-         }
-     }];
-}
-
-- (void)request2FAFallbackWithCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler {
-    [[EEAppleServices sharedInstance] fallback2FACodeRequest:^(NSError *error, NSDictionary *plist, NSURLCredential *credentials) {
 
          if (error) {
              completionHandler(error.localizedDescription, @"err", nil,nil);

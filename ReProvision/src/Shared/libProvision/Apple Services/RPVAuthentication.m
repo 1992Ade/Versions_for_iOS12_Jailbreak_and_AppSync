@@ -10,13 +10,11 @@
 #import "AuthKit.h"
 #include "RPVLoginImpl.h"
 #import "RPVAnisette.h"
-#include "RPVLoginFallbackImpl.h"
 
 @interface RPVAuthentication ()
 
 @property (nonatomic, strong) AKAppleIDSession* appleIDSession;
 @property (nonatomic, strong) RPVLoginImpl *loginImpl;
-@property (nonatomic, strong) RPVLoginFallbackImpl *fallbackImpl;
 
 @property (nonatomic, strong) NSString *cachedIdmsTokenFor2FA;
 @property (nonatomic, strong) NSString *cachedUserIdentityFor2FA;
@@ -32,7 +30,6 @@
     
     if (self) {
         self.loginImpl = [[RPVLoginImpl alloc] init];
-        self.fallbackImpl = [[RPVLoginFallbackImpl alloc] initWithClientInfoOverride:self.loginImpl.clientInfoOverride];
     }
     
     return self;
@@ -40,14 +37,14 @@
 
 - (void)authenticateWithUsername:(NSString*)username password:(NSString*)password withCompletion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion {
     
-    // Use fallback impl on iOS 9 only, due to missing corecrypto functionality
+    // iOS 9 lacks the corecrypto functions.
     NSOperatingSystemVersion version;
     version.majorVersion = 10;
     version.minorVersion = 0;
     version.patchVersion = 0;
     
     if (![[NSProcessInfo processInfo] isOperatingSystemAtLeastVersion:version]) {
-        [self.fallbackImpl loginWithUsername:username password:password completion:completion];
+        completion([NSError errorWithDomain:@"RPVAuthentication" code:RPVInternalLoginError userInfo:@{ NSLocalizedDescriptionKey: @"Signing in needs iOS 10 or later." }], nil, nil);
         return;
     }
     
@@ -107,60 +104,15 @@
     });
 }
 
-- (void)fallback2FACodeRequest:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completionHandler {
-
-    NSString *username = [self.cachedUserIdentityFor2FA componentsSeparatedByString:@"|"].lastObject;
-    
-    [self.fallbackImpl loginWithUsername:username password:self.cachedUserPasswordFor2FA completion:^(NSError *error, NSString *userIdentity, NSString *gsToken) {
-        if (!error) {
-            // Do real login again now that 2FA is dealt with
-            [self authenticateWithUsername:username password:self.cachedUserPasswordFor2FA withCompletion:completionHandler];
-        } else {
-            completionHandler(error, nil, nil);
-        }
-    }];
-}
-
-- (void)authenticateWithDeviceAccountPresentingViewController:(id)presentingViewController completion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion {
-    self.cachedUserIdentityFor2FA = nil;
-    self.cachedIdmsTokenFor2FA = nil;
-    self.cachedUserPasswordFor2FA = nil;
-    // iOS gives us the Apple ID and the password the person typed in its own
-    // sheet; from there it is the normal Grand Slam login (which ReProvision's
-    // developer-services signing already relies on, with its own 2FA step).
-    [self.fallbackImpl loginWithDeviceAccountPresentingViewController:presentingViewController completion:^(NSError *error, NSString *account, NSString *password) {
-        if (error || !account.length || !password.length) {
-            completion(error ?: [NSError errorWithDomain:@"RPVDeviceAccount" code:5001 userInfo:@{
-                NSLocalizedDescriptionKey: @"Could not get this device's Apple ID from iOS."
-            }], nil, nil);
-            return;
-        }
-        [self authenticateWithUsername:account password:password withCompletion:completion];
-    }];
-}
-
 - (NSDictionary*)appleIDHeadersForRequest:(NSURLRequest*)request {
     // The same machine identity as at sign-in, or Apple refuses the token.
-    NSDictionary *remote = [[RPVAnisette shared] headers];
-    if (remote) {
-        NSMutableDictionary *headers = [remote mutableCopy];
-        headers[@"X-Apple-App-Info"] = @"com.apple.gs.xcode.auth";
-        headers[@"X-MMe-Client-Info"] = RPVAnisette.clientInfo;
-        [headers addEntriesFromDictionary:RPVAnisette.machineHeaders];
-        return headers;
-    }
-
-    if (!self.appleIDSession){
-        self.appleIDSession = [[AKAppleIDSession alloc] initWithIdentifier:@"com.apple.gs.xcode.auth"];
-    }
-    
-    NSMutableDictionary *result = [[self.appleIDSession appleIDHeadersForRequest:request] mutableCopy];
-    
-    // Override some auth parameters
-    [result setObject:@"com.apple.gs.xcode.auth" forKey:@"X-Apple-App-Info"];
-    [result setObject:self.loginImpl.clientInfoOverride forKey:@"X-MMe-Client-Info"];
-    
-    return result;
+    // Never this iPhone's under a Mac's name: without a server's identity, the
+    // request goes without one and Apple refuses it.
+    NSMutableDictionary *headers = [([[RPVAnisette shared] headers] ?: @{}) mutableCopy];
+    headers[@"X-Apple-App-Info"] = @"com.apple.gs.xcode.auth";
+    headers[@"X-MMe-Client-Info"] = RPVAnisette.clientInfo;
+    [headers addEntriesFromDictionary:RPVAnisette.machineHeaders];
+    return headers;
 }
 
 @end

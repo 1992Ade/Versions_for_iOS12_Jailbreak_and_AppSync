@@ -526,7 +526,13 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
                 @"svct": @"iCloud",
                 @"capp": @"Xcode",
             }.mutableCopy;
-            [clientData addEntriesFromDictionary:[self _anisetteData]];
+            NSDictionary *identity = [[RPVAnisette shared] headers];
+            if (!identity) {
+                // Not this iPhone's own identity under a Mac's name.
+                completionHandler([self createError:@"No anisette server answered. Nothing was sent to Apple with your account. Try again later." :RPVInternalLoginError], nil, nil, nil);
+                return;
+            }
+            [clientData addEntriesFromDictionary:identity];
             [clientData addEntriesFromDictionary:[self _deviceData]];
 
             ccsrp_const_gp_t gp = ccsrp_gp_rfc5054_2048();
@@ -585,21 +591,17 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
             
             NSDictionary *initialResponseStatus = [initResponse objectForKey:@"Status"];
 
-            // Two answers call for the same request again with other machine
-            // data: "synchronise this identity" (hsc 434, a new one), and
-            // "this identity is refused" (-29004), before the password counts.
-            int synchronisations = 0, refusals = 0;
+            // "Synchronise this identity" (hsc 434): a new identity's first
+            // sign-in, asked again once. Any other refusal ends the attempt.
+            int synchronisations = 0;
             while (YES) {
                 NSDictionary *machine = nil;
                 id resyncData = [initialResponseStatus objectForKey:@"X-Apple-I-MD-DATA"];
                 if ([resyncData isKindOfClass:NSData.class]) resyncData = [resyncData base64EncodedStringWithOptions:0];
                 if ([[initialResponseStatus objectForKey:@"hsc"] intValue] == 434 && [resyncData isKindOfClass:NSString.class]
-                    && synchronisations < 4) {
+                    && synchronisations < 1) {
                     synchronisations++;
                     machine = [[RPVAnisette shared] headersAfterResyncWithData:resyncData];
-                } else if ([[initialResponseStatus objectForKey:@"ec"] intValue] == -29004 && refusals < 3) {
-                    refusals++;
-                    machine = [[RPVAnisette shared] headersAfterRefusal];
                 }
                 if (!machine) break;
                 [clientData addEntriesFromDictionary:machine];
@@ -625,6 +627,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 
             if ([initialResponseStatus objectForKey:@"ec"] &&
                 [[initialResponseStatus objectForKey:@"ec"] intValue] != 0) {
+                if ([[initialResponseStatus objectForKey:@"ec"] intValue] == -29004) [[RPVAnisette shared] forgetRefusedIdentity];
                 // Error during request
                 NSError *responseError = [self createError:[initialResponseStatus objectForKey:@"em"]
                                                           :[[initialResponseStatus objectForKey:@"ec"] intValue]];

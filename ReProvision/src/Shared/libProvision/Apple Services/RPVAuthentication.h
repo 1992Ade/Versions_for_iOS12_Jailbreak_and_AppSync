@@ -29,13 +29,11 @@
 /**
  Requests a login code via direct AuthKit calls
  */
-- (void)fallback2FACodeRequest:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completionHandler;
 
 /**
  Authenticates with the Apple ID signed in on this device, through AuthKit
  (no password typed in ReProvision).
  */
-- (void)authenticateWithDeviceAccountPresentingViewController:(id)presentingViewController completion:(void(^)(NSError *error, NSString *userIdentity, NSString *gsToken))completion;
 
 - (NSDictionary*)appleIDHeadersForRequest:(NSURLRequest*)request;
 

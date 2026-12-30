@@ -12,13 +12,14 @@
 #import "RPVAccountFinalController.h"
 #import "RPVAccountChecker.h"
 #import "EEAppleServices.h"
-#import "RPVLoginFallbackImpl.h"
 
 @interface RPVAccountViewController ()
 
 @property (nonatomic, strong) NSArray *_interimTeamIDArray;
 @property (nonatomic, strong) NSURLCredential *credentials;
-@property (nonatomic, strong) UIButton *deviceAccountButton;
+@property (nonatomic, strong) UIButton *signInButton;
+@property (nonatomic, strong) UITextField *accountField;
+@property (nonatomic, strong) UITextField *secretField;
 @end
 
 @implementation RPVAccountViewController
@@ -31,7 +32,7 @@
     [self.passwordTextField addTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
     [self.emailTextField addTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
 
-    [self addDeviceAccountButton];
+    [self addSignInForm];
     
     // Handle colour
     
@@ -58,21 +59,6 @@
     // Dispose of any resources that can be recreated.
 }
 
-- (void)present2FAViewController {
-    [self performSegueWithIdentifier:@"present2FA" sender:nil];
-    
-    // Reset in case of a previous failure
-    self.titleLabel.text = @"Apple ID";
-    
-    if (@available(iOS 13.0, *)) {
-        self.titleLabel.textColor = [UIColor labelColor];
-    } else {
-        self.titleLabel.textColor = [UIColor blackColor];
-    }
-    
-    self.subtitleLabel.text = @"Sign in with your Apple ID";
-}
-
 - (void)presentTeamIDViewControllerIfNecessaryWithTeamIDs:(NSArray*)teamids credentials:(NSURLCredential*)credential {
     self._interimTeamIDArray = teamids;
     self.credentials = credential;
@@ -88,60 +74,75 @@
 }
 
 ////////////////////////////////////////////////////////
-// Apple ID of this device
+// Sign-in form
 ////////////////////////////////////////////////////////
 
-- (void)addDeviceAccountButton {
-    NSString *deviceUsername = [RPVLoginFallbackImpl deviceAccountUsername];
-    BOOL hasAccount = deviceUsername.length > 0;
+// One sign-in only. The previous version first had iOS sign in with this
+// iPhone's Apple ID, then signed in again as a Mac a few seconds later: Apple
+// may lock an account for less (a tester's was).
 
-    // The only way in is this device's Apple ID. The storyboard's old form has
-    // more than the two fields (their "Apple ID"/"Password" labels, a privacy
-    // note, a helper button) and none of those have outlets, so hide every
-    // label / text field / button already on screen, keeping only the title and
-    // subtitle, then build the device-account UI on top.
+static NSString *const kSignInDatesKey = @"RPVSignInDates";
+static const NSUInteger kSignInsPerDay = 3;
+
+- (void)addSignInForm {
     [self hideLegacyLoginViewsIn:self.view];
     self.navigationItem.rightBarButtonItem = nil;
 
-    self.titleLabel.text = @"Sign in to ReProvision";
     self.titleLabel.textAlignment = NSTextAlignmentCenter;
     self.subtitleLabel.numberOfLines = 0;
     self.subtitleLabel.textAlignment = NSTextAlignmentCenter;
-    self.subtitleLabel.text = hasAccount
-        ? [NSString stringWithFormat:@"ReProvision uses the Apple ID already signed in on this iPhone:\n%@\n\nTap below and confirm in Apple's own sign-in sheet. ReProvision never sees your password.", deviceUsername]
-        : @"No Apple ID is signed in on this iPhone.\n\nOpen Settings, sign in to iCloud with your Apple ID, then come back here.";
+    [self showFormTexts];
+
+    self.accountField = [self fieldWithPlaceholder:@"Apple ID (email)" secure:NO];
+    self.secretField = [self fieldWithPlaceholder:@"Password" secure:YES];
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.translatesAutoresizingMaskIntoConstraints = NO;
     button.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
-    button.titleLabel.numberOfLines = 0;
-    button.titleLabel.textAlignment = NSTextAlignmentCenter;
     button.layer.cornerRadius = 10;
-    button.contentEdgeInsets = UIEdgeInsetsMake(12, 20, 12, 20);
-    if (@available(iOS 13.0, *)) {
-        button.backgroundColor = [UIColor systemBlueColor];
-        [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    } else {
-        button.backgroundColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
-        [button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    }
-    [button setTitle:(hasAccount ? @"Use this iPhone's Apple ID" : @"Open Settings") forState:UIControlStateNormal];
-    [button addTarget:self
-              action:(hasAccount ? @selector(didTapDeviceAccountButton:) : @selector(openSettings))
-    forControlEvents:UIControlEventTouchUpInside];
+    button.backgroundColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
+    [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    [button setTitle:@"Sign In" forState:UIControlStateNormal];
+    [button addTarget:self action:@selector(didTapSignIn:) forControlEvents:UIControlEventTouchUpInside];
+    self.signInButton = button;
 
-    [self.view addSubview:button];
+    UIStackView *form = [[UIStackView alloc] initWithArrangedSubviews:@[self.accountField, self.secretField, button]];
+    form.axis = UILayoutConstraintAxisVertical;
+    form.spacing = 12;
+    form.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:form];
     [NSLayoutConstraint activateConstraints:@[
-        [button.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [button.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:28],
-        [button.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:32],
-        [button.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-32]
+        [form.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:20],
+        [form.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:24],
+        [form.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-24],
+        [self.accountField.heightAnchor constraintEqualToConstant:44],
+        [self.secretField.heightAnchor constraintEqualToConstant:44],
+        [button.heightAnchor constraintEqualToConstant:46],
     ]];
-    self.deviceAccountButton = button;
 }
 
-// Hides the storyboard's old login views (field labels, text fields, the
-// privacy note, helper buttons), keeping only titleLabel and subtitleLabel.
+- (void)showFormTexts {
+    self.titleLabel.text = @"Sign In";
+    if (@available(iOS 13.0, *)) {
+        self.titleLabel.textColor = UIColor.labelColor;
+    } else {
+        self.titleLabel.textColor = UIColor.blackColor;
+    }
+    self.subtitleLabel.text = @"Use a secondary Apple ID made for signing apps, not your main one: Apple can lock an account that signs in this way.";
+}
+
+- (UITextField *)fieldWithPlaceholder:(NSString *)placeholder secure:(BOOL)secure {
+    UITextField *field = [UITextField new];
+    field.placeholder = placeholder;
+    field.secureTextEntry = secure;
+    field.borderStyle = UITextBorderStyleRoundedRect;
+    field.autocorrectionType = UITextAutocorrectionTypeNo;
+    field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    field.spellCheckingType = UITextSpellCheckingTypeNo;
+    field.keyboardType = secure ? UIKeyboardTypeDefault : UIKeyboardTypeEmailAddress;
+    return field;
+}
+
+// Hides the storyboard's old login views, keeping the title and subtitle.
 - (void)hideLegacyLoginViewsIn:(UIView *)view {
     for (UIView *sub in view.subviews) {
         if (sub == self.titleLabel || sub == self.subtitleLabel) continue;
@@ -155,30 +156,41 @@
     }
 }
 
-- (void)openSettings {
-    NSURL *url = [NSURL URLWithString:UIApplicationOpenSettingsURLString];
-    if ([[UIApplication sharedApplication] canOpenURL:url]) {
-        [[UIApplication sharedApplication] openURL:url options:@{} completionHandler:nil];
-    }
+/// The sign-ins of the last 24 hours.
+- (NSArray<NSDate *> *)recentSignIns {
+    NSArray *dates = [NSUserDefaults.standardUserDefaults arrayForKey:kSignInDatesKey] ?: @[];
+    return [dates filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDate *date, NSDictionary *bindings) {
+        return -date.timeIntervalSinceNow < 24 * 3600;
+    }]];
 }
 
-- (void)didTapDeviceAccountButton:(id)sender {
-    // iOS shows its own sign-in sheet (password, 2FA) with the account
-    // prefilled, then hands the result to the normal login. ReProvision's own
-    // screen never asks for the password.
+- (void)didTapSignIn:(id)sender {
+    NSString *account = [self.accountField.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSString *password = self.secretField.text;
+    if (!account.length || !password.length) return;
     [self.view endEditing:YES];
-    self.deviceAccountButton.enabled = NO;
 
-    UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-    spinner.hidesWhenStopped = YES;
-    [spinner startAnimating];
-    [self.navigationItem setRightBarButtonItem:[[UIBarButtonItem alloc] initWithCustomView:spinner]];
+    if ([self recentSignIns].count >= kSignInsPerDay) {
+        [self changeUIToIncorrectStatus:@"3 sign-ins in the last 24 hours. Wait until tomorrow: more attempts could make Apple lock this account."];
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Is this a secondary Apple ID?"
+        message:[NSString stringWithFormat:@"%@\n\nReProvision signs in as a Mac, with an identity made by a public server. Apple can lock the account and ask for a new password. Don't use the account of your iCloud, purchases or devices.", account]
+        preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        [self signInWithAccount:account password:password];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
 
-    [[RPVAccountChecker sharedInstance] checkDeviceAccountPresentingViewController:self withCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential *credentials) {
+- (void)signInWithAccount:(NSString *)account password:(NSString *)password {
+    [NSUserDefaults.standardUserDefaults setObject:[[self recentSignIns] arrayByAddingObject:NSDate.date] forKey:kSignInDatesKey];
+    [self showFormTexts];
+    [self setWaiting:YES];
+    [[RPVAccountChecker sharedInstance] checkUsername:account withPassword:password andCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential *credentials) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            self.deviceAccountButton.enabled = YES;
-            [self.navigationItem setRightBarButtonItem:nil];
-
+            [self setWaiting:NO];
             if (teamIDArray && credentials) {
                 [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credentials];
             } else if ([resultCode isEqualToString:@"appSpecificRequired"]) {
@@ -195,7 +207,7 @@
 ////////////////////////////////////////////////////////
 
 - (void)setWaiting:(BOOL)waiting {
-    self.deviceAccountButton.enabled = !waiting;
+    self.signInButton.enabled = !waiting;
     if (!waiting) {
         [self.navigationItem setRightBarButtonItem:nil];
         return;
@@ -266,46 +278,8 @@
     }];
 }
 
-- (IBAction)didTapConfirmButton:(id)sender {
-    // Check with Apple whether this email/password combo is correct.
-    //  -- from output status, handle. i.e., segue to 2FA, show incorrect, or success handler.
-    
-    // Set right bar item to a spinning wheel
-    UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-    spinner.hidesWhenStopped = YES;
-    if (@available(iOS 13.0, *)) {
-        spinner.color = [UIColor labelColor];
-    }
-    [spinner startAnimating];
-    
-    [self.navigationItem setRightBarButtonItem:[[UIBarButtonItem alloc] initWithCustomView:spinner]];
-    
-    [[RPVAccountChecker sharedInstance] checkUsername:self.emailTextField.text withPassword:self.passwordTextField.text andCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential* credentials) {
-       
-        if (teamIDArray) {
-            // Handle the Team ID array. If one element, no worries. Otherwise we need to ask the user
-            // which team to use.
-            
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credentials];
-            });
-            
-        } else if ([resultCode isEqualToString:@"appSpecificRequired"]) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self present2FAViewController];
-            });
-        } else {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self changeUIToIncorrectStatus:failureReason];
-            });
-        }
-        
-        // Stop using a spinner.
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.navigationItem setRightBarButtonItem:self.confirmButtonItem];
-        });
-    }];
-}
+// The storyboard's old button, no longer shown.
+- (IBAction)didTapConfirmButton:(id)sender {}
 
 - (void)changeUIToIncorrectStatus:(NSString*)statusString {
     self.titleLabel.text = @"Failure";
@@ -313,9 +287,7 @@
     
     self.subtitleLabel.text = statusString != nil ? statusString : @"Unknown error";
     
-    // Reset password field
-    self.passwordTextField.text = @"";
-    [self.passwordTextField becomeFirstResponder];
+    self.secretField.text = @"";
     
     // And disable button
     self.confirmButtonItem.enabled = NO;

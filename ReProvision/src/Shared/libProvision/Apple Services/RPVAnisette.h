@@ -45,8 +45,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable NSDictionary<NSString *, NSString *> *)headersAfterResyncWithData:(NSString *)data;
 
 /// Apple refused this identity at sign-in (-29004) and never takes it again:
-/// forgets it and provisions another, on the next server.
-- (nullable NSDictionary<NSString *, NSString *> *)headersAfterRefusal;
+/// the next sign-in makes another, on the next server.
+- (void)forgetRefusedIdentity;
 
 @end
 

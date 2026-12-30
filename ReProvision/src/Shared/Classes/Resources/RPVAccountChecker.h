@@ -17,12 +17,10 @@
 - (void)requestLoginCodeWithCompletionHandler:(void (^)(NSError *error))completion;
 - (void)requestTextMessageCodeWithCompletionHandler:(void (^)(NSError *error))completion;
 
-- (void)request2FAFallbackWithCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler;
 
 - (void)validateLoginCode:(NSString*)code withCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler;
 
 // Signs in with the Apple ID of this device (no password typed in ReProvision).
-- (void)checkDeviceAccountPresentingViewController:(id)presentingViewController withCompletionHandler:(void (^)(NSString*, NSString*, NSArray*, NSURLCredential*))completionHandler;
 
 - (void)registerCurrentDeviceForTeamID:(NSString*)teamID withIdentity:(NSString*)username gsToken:(NSString*)password andCompletionHandler:(void (^)(NSError*))completionHandler;
 

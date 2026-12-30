@@ -81,19 +81,7 @@
 
 - (IBAction)didTapFallbackButton:(id)sender {
     
-    [[RPVAccountChecker sharedInstance] request2FAFallbackWithCompletionHandler:^(NSString *failureReason, NSString *resultCode, NSArray *teamIDArray, NSURLCredential *credential) {
-        
-        if (teamIDArray) {
-            // Present the Team ID controller if necessary!
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self presentTeamIDViewControllerIfNecessaryWithTeamIDs:teamIDArray credentials:credential];
-            });
-        } else {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [self changeUIToIncorrectStatus:failureReason];
-            });
-        }
-    }];
+    // No longer used: the code is asked on the sign-in screen.
 }
 
 - (void)changeUIToIncorrectStatus:(NSString*)statusString {

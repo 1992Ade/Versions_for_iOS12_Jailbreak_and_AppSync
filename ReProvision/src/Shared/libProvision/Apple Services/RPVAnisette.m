@@ -323,17 +323,16 @@ static void AnisetteLog(NSString *format, ...) {
 
 + (void)log:(NSString *)step { AnisetteLog(@"%@", step); }
 
-- (nullable NSDictionary<NSString *, NSString *> *)headersAfterRefusal {
+- (void)forgetRefusedIdentity {
     @synchronized (self) {
         NSString *server = [self savedState][@"server"];
-        AnisetteLog(@"Apple refused the identity from %@ (-29004): making another", server);
+        AnisetteLog(@"Apple refused the identity from %@ (-29004): the next sign-in makes another", server);
         if (server) {
             [self.refusedServers removeObject:server];
             [self.refusedServers addObject:server];
         }
         [SAMKeychain deletePasswordForService:kKeychainService account:kKeychainAccount];
         self.cached = nil;
-        return [self headers];
     }
 }
 
@@ -369,7 +368,7 @@ static void AnisetteLog(NSString *format, ...) {
                 return headers;
             }
         }
-        AnisetteLog(@"no server answered: this device's own identity is used");
+        AnisetteLog(@"no server answered");
         return nil;
     }
 }
