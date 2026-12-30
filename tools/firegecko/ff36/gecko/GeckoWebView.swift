@@ -79,6 +79,7 @@ class GeckoWebView: UIView {
     private let geckoView = GeckoView(frame: .zero)
     private var pullToRefresh: GeckoPullToRefresh?
     private var keyboardAvoidance: GeckoKeyboardAvoidance?
+    private lazy var cover = GeckoPageCover(page: geckoView, in: self)
     private var sessionState: GeckoSessionState?
     private var isSecure = true
     private var pendingWindowId: String?
@@ -220,6 +221,9 @@ class GeckoWebView: UIView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         openSessionIfNeeded()
+        // Gecko's view is transparent: without this, the black window shows
+        // wherever the page isn't drawn yet.
+        backgroundColor = UIColor.theme.browser.background
         geckoSession.setActive(window != nil)
         if window != nil { geckoSession.setFocused(true) }
         if window != nil { GeckoRuntimePreferences.matchIdentity(desktop: prefersDesktopSite) }
@@ -459,6 +463,9 @@ class GeckoWebView: UIView {
         guard let newURL = URL(string: string) else { return }
         if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
         url = newURL
+        if ["http", "https"].contains(newURL.scheme?.lowercased() ?? "") {
+            cover.pageCommitted(host: newURL.host ?? "?")
+        }
         geckoNavigationDelegate?.geckoWebView(self, didCommit: newURL)
         // From Gecko's first about:blank, the home stand-in is a jump within
         // the same page: Gecko reports no page start or stop for it.
@@ -470,17 +477,21 @@ class GeckoWebView: UIView {
         webAppManifest = nil
         isLoading = true
         estimatedProgress = 0.1
-        // Navigations Gecko doesn't ask about (some links, redirects, history)
-        // still get the new site's identity, at least for what the page reads
-        // and loads from here on.
+        // Links get the new site's identity before their request
+        // (onPreNavigation); this is for what doesn't go through there
+        // (history): at least what the page reads and loads from here on.
         if let url = URL(string: string) { applyWebsiteMode(for: url) }
         if isPopup { GeckoDiagnostics.log("popup", "start \(string.prefix(160))") }
+        if string.hasPrefix("http") {
+            cover.pageStarted(picture: ["http", "https"].contains(url?.scheme?.lowercased() ?? ""))
+        }
         geckoNavigationDelegate?.geckoWebView(self, didStartLoading: URL(string: string))
     }
 
     fileprivate func onPageStop(_ success: Bool) {
         estimatedProgress = 1
         isLoading = false
+        cover.pageStopped()
         geckoNavigationDelegate?.geckoWebView(self, didFinishLoading: success)
     }
 
@@ -605,7 +616,16 @@ class GeckoWebView: UIView {
         geckoNavigationDelegate?.geckoWebViewDidClose(self)
     }
 
+    fileprivate func onFirstPaint() { cover.pagePainted() }
+
+    /// The request of a link carried the identity of the page it was on: from
+    /// Google's results (Chrome for Android's), a site was asked for as Chrome,
+    /// then read Firefox for iPhone in the page. Bot protections see that.
+    fileprivate func prepareIdentity(for url: URL) { applyWebsiteMode(for: url) }
+
     fileprivate func onCrash() {
+        GeckoDiagnostics.log("crash", GeckoDiagnostics.short(url))
+        cover.pageStopped()
         geckoNavigationDelegate?.geckoWebViewContentProcessDidTerminate(self)
     }
 
@@ -662,7 +682,12 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
     /// before Gecko tries to load them, instead of in onLoadRequest.
     func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
-        // Only links to other apps; Firefox's own pages (internal://) and
+        // Asked for the page itself only, before its request leaves.
+        if scheme == "http" || scheme == "https", let url = URL(string: request.uri) {
+            await MainActor.run { [weak self] in self?.owner?.prepareIdentity(for: url) }
+            return .allow
+        }
+        // Then only links to other apps; Firefox's own pages (internal://) and
         // Gecko's schemes load as usual.
         guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
@@ -732,6 +757,10 @@ private final class GeckoWebViewEventHandler: NavigationDelegate, ProgressDelega
 
     func onFullScreen(session: GeckoSession, fullScreen: Bool) {
         onMain { $0.onFullScreen(fullScreen) }
+    }
+
+    func onFirstContentfulPaint(session: GeckoSession) {
+        onMain { $0.onFirstPaint() }
     }
 
     func onCrash(session: GeckoSession) {

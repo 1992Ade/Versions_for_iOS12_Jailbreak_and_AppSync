@@ -224,6 +224,9 @@ final class BrowserTab: UIView {
         }
     }
 
+    /// Before the request of a link (see GeckoWebView.prepareIdentity).
+    fileprivate func prepareIdentity(for url: URL) { applyWebsiteMode(for: url) }
+
     fileprivate func applyWebsiteMode(for url: URL?) {
         guard let url, ["http", "https", "moz-extension"].contains(url.scheme?.lowercased() ?? "") else { return }
         let mode = GeckoWebsiteMode.setting(for: url, desktop: prefersDesktopSite)
@@ -454,6 +457,11 @@ private final class BrowserTabEventHandler: NavigationDelegate, ProgressDelegate
     /// Links to other apps (tg://, intent://…) arrive here before Gecko tries them.
     func onPreNavigation(session: GeckoSession, request: LoadRequest) async -> AllowOrDeny {
         let scheme = URL(string: request.uri)?.scheme?.lowercased() ?? ""
+        // Asked for the page itself only, before its request leaves.
+        if scheme == "http" || scheme == "https", let url = URL(string: request.uri) {
+            await MainActor.run { [weak self] in self?.owner?.prepareIdentity(for: url) }
+            return .allow
+        }
         guard !Self.browserSchemes.contains(scheme) else { return .allow }
         guard let owner = await MainActor.run(body: { [weak self] in self?.owner }) else { return .allow }
         return await owner.decidePolicy(for: request)
