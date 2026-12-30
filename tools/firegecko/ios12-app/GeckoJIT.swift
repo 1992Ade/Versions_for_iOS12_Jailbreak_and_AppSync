@@ -58,6 +58,9 @@ final class GeckoJIT: @unchecked Sendable {
         guard isNew else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let enabled = self.attach(pid: pid)
+            // Without it, pages run slower and have no WebAssembly, which
+            // some bot protections test.
+            FGBreadcrumb("JIT for page process \(pid): \(enabled ? "on" : "OFF")")
             self.lock.lock()
             if !enabled { self.isJITLessModeActive = true }
             ReportJITStatusForChild(pid, enabled, info)
