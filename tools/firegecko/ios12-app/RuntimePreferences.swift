@@ -56,8 +56,9 @@ enum GeckoRuntimePreferences {
 
     /// Low-RAM tuning (≤ ~1.5 GB): keep memory down and discard aggressively.
     private static let lowMemoryTuning: [String: Any] = [
-        // No spare/extra content process, and only one for all tabs.
-        "dom.ipc.keepProcessesAlive.web": 0,
+        // One content process for all tabs, kept when the last page closes:
+        // starting another takes an iPhone 5s seconds, with a blank screen.
+        "dom.ipc.keepProcessesAlive.web": 1,
         "dom.ipc.processCount": 1,
         // Don't keep whole rendered pages in memory for back/forward.
         "browser.sessionhistory.max_total_viewers": 0,
