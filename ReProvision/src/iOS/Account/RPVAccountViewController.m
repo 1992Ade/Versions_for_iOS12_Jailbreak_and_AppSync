@@ -13,7 +13,7 @@
 #import "RPVAccountChecker.h"
 #import "EEAppleServices.h"
 
-@interface RPVAccountViewController ()
+@interface RPVAccountViewController () <UITextFieldDelegate>
 
 @property (nonatomic, strong) NSArray *_interimTeamIDArray;
 @property (nonatomic, strong) NSURLCredential *credentials;
@@ -118,6 +118,38 @@ static const NSUInteger kSignInsPerDay = 3;
         [self.secretField.heightAnchor constraintEqualToConstant:44],
         [button.heightAnchor constraintEqualToConstant:46],
     ]];
+
+    // On a small screen (iPhone 5s) the keyboard covers the button: it can also
+    // be sent from the keyboard, which a tap elsewhere puts away.
+    self.accountField.returnKeyType = UIReturnKeyNext;
+    self.secretField.returnKeyType = UIReturnKeyGo;
+    UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, 320, 44)];
+    bar.items = @[
+        [[UIBarButtonItem alloc] initWithTitle:@"Hide Keyboard" style:UIBarButtonItemStylePlain target:self action:@selector(hideKeyboard)],
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],
+        [[UIBarButtonItem alloc] initWithTitle:@"Sign In" style:UIBarButtonItemStyleDone target:self action:@selector(didTapSignIn:)],
+    ];
+    [bar sizeToFit];
+    for (UITextField *field in @[self.accountField, self.secretField]) {
+        field.delegate = self;
+        field.inputAccessoryView = bar;
+    }
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard)];
+    tap.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:tap];
+}
+
+- (void)hideKeyboard {
+    [self.view endEditing:YES];
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+    if (field == self.accountField) {
+        [self.secretField becomeFirstResponder];
+    } else if (self.signInButton.enabled) {
+        [self didTapSignIn:field];
+    }
+    return NO;
 }
 
 - (void)showFormTexts {
@@ -167,7 +199,7 @@ static const NSUInteger kSignInsPerDay = 3;
 - (void)didTapSignIn:(id)sender {
     NSString *account = [self.accountField.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
     NSString *password = self.secretField.text;
-    if (!account.length || !password.length) return;
+    if (!account.length || !password.length || !self.signInButton.enabled) return;
     [self.view endEditing:YES];
 
     if ([self recentSignIns].count >= kSignInsPerDay) {
