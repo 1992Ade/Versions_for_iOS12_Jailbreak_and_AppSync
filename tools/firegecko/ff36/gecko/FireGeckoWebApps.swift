@@ -130,13 +130,14 @@ extension BrowserViewController: WebAppHost {
     /// From a web app's Home Screen icon (`firegecko-webapp://open?id=…`).
     func openWebApp(id: String) {
         guard let app = WebAppStore.shared.apps[id] else { return }
+        WebAppReturn.shared.webAppOpened()
         if let current = presentedViewController as? WebAppViewController {
             if current.app.id == id { return }
             current.dismiss(animated: false)
         } else if presentedViewController != nil {
             dismiss(animated: false)
         }
-        let controller = WebAppViewController(app: app)
+        let controller = WebAppReturn.shared.takeKept(id: id) ?? WebAppViewController(app: app)
         controller.browser = self
         present(controller, animated: false)
     }
@@ -148,6 +149,102 @@ extension BrowserViewController: WebAppHost {
             .queryItems?.first(where: { $0.name == "id" })?.value
         if let id { BrowserViewController.foregroundBVC().openWebApp(id: id) }
         return true
+    }
+}
+
+/// What FireGecko shows when it comes back after a web app, as in 15+: the web
+/// app if its icon was used or the device was only locked, else the browser.
+///
+/// iOS shows the last picture of the app until it answers, which takes seconds
+/// when it has to start again: leaving a web app, that picture is a plain one,
+/// or the web app would seem to open each time instead of the browser.
+@MainActor
+final class WebAppReturn {
+    static let shared = WebAppReturn()
+
+    private var cover: UIView?
+    private var wentToBackground = false
+    private var backgroundDate = Date.distantPast
+    private var locked = false
+    private var lastOpen = Date.distantPast
+    /// The last web app left, as it was (one only: memory).
+    private var kept: WebAppViewController?
+
+    private init() {
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), nil,
+            { _, _, _, _, _ in
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated { WebAppReturn.shared.deviceDidLock() }
+                }
+            },
+            "com.apple.springboard.lockcomplete" as CFString, nil, .deliverImmediately)
+    }
+
+    private var shown: WebAppViewController? {
+        BrowserViewController.foregroundBVC().presentedViewController as? WebAppViewController
+    }
+
+    private func deviceDidLock() {
+        guard shown != nil else { return }
+        // Locking puts the app in the background at the same moment. Later, the
+        // web app had already been left (often told only on coming back).
+        if wentToBackground, Date().timeIntervalSince(backgroundDate) > 2 { return }
+        locked = true
+    }
+
+    func webAppOpened() {
+        lastOpen = Date()
+        uncover()
+    }
+
+    func takeKept(id: String) -> WebAppViewController? {
+        defer { kept = nil }
+        return kept?.app.id == id ? kept : nil
+    }
+
+    func memoryWarning() { kept = nil }
+
+    /// iOS takes the picture right after this.
+    func didEnterBackground() {
+        guard let window = shown?.view.window else { return }
+        wentToBackground = true
+        backgroundDate = Date()
+        uncover()
+        let cover = UIView(frame: window.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = UIColor.theme.browser.background
+        window.addSubview(cover)
+        self.cover = cover
+    }
+
+    /// Only a return from the background counts: the password sheet, Control
+    /// Center or a call make the app inactive without leaving it.
+    func didBecomeActive() {
+        guard wentToBackground else { return }
+        wentToBackground = false
+        // The web app's link or the end of a lock may come just after.
+        DispatchQueue.main.asyncAfter(deadline: .now() + (locked ? 0 : 0.25)) {
+            MainActor.assumeIsolated { self.settle() }
+        }
+    }
+
+    private func settle() {
+        defer {
+            locked = false
+            uncover()
+        }
+        // With a sign-in window open, the web app stays: closing it would lose
+        // the sign-in (a code read in another app).
+        guard !locked, Date().timeIntervalSince(lastOpen) > 1.5,
+              let webApp = shown, webApp.presentedViewController == nil else { return }
+        kept = webApp
+        webApp.dismiss(animated: false)
+    }
+
+    private func uncover() {
+        cover?.removeFromSuperview()
+        cover = nil
     }
 }
 

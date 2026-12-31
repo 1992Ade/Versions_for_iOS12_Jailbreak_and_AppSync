@@ -44,7 +44,7 @@ enum GeckoRuntimePreferences {
         GeckoRuntime.setDefaultPrefs(webGLIdentity)
         GeckoRuntime.setDefaultPrefs(standardTrackingProtection)
 
-        // Devices with little RAM (iPhone 5s/6/SE1: 1 GB) get killed by iOS when
+        // Devices with little RAM (iPhone 5s, 6, 6 Plus: 1 GB) get killed by iOS when
         // a heavy page's memory grows. Make Gecko hold far less and let go
         // sooner, so a heavy page is trimmed (or its content process cut) before
         // iOS kills the whole app. Applied after mobileTuning so it wins.

@@ -27,10 +27,12 @@ enum FireGeckoStartup {
         // JIT for content processes through the bundled ptrace helper when the
         // app runs unsandboxed; otherwise each content process runs without JIT.
         GeckoJIT.shared.start()
+        MainActor.assumeIsolated { PageMemory.shared.start() }
         memoryObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
         ) { _ in
             GeckoRuntime.applicationDidReceiveMemoryWarning()
+            MainActor.assumeIsolated { WebAppReturn.shared.memoryWarning() }
         }
     }
 
@@ -54,8 +56,15 @@ enum FireGeckoStartup {
                         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { logScreen("after \(delay) s") }
                     }
                 }
-                if name == UIApplication.didBecomeActiveNotification { logScreen("active") }
-                if name == UIApplication.didEnterBackgroundNotification { FGCrashCatcherMarkCleanExit() }
+                if name == UIApplication.didBecomeActiveNotification {
+                    logScreen("active")
+                    MainActor.assumeIsolated { WebAppReturn.shared.didBecomeActive() }
+                }
+                if name == UIApplication.didEnterBackgroundNotification {
+                    MainActor.assumeIsolated { WebAppReturn.shared.didEnterBackground() }
+                    releaseProfileLock()
+                    FGCrashCatcherMarkCleanExit()
+                }
             })
         }
     }
@@ -102,6 +111,31 @@ enum FireGeckoStartup {
     }
 
     /// Without a sandbox (jailbreak, iOS < 14), Gecko's profile goes in Caches.
+    /// iOS 12 and 13: Gecko's profile is outside the app's container, and iOS
+    /// kills an app suspended while it holds a lock on such a file
+    /// (0xdead10cc). Gecko locks `.parentlock` for as long as it runs: each
+    /// time FireGecko was left, it was killed, and started from nothing the
+    /// next time. The lock only keeps a second copy off the profile, which iOS
+    /// never starts. It is a POSIX lock: any descriptor of ours releases it.
+    private static func releaseProfileLock() {
+        guard let folder = getenv("MOZ_APP_DATA").map({ String(cString: $0) }) else { return }
+        for profile in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] {
+            let path = "\(folder)/\(profile)/.parentlock"
+            guard FileManager.default.fileExists(atPath: path) else { continue }
+            let file = Darwin.open(path, O_RDWR)
+            guard file >= 0 else {
+                FGBreadcrumb("profile lock not released: \(errno)")
+                continue
+            }
+            var unlock = flock()
+            unlock.l_type = Int16(F_UNLCK)
+            unlock.l_whence = Int16(SEEK_SET)
+            let released = fcntl(file, F_SETLK, &unlock) == 0
+            Darwin.close(file)
+            FGBreadcrumb("profile lock released: \(released)")
+        }
+    }
+
     private static func configureUnsandboxedAppDataDirectories() {
         guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
               let bundleIdentifier = Bundle.main.bundleIdentifier else { return }

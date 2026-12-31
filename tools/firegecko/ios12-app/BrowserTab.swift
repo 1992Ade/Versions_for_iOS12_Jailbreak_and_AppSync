@@ -130,6 +130,9 @@ final class BrowserTab: UIView {
     /// GeckoWebView.restorePage).
     private var needsRestore = false
     private var recentLosses: [Date] = []
+    /// The page being opened again: the new window starts on about:blank,
+    /// which must not replace it.
+    private var lostURL: URL?
 
     @objc private func applicationDidBecomeActive() {
         if needsRestore, window != nil { restorePage() }
@@ -137,8 +140,9 @@ final class BrowserTab: UIView {
 
     private func restorePage() {
         guard needsRestore, UIApplication.shared.applicationState != .background,
-              let url = currentOrRequestedURL else { return }
+              let url = lostURL ?? currentOrRequestedURL else { return }
         needsRestore = false
+        lostURL = url
         session.close()
         openSessionIfNeeded()
         session.setActive(window != nil)
@@ -309,6 +313,10 @@ final class BrowserTab: UIView {
 
     fileprivate func onLocationChange(_ string: String?) {
         guard let string, let newURL = URL(string: string) else { return }
+        if lostURL != nil {
+            if string == "about:blank" { return }
+            lostURL = nil
+        }
         if isPopup, url?.absoluteString != string { GeckoDiagnostics.log("popup", "location \(string.prefix(160))") }
         url = newURL
         requestedURL = nil
