@@ -18,7 +18,9 @@ PACKAGES = {
     # Free tweak: https://computershik73.github.io/repo/
     "ru.computershik.storeauthfix": "#2-add-our-repo",
 }
-SOURCE = "https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/"
+# Not the github.io address: Sileo adds the address its Canister service sends back, in
+# lower case, and GitHub Pages answers 404 to it. This one works in any case.
+SOURCE = "https://raw.githubusercontent.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/apt/"
 PAGE = "https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync"
 source, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 
@@ -75,7 +77,7 @@ shutil.copyfile(pathlib.Path(__file__).resolve().parents[2] / "docs/icons/trollb
 <p>ReProvision Omnisette, AppSync Unified (Karen/akemin-dayo, GPLv3) and StoreAuthFix (computershik), for rootful iOS 12.</p>
 <p>On the iPhone, tap your package manager to add the source:</p>
 <p><a href="sileo://source/{SOURCE}">Add to Sileo</a> &nbsp;·&nbsp; <a href="zbra://sources/add/{SOURCE}">Add to Zebra</a></p>
-<p>Or copy this address. Capital letters matter:</p>
+<p>Or add this address (not this page's own):</p>
 <p><code style="word-break:break-all">{SOURCE}</code></p>
 <p><a href="{PAGE}">What it contains, and how to use it</a></p>
 </body></html>

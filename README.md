@@ -118,11 +118,11 @@ Safari and tap **Add to Sileo** or **Add to Zebra**:
 
 **[https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)**
 
-Or copy this address into *Sources → +*. Copy it rather than typing it:
-**capital letters matter**.
+Or add this address in *Sources → +* (it isn't the page's own address, which Sileo
+can't use):
 
 ```
-https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/
+https://raw.githubusercontent.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/apt/
 ```
 
 It is for **rootful** iOS 12 jailbreaks (Amethyst, unc0ver), not for rootless or
