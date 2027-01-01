@@ -8,8 +8,9 @@ and installing an app. Automatic re-signing and the packages for iOS 15 and late
 are not tested yet.
 
 > [!WARNING]
-> **Use a secondary Apple ID, never your main one.** Apple locked a tester's
-> account. The app allows 3 sign-ins a day; don't insist after a refusal.
+> **Preferably use a secondary Apple ID.** Your main one works too, but Apple once
+> locked a tester's account with an early version: a password change unlocked it, and
+> the same account has worked since. The app allows 3 sign-ins a day; don't insist after a refusal.
 
 ## What changes
 
