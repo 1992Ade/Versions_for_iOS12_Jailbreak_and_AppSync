@@ -296,9 +296,9 @@ jobs:
           }
           fetch_build ff36.yml main FireGecko-iOS12-Jailbreak-AppSync.ipa 'FireGecko-*.ipa' "FireGecko (iOS 12)"
           fetch_build viper-ios12.yml main viper-player-ios12 'ViPER-Player-*.ipa' "ViPER Player (iOS 12)"
-          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-deb 'ReProvision-Omnisette-*.deb' "ReProvision Omnisette (use a secondary Apple ID: Apple can lock the account)"
-          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-rootless-deb 'ReProvision-Omnisette-rootless_*.deb' "ReProvision Omnisette for rootless jailbreaks, iOS 15+ (not tested, not for iOS 12 — use a secondary Apple ID: Apple can lock the account)"
-          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-roothide-deb 'ReProvision-Omnisette-roothide_*.deb' "ReProvision Omnisette for RootHide, iOS 15+ (not tested, not for iOS 12 — use a secondary Apple ID: Apple can lock the account)"
+          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-deb 'ReProvision-Omnisette-*.deb' "ReProvision Omnisette (preferably with a secondary Apple ID)"
+          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-rootless-deb 'ReProvision-Omnisette-rootless_*.deb' "ReProvision Omnisette for rootless jailbreaks, iOS 15+ (not tested, not for iOS 12 — preferably with a secondary Apple ID)"
+          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-roothide-deb 'ReProvision-Omnisette-roothide_*.deb' "ReProvision Omnisette for RootHide, iOS 15+ (not tested, not for iOS 12 — preferably with a secondary Apple ID)"
 
           # Free Grind Retro — latest release of its own repository
           if gh release download --repo 1992Ade/freegrindretro \

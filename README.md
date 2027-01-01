@@ -93,7 +93,7 @@ again after a reboot.
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
 - **From the iPhone: [ReProvision Omnisette](#reprovision-omnisette)**, our fork of
-  ReProvision Reborn. It signs in with a **secondary** free Apple ID, then signs
+  ReProvision Reborn. It signs in with a free Apple ID (preferably a secondary one), then signs
   and installs `Amethyst.ipa` on the device: open the file with ReProvision (from
   Filza, for example) and tap **INSTALL**. Tested on an iPhone 5s with iOS 12.5.8
   (January 2027). Amethyst weighs 116 MB: keep the screen on. Sign it again before
@@ -188,7 +188,7 @@ when we can copy it; otherwise, add their repo in your package manager:
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. **Secondary Apple ID only**, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
+| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. Preferably with a secondary Apple ID, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
 | **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
@@ -427,8 +427,9 @@ re-signing before the 7 days, and the packages for iOS 15 and later, are not tes
 yet.
 
 > [!WARNING]
-> **Use a secondary Apple ID, never your main one.** Apple locked a tester's
-> account. Don't insist after a refusal: the app allows 3 sign-ins a day.
+> **Preferably use a secondary Apple ID.** Your main one works too, but Apple once
+> locked a tester's account with an early version: a password change unlocked it, and
+> the same account has worked since. Don't insist after a refusal: the app allows 3 sign-ins a day.
 
 - **Files**, installed with Sileo or Zebra:
   - `ReProvision-Omnisette-iOS12.deb`: iOS 12 (rootful);
