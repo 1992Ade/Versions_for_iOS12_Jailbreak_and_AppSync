@@ -437,3 +437,23 @@ jobs:
               --title "iOS 12 versions (jailbreak + AppSync)" \
               --notes-file /tmp/notes.md --latest
           fi
+
+      # The package source for Sileo and Zebra: the `apt` branch, one commit
+      # replaced each time (no old packages kept), served by GitHub Pages.
+      - name: Update the package source
+        run: |
+          set -euo pipefail
+          python3 tools/apt-repo/make-apt-repo.py dist /tmp/apt-repo
+          if git fetch -q --depth 1 origin apt && git show FETCH_HEAD:Packages | cmp -s - /tmp/apt-repo/Packages; then
+            echo "Same packages: nothing to update."
+            exit 0
+          fi
+          remote=$(git remote get-url origin)
+          auth=$(git config --get http.https://github.com/.extraheader || true)
+          cd /tmp/apt-repo
+          git init -q -b apt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Package source: $(sed -n 's/^Version: //p' Packages | tr '\n' ' ')"
+          git -c http.https://github.com/.extraheader="$auth" push -q -f "$remote" apt
