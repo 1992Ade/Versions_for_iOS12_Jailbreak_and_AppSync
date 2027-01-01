@@ -110,20 +110,39 @@ again after a reboot.
   does this needs a more recent iOS.
 - A paid Apple developer account signs for one year.
 
-## 2. Get the App Store back (StoreAuthFix)
+## 2. Add our repo
+
+One repo holds the packages this guide needs on iOS 12: **AppSync Unified**,
+**StoreAuthFix** and **ReProvision Omnisette**. On the iPhone, open this page in
+Safari and tap **Add to Sileo** or **Add to Zebra**:
+
+**[https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)**
+
+Or copy this address into *Sources → +*. Copy it rather than typing it:
+**capital letters matter**.
+
+```
+https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/
+```
+
+It is for **rootful** iOS 12 jailbreaks (Amethyst, unc0ver), not for rootless or
+RootHide ones. It isn't signed: the package manager may say so. AppSync Unified and
+StoreAuthFix are unchanged copies of their authors' packages, whose own repos
+(**`https://cydia.akemi.ai/`** and **`https://computershik73.github.io/repo/`**) can
+be added too.
+
+### Get the App Store back (StoreAuthFix)
 
 Do this right after the jailbreak, before the Filza steps: the App Store is
-needed for **LocalSend** (step 3), which makes sending files to the iPhone
+needed for **LocalSend** (below), which makes sending files to the iPhone
 much easier.
 
 Apple retired the sign-in address old iOS versions use, so the App Store
-(and iTunes Store) **loses your account** and can't sign in again. In Sileo
-(or Zebra / Cydia), add computershik's repo
-**`https://computershik73.github.io/repo/`** and install
+(and iTunes Store) **loses your account** and can't sign in again. From our repo,
+install
 **[StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/)**
-(iOS 8–13), then respring: it sends the sign-in to Apple's current address
-and you can sign in again. (Its `.deb` is also in the
-[release](../../releases/latest).)
+(computershik, iOS 8–13), then respring: it sends the sign-in to Apple's current
+address and you can sign in again.
 
 The App Store then offers, for each app, the **last version compatible with
 iOS 12** when the current one needs a newer iOS (for apps already bought or
@@ -139,21 +158,16 @@ Mac (steps 3 and 4).
 
 In Sileo (or Zebra / Cydia):
 1. Install **Filza File Manager** (default repos).
-2. Add Karen's repo **`https://cydia.akemi.ai/`** and install
-   **AppSync Unified** (akemin-dayo, GPLv3). Prefer this official repo,
-   which brings updates.
+2. Install **AppSync Unified** (akemin-dayo, GPLv3) from our repo, added in step 2,
+   then respring.
 
-**If Karen's repo doesn't load** (it is sometimes unreachable), install
-AppSync by hand:
-1. On the computer, download the AppSync Unified `.deb`
-   (`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
-   [the release](../../releases/latest). It is taken from Karen's repo when it
-   answers, otherwise from the newest
-   [AppSync Unified GitHub release](https://github.com/akemin-dayo/AppSync/releases).
-2. Send it to the iPhone (LocalSend, or AirDrop), open it with **Sileo** or
-   **Zebra** (*Share* → Sileo / Zebra) → **Install**, then respring.
+**If a repo doesn't load**, install AppSync by hand: download its `.deb`
+(`ai.akemi.appsyncunified_<version>_iphoneos-arm.deb`) from
+[the release](../../releases/latest) on the computer, send it to the iPhone
+(LocalSend, or AirDrop), open it with **Sileo** or **Zebra** (*Share* → Sileo /
+Zebra) → **Install**, then respring.
 
-**Which AppSync `.deb`?** The one in our release is the **rootful**
+**Which AppSync `.deb`?** The one in our repo and our release is the **rootful**
 (`iphoneos-arm`) build, for the jailbreaks of iOS 12 – 14 (Amethyst, unc0ver,
 checkra1n, Taurine, Odyssey…). A **rootless** jailbreak (iOS 15 and later:
 Dopamine, palera1n rootless) needs the `iphoneos-arm64` build instead:
@@ -181,15 +195,16 @@ right one for your jailbreak.
 Tweaks are packages (`.deb`) that change iOS or other apps through Cydia
 Substrate; they need the jailbreak and install with Sileo (or Zebra /
 Cydia). These are the ones this guide recommends, and what each brings to
-an iOS 12 device. Their `.deb` is in our [release](../../releases/latest)
-when we can copy it; otherwise, add their repo in your package manager:
+an iOS 12 device. They are in [our repo](#2-add-our-repo) and our
+[release](../../releases/latest) when we can copy them; otherwise, add their repo in
+your package manager:
 
 | Tweak | What it is for | Where to get it |
 |---|---|---|
-| **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
-| **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. Preferably with a secondary Apple ID, see [its section](#reprovision-omnisette). | **Our repo: `https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/`** · copy in the [release](../../releases/latest) |
-| **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
+| **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | **[Our repo](#2-add-our-repo)** · [Karen's repo](https://cydia.akemi.ai/) |
+| **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | **[Our repo](#2-add-our-repo)** · [computershik's repo](https://computershik73.github.io/repo/) |
+| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. Preferably with a secondary Apple ID, see [its section](#reprovision-omnisette). | **[Our repo](#2-add-our-repo)** |
+| **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in our repo (no licence that allows a copy found): add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
 package manager and install from there, which brings updates. Some
@@ -431,18 +446,8 @@ yet.
 > locked a tester's account with an early version: a password change unlocked it, and
 > the same account has worked since. Don't insist after a refusal: the app allows 3 sign-ins a day.
 
-- **Install it from our repo (iOS 12)**, to get the next versions as updates. In
-  Sileo or Zebra, add this source, then install **ReProvision Omnisette**:
-
-  ```
-  https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/
-  ```
-
-  Copy it rather than typing it: **capital letters matter**. Or open
-  [the source's page](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)
-  on the iPhone and tap *Add to Sileo* or *Add to Zebra*.
-  It only holds our own package for iOS 12 (rootful), not for rootless or RootHide
-  jailbreaks, and it is updated with each release. It isn't signed: the package manager may say so.
+- **Install it from [our repo](#2-add-our-repo) (iOS 12)**, to get the next versions as
+  updates.
 - **Or the files** of the [release](../../releases/latest), opened with Sileo or Zebra:
   - `ReProvision-Omnisette-iOS12.deb`: iOS 12 (rootful);
   - `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`: rootless jailbreaks on
@@ -493,7 +498,8 @@ third-party files are fetched, so that everything is in one place:
 | `ReProvision-Omnisette-iOS12.deb`, `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`, `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` | branch [`reprovision`](../../tree/reprovision/ReProvision) (built here), from [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
-Install from their repos when you can: they bring updates. Linked only: **Filza**,
+The iOS 12 packages are also in [our repo](#2-add-our-repo), updated with the release.
+Linked only: **WASendFix**, **Filza**,
 **Choicy** (no packaged build on GitHub), **AltServer** and **iloader** (computer apps).
 
 ## Credits

@@ -3,14 +3,21 @@
 
 make-apt-repo.py <folder of .deb files> <output folder>
 
-Only our own rootful packages for iOS 12 (Architecture: iphoneos-arm). The
+Only rootful packages for iOS 12 (Architecture: iphoneos-arm): ours, and unchanged
+copies of the free ones the README needs, with their authors' names. The
 packages for iOS 15 and later stay in the release: they have the same name and
 version, and an old package manager could pick the wrong one.
 """
 import bz2, gzip, hashlib, pathlib, shutil, subprocess, sys
 from email.utils import formatdate
 
-OURS = {"com.1992ade.reprovisionomnisette": "#reprovision-omnisette"}
+PACKAGES = {
+    "com.1992ade.reprovisionomnisette": "#reprovision-omnisette",
+    # GPLv3, source: https://github.com/akemin-dayo/AppSync
+    "ai.akemi.appsyncunified": "#jailbreak-tweaks-in-this-repository",
+    # Free tweak: https://computershik73.github.io/repo/
+    "ru.computershik.storeauthfix": "#2-add-our-repo",
+}
 SOURCE = "https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/"
 PAGE = "https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync"
 source, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
@@ -25,7 +32,7 @@ shutil.rmtree(out, ignore_errors=True)
 entries = []
 for deb in sorted(source.glob("*.deb")):
     package, arch = field(deb, "Package"), field(deb, "Architecture")
-    if package not in OURS or arch != "iphoneos-arm":
+    if package not in PACKAGES or arch != "iphoneos-arm":
         continue
     version = field(deb, "Version")
     # "~" is legal in a version but not handled alike by every web server.
@@ -33,15 +40,16 @@ for deb in sorted(source.glob("*.deb")):
     shutil.copyfile(deb, target)
     data = target.read_bytes()
     control = subprocess.run(["dpkg-deb", "-f", str(deb)], check=True, capture_output=True, text=True).stdout.strip()
-    entries.append("\n".join([
-        control,
+    fields = [control]
+    if not field(deb, "Depiction"):
+        fields.append(f"Depiction: {PAGE}{PACKAGES[package]}")
+    entries.append("\n".join(fields + [
         f"Filename: debs/{target.name}",
         f"Size: {len(data)}",
         f"MD5sum: {hashlib.md5(data).hexdigest()}",
         f"SHA256: {hashlib.sha256(data).hexdigest()}",
-        f"Depiction: {PAGE}{OURS[package]}",
     ]) + "\n")
-if not entries:
+if not any(e.startswith("Package: com.1992ade.") for e in entries):
     sys.exit("no package of ours found")
 
 packages = ("\n".join(entries) + "\n").encode()
@@ -64,7 +72,8 @@ shutil.copyfile(pathlib.Path(__file__).resolve().parents[2] / "docs/icons/trollb
 <title>1992Ade's source for iOS 12</title>
 <body style="font-family:-apple-system,sans-serif;max-width:36em;margin:2em auto;padding:0 1em">
 <h1>1992Ade's source for iOS 12</h1>
-<p>For rootful iOS 12. On the iPhone, tap your package manager to add the source:</p>
+<p>ReProvision Omnisette, AppSync Unified (Karen/akemin-dayo, GPLv3) and StoreAuthFix (computershik), for rootful iOS 12.</p>
+<p>On the iPhone, tap your package manager to add the source:</p>
 <p><a href="sileo://source/{SOURCE}">Add to Sileo</a> &nbsp;·&nbsp; <a href="zbra://sources/add/{SOURCE}">Add to Zebra</a></p>
 <p>Or copy this address. Capital letters matter:</p>
 <p><code style="word-break:break-all">{SOURCE}</code></p>
