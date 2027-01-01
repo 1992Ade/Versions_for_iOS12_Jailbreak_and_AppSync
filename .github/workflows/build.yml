@@ -297,6 +297,7 @@ jobs:
           fetch_build ff36.yml main FireGecko-iOS12-Jailbreak-AppSync.ipa 'FireGecko-*.ipa' "FireGecko (iOS 12)"
           fetch_build viper-ios12.yml main viper-player-ios12 'ViPER-Player-*.ipa' "ViPER Player (iOS 12)"
           fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-deb 'ReProvision-Omnisette-*.deb' "ReProvision Omnisette (test build — use a secondary Apple ID: Apple can lock the account)"
+          fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-rootless-deb 'ReProvision-Omnisette-rootless_*.deb' "ReProvision Omnisette for rootless jailbreaks, iOS 15+ (not tested, not for iOS 12 — use a secondary Apple ID: Apple can lock the account)"
           fetch_build reprovision-ios12.yml reprovision ReProvision-Omnisette-roothide-deb 'ReProvision-Omnisette-roothide_*.deb' "ReProvision Omnisette for RootHide, iOS 15+ (test build, not for iOS 12 — use a secondary Apple ID: Apple can lock the account)"
 
           # Free Grind Retro — latest release of its own repository
@@ -377,7 +378,8 @@ jobs:
           for pattern in 'TrollBox-*.ipa' '*.pac' 'TrollBoxAdBlock-*-github.mobileconfig' \
                          'FireGecko-*.ipa' 'ViPER-Player-*.ipa' 'FreeGrindRetro-*.ipa' 'RetroBitchat-*.ipa' \
                          'Amethyst*.ipa' 'ai.akemi.appsyncunified_*.deb' 'ru.computershik.storeauthfix_*.deb' \
-                         'ReProvision-Omnisette-iOS12.deb' 'ReProvision-Omnisette-roothide_*.deb'; do
+                         'ReProvision-Omnisette-iOS12.deb' 'ReProvision-Omnisette-rootless_*.deb' \
+                         'ReProvision-Omnisette-roothide_*.deb'; do
             if ! compgen -G "dist/$pattern" > /dev/null; then
               if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir dist 2>/dev/null \
                    && compgen -G "dist/$pattern" > /dev/null; then

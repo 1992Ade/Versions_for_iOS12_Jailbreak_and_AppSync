@@ -47,7 +47,7 @@ together, in one place:
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | **12.0** | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 | <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
-| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | 🧪 Test build: sign-in not confirmed yet — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
+| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | 🧪 Test build: sign-in works, signing being tested — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -404,23 +404,36 @@ repository. A fork of
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh,
 AGPLv3), which re-signs apps on the device with a free Apple ID.
 
-🧪 **Test build.** The sign-in is the part being repaired. It has **not been
-confirmed** with a real account yet.
+🧪 **Test build.** The sign-in works since 0.8.5 (iPhone 5s, iOS 12.5.8, January
+2027). Signing and installing apps is still being tested.
 
 > [!WARNING]
 > **Use a secondary Apple ID, never your main one.** Apple locked a tester's
 > account. Don't insist after a refusal: the app allows 3 sign-ins a day.
 
-- **File**: `ReProvision-Omnisette-iOS12.deb` (rootful, for iOS 12), installed with
-  Sileo or Zebra. `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` is for
-  RootHide on iOS 15 and later, not for iOS 12.
+- **Files**, installed with Sileo or Zebra:
+  - `ReProvision-Omnisette-iOS12.deb`: iOS 12 (rootful);
+  - `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`: rootless jailbreaks on
+    iOS 15 and later (Dopamine, palera1n), **not tested**;
+  - `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb`: RootHide on iOS 15 and
+    later.
 - **What changes**: it signs in with a machine identity made by a public anisette
   server (iloader's and SideStore's lists), as the current computer tools do, and it
   asks for the verification code inside the app.
-- **Version 0.8.5**: it gives Apple its own name, after Apple started answering
+- **Version 0.8.6**:
+  - **Privacy:** 0.8.5 and older wrote the Apple ID and its sign-in tokens (not the
+    password) to `/var/mobile/Documents/ReProvisionDebug.txt` and to the system log.
+    This version doesn't, and deletes the file when it opens. **Update**, and don't
+    share that file.
+  - An `.ipa` opened with ReProvision no longer stays on "Loading...".
+  - Errors that stopped the signing silently are shown, and an app is replaced only
+    once the new one is signed.
+  - The original sign-in screen is back, with its button above the keyboard.
+- **Version 0.8.5**: the app gives Apple its own name, after Apple started answering
   **-20970** ("Your account information was entered incorrectly") to right accounts
-  in late December 2026. **Sign In** is also at the top of the screen, where the
-  keyboard of an iPhone 5s doesn't cover it.
+  in late December 2026.
+- **What the anisette server sees**: your IP address, a random identifier and the
+  machine identity's data. Never the Apple ID, the password or the code.
 - **If it fails**, send the code shown and
   `/var/mobile/Documents/ReProvision/anisette.txt` (no password in it).
 
@@ -442,7 +455,7 @@ third-party files are fetched, so that everything is in one place:
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (rootful; from Karen's repo, or its newest GitHub release when the repo doesn't answer) | [Karen's repo](https://cydia.akemi.ai/) · [GitHub releases](https://github.com/akemin-dayo/AppSync/releases) (`iphoneos-arm64` for rootless jailbreaks) | GPLv3 |
-| `ReProvision-Omnisette-iOS12.deb`, `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` | branch [`reprovision`](../../tree/reprovision/ReProvision) (built here), from [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3 |
+| `ReProvision-Omnisette-iOS12.deb`, `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`, `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` | branch [`reprovision`](../../tree/reprovision/ReProvision) (built here), from [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only: **Filza**,
