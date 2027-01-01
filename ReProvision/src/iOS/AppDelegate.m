@@ -18,6 +18,7 @@
 
 #import <RMessageView.h>
 #import "SAMKeychain.h"
+#import "RPVAnisette.h"
 
 #import <dlfcn.h>
 #include <notify.h>
@@ -51,6 +52,9 @@
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    // Earlier versions wrote the Apple ID and its tokens there.
+    [[NSFileManager defaultManager] removeItemAtPath:@"/var/mobile/Documents/ReProvisionDebug.txt" error:nil];
+
     // Enable Firebase Analytics if the plist file exists
     if ([[NSFileManager defaultManager] fileExistsAtPath:[[NSBundle mainBundle] pathForResource:@"GoogleService-Info" ofType:@"plist"]]) [FIRApp configure];
 
@@ -121,6 +125,16 @@
 }
 
 - (BOOL)application:(UIApplication *)application openURL:(NSURL *)url sourceApplication:(NSString *)sourceApplication annotation:(id)annotation {
+    // An .ipa opened with ReProvision ("Open in", from Files or Filza), or sent
+    // by the share extension. The first had no case of its own: "Loading..."
+    // stayed on screen for ever.
+    BOOL shared = [[url scheme] isEqualToString:@"reprovision"] && [[url host] containsString:@"share"];
+    if (shared || ([url isFileURL] && [[[url pathExtension] lowercaseString] isEqualToString:@"ipa"])) {
+        NSURL *file = shared && url.path.length > 1 ? [NSURL fileURLWithPath:[url.path substringFromIndex:1]] : url;
+        [self _openIpaFile:file];
+        return YES;
+    }
+
     [self showLoadingAlert];
 
     // Guard case
@@ -130,20 +144,7 @@
     }
 
     // Handle opening from URL scheme
-    if ([[url scheme] isEqualToString:@"reprovision"] && [[url host] containsString:@"share"]) {
-        // For share extension
-        NSString *path = [url path];
-        path = [path substringFromIndex:1];  // strip preceeding /
-
-        url = [NSURL fileURLWithPath:path];
-
-        NSLog(@"ReProvision :: trying to load from %@", path);
-
-        // Incoming URL is a fileURL!
-        [self _showApplicationDetailControllerFromFileURL:url];
-        [self dismissLoadingAlert];
-
-    } else if ([[url scheme] isEqualToString:@"reprovision"] && [[url host] containsString:@"install"] && [url query]) {
+    if ([[url scheme] isEqualToString:@"reprovision"] && [[url host] containsString:@"install"] && [url query]) {
         // For other applications
 
         // First, check params
@@ -185,6 +186,31 @@
     }
 
     return YES;
+}
+
+/// Works on a copy: the signing deletes the file it was given.
+- (void)_openIpaFile:(NSURL *)url {
+    [RPVAnisette log:@"opening an .ipa file"];
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        BOOL scoped = [url startAccessingSecurityScopedResource];
+        NSURL *copy = [[NSURL fileURLWithPath:NSTemporaryDirectory()] URLByAppendingPathComponent:url.lastPathComponent];
+        NSError *error = nil;
+        if (![copy.URLByStandardizingPath isEqual:url.URLByStandardizingPath]) {
+            [[NSFileManager defaultManager] removeItemAtURL:copy error:nil];
+            [[NSFileManager defaultManager] copyItemAtURL:url toURL:copy error:&error];
+        }
+        if (scoped) [url stopAccessingSecurityScopedResource];
+        if (!error) {
+            [self _showApplicationDetailControllerFromFileURL:copy];
+            return;
+        }
+        [RPVAnisette log:[NSString stringWithFormat:@"the .ipa file could not be read: %@ (%ld)", error.localizedDescription, (long)error.code]];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Error" message:error.localizedDescription preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleCancel handler:nil]];
+            [[UIApplication sharedApplication].keyWindow.rootViewController presentViewController:alert animated:YES completion:nil];
+        });
+    });
 }
 
 - (void)_showApplicationDetailControllerFromFileURL:(NSURL *)url {
@@ -297,6 +323,7 @@
 
 - (void)applicationSigningUpdateProgress:(int)percent forBundleIdentifier:(NSString *)bundleIdentifier {
     NSLog(@"'%@' at %d%%", bundleIdentifier, percent);
+    [RPVAnisette log:[NSString stringWithFormat:@"%@ at %d%%", bundleIdentifier, percent]];
 
     if (!bundleIdentifier) bundleIdentifier = @"";
 
@@ -332,6 +359,7 @@
 
 - (void)applicationSigningDidEncounterError:(NSError *)error forBundleIdentifier:(NSString *)bundleIdentifier {
     NSLog(@"'%@' had error: %@", bundleIdentifier, error);
+    [RPVAnisette log:[NSString stringWithFormat:@"%@ failed: %@ (%ld)", bundleIdentifier, error.localizedDescription, (long)error.code]];
 
     NSString *applicationName = [[[RPVApplicationDatabase sharedInstance] getApplicationContainsBundleIdentifier:bundleIdentifier] applicationName];
     [[RPVNotificationManager sharedInstance] sendNotificationWithTitle:@"Error" body:[NSString stringWithFormat:@"For '%@':\n%@", applicationName, error.localizedDescription] isDebugMessage:NO isUrgentMessage:YES andNotificationID:nil];

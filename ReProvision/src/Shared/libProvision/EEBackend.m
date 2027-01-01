@@ -146,6 +146,7 @@
     NSString *applicationId = [infoplist objectForKey:@"CFBundleIdentifier"];
     NSString *embeddedPath = [NSString stringWithFormat:@"%@/embedded.mobileprovision", path];
     BOOL isEmbeddedExists = [[NSFileManager defaultManager] fileExistsAtPath:embeddedPath];
+    NSString *installedByAnother = nil;
 
     if (isEmbeddedExists) {
         BOOL isInstalledFromXcode = NO;
@@ -164,10 +165,9 @@
         if (isInstalledFromXcode || isInstalledWithAnotherID) {
             // This process should be done elsewhere and will be changed later
             // but i don't have enough time to understand the structure of this project.
-            NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
-            [userInfo setObject:applicationId forKey:@"bundleIdentifier"];
-
-            [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/appShouldBeRemoved" object:nil userInfo:userInfo];
+            // Removed once the new one is signed (below): a signature that
+            // failed or stopped left the user without the app.
+            installedByAnother = applicationId;
         }
     }
 
@@ -190,7 +190,7 @@
     }
 
     if (error) {
-        NSLog(@"%@", error);
+        completionHandler(error);
         return;
     }
 
@@ -223,18 +223,13 @@
             [[NSFileManager defaultManager] removeItemAtPath:embeddedPath error:&fileIOError];
 
             if (fileIOError) {
-                NSLog(@"%@", fileIOError);
+                completionHandler(fileIOError);
                 return;
             }
         }
 
         if (![(NSData *)embeddedMobileProvision writeToFile:embeddedPath options:NSDataWritingAtomic error:&fileIOError]) {
-            if (fileIOError) {
-                NSLog(@"%@", fileIOError);
-            } else {
-                NSLog(@"Failed to write '%@'.", embeddedPath);
-            }
-
+            completionHandler(fileIOError ?: [self _errorFromString:@"The provisioning profile could not be written."]);
             return;
         }
 
@@ -250,6 +245,8 @@
                 NSError *error = nil;
                 if (!success) {
                     error = [self _errorFromString:result];
+                } else if (installedByAnother) {
+                    [[NSNotificationCenter defaultCenter] postNotificationName:@"com.1992ade.reprovisionomnisette/appShouldBeRemoved" object:nil userInfo:@{ @"bundleIdentifier": installedByAnother }];
                 }
 
                 // We're done.

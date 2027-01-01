@@ -17,9 +17,7 @@
 
 @property (nonatomic, strong) NSArray *_interimTeamIDArray;
 @property (nonatomic, strong) NSURLCredential *credentials;
-@property (nonatomic, strong) UIButton *signInButton;
-@property (nonatomic, strong) UITextField *accountField;
-@property (nonatomic, strong) UITextField *secretField;
+@property (nonatomic) BOOL waiting;
 @end
 
 @implementation RPVAccountViewController
@@ -32,7 +30,13 @@
     [self.passwordTextField addTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
     [self.emailTextField addTarget:self action:@selector(textFieldDidChange:) forControlEvents:UIControlEventEditingChanged];
 
-    [self addSignInForm];
+    self.emailTextField.delegate = self;
+    self.passwordTextField.delegate = self;
+    self.passwordTextField.returnKeyType = UIReturnKeyGo;
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard)];
+    tap.cancelsTouchesInView = NO;
+    [self.view addGestureRecognizer:tap];
+    [self showFormTexts];
     
     // Handle colour
     
@@ -84,114 +88,33 @@
 static NSString *const kSignInDatesKey = @"RPVSignInDates";
 static const NSUInteger kSignInsPerDay = 3;
 
-- (void)addSignInForm {
-    [self hideLegacyLoginViewsIn:self.view];
-    self.navigationItem.title = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
-    [self showTopButton];
-
-    self.titleLabel.textAlignment = NSTextAlignmentCenter;
-    self.subtitleLabel.numberOfLines = 0;
-    self.subtitleLabel.textAlignment = NSTextAlignmentCenter;
-    [self showFormTexts];
-
-    self.accountField = [self fieldWithPlaceholder:@"Apple ID (email)" secure:NO];
-    self.secretField = [self fieldWithPlaceholder:@"Password" secure:YES];
-
-    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.titleLabel.font = [UIFont systemFontOfSize:18 weight:UIFontWeightSemibold];
-    button.layer.cornerRadius = 10;
-    button.backgroundColor = [UIColor colorWithRed:0.0 green:0.48 blue:1.0 alpha:1.0];
-    [button setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
-    [button setTitle:@"Sign In" forState:UIControlStateNormal];
-    [button addTarget:self action:@selector(didTapSignIn:) forControlEvents:UIControlEventTouchUpInside];
-    self.signInButton = button;
-
-    UIStackView *form = [[UIStackView alloc] initWithArrangedSubviews:@[self.accountField, self.secretField, button]];
-    form.axis = UILayoutConstraintAxisVertical;
-    form.spacing = 12;
-    form.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:form];
-    [NSLayoutConstraint activateConstraints:@[
-        [form.topAnchor constraintEqualToAnchor:self.subtitleLabel.bottomAnchor constant:20],
-        [form.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:24],
-        [form.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-24],
-        [self.accountField.heightAnchor constraintEqualToConstant:44],
-        [self.secretField.heightAnchor constraintEqualToConstant:44],
-        [button.heightAnchor constraintEqualToConstant:46],
-    ]];
-
-    // On a small screen (iPhone 5s) the keyboard covers the button: it can also
-    // be sent from the keyboard, which a tap elsewhere puts away.
-    self.accountField.returnKeyType = UIReturnKeyNext;
-    self.secretField.returnKeyType = UIReturnKeyGo;
-    UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, 320, 44)];
-    bar.items = @[
-        [[UIBarButtonItem alloc] initWithTitle:@"Hide Keyboard" style:UIBarButtonItemStylePlain target:self action:@selector(hideKeyboard)],
-        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil],
-        [[UIBarButtonItem alloc] initWithTitle:@"Sign In" style:UIBarButtonItemStyleDone target:self action:@selector(didTapSignIn:)],
-    ];
-    [bar sizeToFit];
-    for (UITextField *field in @[self.accountField, self.secretField]) {
-        field.delegate = self;
-        field.inputAccessoryView = bar;
-    }
-    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard)];
-    tap.cancelsTouchesInView = NO;
-    [self.view addGestureRecognizer:tap];
-}
-
-/// Sign In at the top as well, where no keyboard covers it.
-- (void)showTopButton {
-    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Sign In" style:UIBarButtonItemStyleDone target:self action:@selector(didTapSignIn:)];
-}
-
 - (void)hideKeyboard {
     [self.view endEditing:YES];
 }
 
 - (BOOL)textFieldShouldReturn:(UITextField *)field {
-    if (field == self.accountField) {
-        [self.secretField becomeFirstResponder];
-    } else if (self.signInButton.enabled) {
-        [self didTapSignIn:field];
+    if (field == self.emailTextField) {
+        [self.passwordTextField becomeFirstResponder];
+    } else {
+        [self didTapConfirmButton:field];
     }
     return NO;
 }
 
+// One line under the title again: a longer error pushes the password field
+// behind an iPhone 5s's keyboard.
+- (void)textFieldDidBeginEditing:(UITextField *)field {
+    [self showFormTexts];
+}
+
 - (void)showFormTexts {
-    self.titleLabel.text = @"Sign In";
+    self.titleLabel.text = @"Apple ID";
     if (@available(iOS 13.0, *)) {
         self.titleLabel.textColor = UIColor.labelColor;
     } else {
         self.titleLabel.textColor = UIColor.blackColor;
     }
-    self.subtitleLabel.text = @"Use a secondary Apple ID made for signing apps, not your main one: Apple can lock an account that signs in this way.";
-}
-
-- (UITextField *)fieldWithPlaceholder:(NSString *)placeholder secure:(BOOL)secure {
-    UITextField *field = [UITextField new];
-    field.placeholder = placeholder;
-    field.secureTextEntry = secure;
-    field.borderStyle = UITextBorderStyleRoundedRect;
-    field.autocorrectionType = UITextAutocorrectionTypeNo;
-    field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    field.spellCheckingType = UITextSpellCheckingTypeNo;
-    field.keyboardType = secure ? UIKeyboardTypeDefault : UIKeyboardTypeEmailAddress;
-    return field;
-}
-
-// Hides the storyboard's old login views, keeping the title and subtitle.
-- (void)hideLegacyLoginViewsIn:(UIView *)view {
-    for (UIView *sub in view.subviews) {
-        if (sub == self.titleLabel || sub == self.subtitleLabel) continue;
-        if ([sub isKindOfClass:[UILabel class]] ||
-            [sub isKindOfClass:[UITextField class]] ||
-            [sub isKindOfClass:[UIButton class]]) {
-            sub.hidden = YES;
-        } else {
-            [self hideLegacyLoginViewsIn:sub];
-        }
-    }
+    self.subtitleLabel.text = @"Sign in with a secondary Apple ID";
 }
 
 /// The sign-ins of the last 24 hours.
@@ -202,10 +125,10 @@ static const NSUInteger kSignInsPerDay = 3;
     }]];
 }
 
-- (void)didTapSignIn:(id)sender {
-    NSString *account = [self.accountField.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-    NSString *password = self.secretField.text;
-    if (!account.length || !password.length || !self.signInButton.enabled) return;
+- (IBAction)didTapConfirmButton:(id)sender {
+    NSString *account = [self.emailTextField.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSString *password = self.passwordTextField.text;
+    if (!account.length || !password.length || self.waiting) return;
     [self.view endEditing:YES];
 
     if ([self recentSignIns].count >= kSignInsPerDay) {
@@ -245,9 +168,9 @@ static const NSUInteger kSignInsPerDay = 3;
 ////////////////////////////////////////////////////////
 
 - (void)setWaiting:(BOOL)waiting {
-    self.signInButton.enabled = !waiting;
+    _waiting = waiting;
     if (!waiting) {
-        [self showTopButton];
+        [self.navigationItem setRightBarButtonItem:self.confirmButtonItem];
         return;
     }
     UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
@@ -316,16 +239,13 @@ static const NSUInteger kSignInsPerDay = 3;
     }];
 }
 
-// The storyboard's old button, no longer shown.
-- (IBAction)didTapConfirmButton:(id)sender {}
-
 - (void)changeUIToIncorrectStatus:(NSString*)statusString {
     self.titleLabel.text = @"Failure";
     self.titleLabel.textColor = [UIColor redColor];
     
     self.subtitleLabel.text = statusString != nil ? statusString : @"Unknown error";
     
-    self.secretField.text = @"";
+    self.passwordTextField.text = @"";
     
     // And disable button
     self.confirmButtonItem.enabled = NO;

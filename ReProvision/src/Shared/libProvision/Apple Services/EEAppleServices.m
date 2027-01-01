@@ -10,6 +10,7 @@
 #import "AuthKit.h"
 #import "NSData+GZIP.h"
 #import "RPVAuthentication.h"
+#import "RPVAnisette.h"
 
 NSString *const REClientID = @"XABBG36SBA";
 NSString *const REProtocolVersion = @"QH65B2";
@@ -78,10 +79,6 @@ NSString *const REProtocolVersion = @"QH65B2";
         [request setValue:value forHTTPHeaderField:key];
     }];
 
-    [request.allHTTPHeaderFields enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
-        NSLog(@"%@: %@", key, value);
-    }];
-
     return request;
 }
 
@@ -101,8 +98,17 @@ NSString *const REProtocolVersion = @"QH65B2";
             NSDictionary *plist = [method isEqualToString:@"POST"] ? [NSPropertyListSerialization propertyListWithData:unpacked options:NSPropertyListImmutable format:nil error:nil] : [NSJSONSerialization JSONObjectWithData:unpacked options:0 error:nil];
             ;
 
-            if (!plist)
+            if (!plist) {
+                // An empty answer is a success without content (a revoked
+                // certificate). Anything else unreadable is an error: without
+                // one, the signing went on, or stopped without a word.
+                NSInteger status = [(NSHTTPURLResponse *)response statusCode];
+                if (unpacked.length || status >= 400) {
+                    error = [NSError errorWithDomain:@"EEAppleServices" code:status
+                                            userInfo:@{ NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Apple's answer could not be read (HTTP %ld).", (long)status] }];
+                }
                 completionHandler(error, nil);
+            }
             else
                 // Hit the completion handler.
                 completionHandler(nil, plist);
@@ -117,6 +123,8 @@ NSString *const REProtocolVersion = @"QH65B2";
 
 
     NSLog(@"Service request to URL: %@", urlStr);
+    // The last part can be a certificate's identifier.
+    [RPVAnisette log:[NSString stringWithFormat:@"signing: %@ %@", method, [name componentsSeparatedByString:@"/"].firstObject]];
 
 
     NSError *serializationError = nil;
@@ -153,6 +161,7 @@ NSString *const REProtocolVersion = @"QH65B2";
     NSString *urlStr = [NSString stringWithFormat:@"%@%@%@?clientId=%@", self.baseURL, os, action, REClientID];
 
     NSLog(@"Request to URL: %@", urlStr);
+    [RPVAnisette log:[@"signing: " stringByAppendingString:action]];
 
     NSMutableURLRequest *request = [[NSMutableURLRequest alloc] initWithURL:[NSURL URLWithString:urlStr]];
 

@@ -715,7 +715,7 @@ free_all:
         // We need to check if the user has a paid account or not.
         [[EEAppleServices sharedInstance] listTeamsWithCompletionHandler:^(NSError *error, NSDictionary *dictionary) {
             if (error) {
-                // TODO: handle!
+                completionHandler(error, @"", nil);
                 return;
             }
 

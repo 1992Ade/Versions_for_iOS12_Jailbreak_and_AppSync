@@ -22,7 +22,11 @@
 
 #import <dlfcn.h>
 
-#define DEBUG 1
+// 1 writes every request and answer, with the Apple ID and its tokens, to
+// /var/mobile/Documents/ReProvisionDebug.txt and the system log. Never in a
+// published build.
+#undef DEBUG
+#define DEBUG 0
 
 struct ccrng_state *ccDRBGGetRngState(void);
 
