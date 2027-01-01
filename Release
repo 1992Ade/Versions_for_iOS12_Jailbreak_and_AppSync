@@ -1,0 +1,17 @@
+Origin: 1992Ade
+Label: 1992Ade (iOS 12)
+Suite: stable
+Version: 1.0
+Codename: ios
+Architectures: iphoneos-arm
+Components: main
+Description: 1992Ade's packages for jailbroken iOS 12
+Date: Fri, 01 Jan 2027 13:33:51 GMT
+MD5Sum:
+ 0744dfb654b892a7d2ef42ae818e3670 874 Packages
+ ee5bec72510712cb465dec9d61406a50 548 Packages.gz
+ 9d1be749e43c46ef6493124d35c666ef 622 Packages.bz2
+SHA256:
+ 6bcbfba2fd40ddc23564d0d74eed3c69170202544c593e1305e051ed0327883a 874 Packages
+ c72c07087b7d8c39de7caf99ef885055c51c73b2df0078df6f2dd0a29c7cec51 548 Packages.gz
+ 0da483d4e7385e75a4a8aa81c2864bbaf8766a5a1df3b3dac80ef4aed3756591 622 Packages.bz2

@@ -1,0 +1,21 @@
+Package: com.1992ade.reprovisionomnisette
+Name: ReProvision Omnisette
+Version: 0.8.6~release
+Description: Re-sign applications on your device (fork of ReProvision Reborn). Use a secondary Apple ID, not your main one
+Section: Utilities
+Depends: firmware (>= 9.0)
+Priority: optional
+Conflicts: com.matchstic.reprovision, jp.soh.reprovision
+Replaces: jp.soh.reprovision
+Architecture: iphoneos-arm
+Author: Soh Satoh, Matt Clarke
+dev: Matt Clarke
+Maintainer: Soh Satoh
+Homepage: https://satoh.dev/works#rr
+Icon: file:///Applications/ReProvision.app/AppIcon60x60@2x.png
+Filename: debs/com.1992ade.reprovisionomnisette_0.8.6-release_iphoneos-arm.deb
+Size: 14710202
+MD5sum: 40dd42646db6d2c68066bd91780d566a
+SHA256: 4ecf680a858284a50a30739aff599447c9a14db0c61c2f3bda23cabf4958b8fa
+Depiction: https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync#reprovision-omnisette
+
