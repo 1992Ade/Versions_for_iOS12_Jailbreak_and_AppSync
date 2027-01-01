@@ -6,12 +6,12 @@ Codename: ios
 Architectures: iphoneos-arm
 Components: main
 Description: 1992Ade's packages for jailbroken iOS 12
-Date: Fri, 01 Jan 2027 13:33:51 GMT
+Date: Fri, 01 Jan 2027 14:18:18 GMT
 MD5Sum:
- 0744dfb654b892a7d2ef42ae818e3670 874 Packages
- ee5bec72510712cb465dec9d61406a50 548 Packages.gz
- 9d1be749e43c46ef6493124d35c666ef 622 Packages.bz2
+ 97d7effc5f384dc5aa45844c7056836a 3330 Packages
+ bf4ddfee64f5b24eba0d084ec7f25dc7 1558 Packages.gz
+ 7fd8b34a081b5dbd24eb65023a3d1227 1700 Packages.bz2
 SHA256:
- 6bcbfba2fd40ddc23564d0d74eed3c69170202544c593e1305e051ed0327883a 874 Packages
- c72c07087b7d8c39de7caf99ef885055c51c73b2df0078df6f2dd0a29c7cec51 548 Packages.gz
- 0da483d4e7385e75a4a8aa81c2864bbaf8766a5a1df3b3dac80ef4aed3756591 622 Packages.bz2
+ 856b0b44f6ff405df10ac77b7232182b39cf0341806b6672f40b4d1091fc0e0c 3330 Packages
+ 7062d53a5eaf1375fa03a32994c5e5015144b6db0fe7e90c529e97e081aab912 1558 Packages.gz
+ a6cb274ee50439c00510dfc3ca434939e68066159b2c09d86b725c2b42870889 1700 Packages.bz2
