@@ -1,10 +1,11 @@
-# ReProvision Omnisette (test build)
+# ReProvision Omnisette
 
 A fork of [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn)
 (soh_satoh, AGPLv3), which re-signs sideloaded apps on a jailbroken device with a
 free Apple ID. Apple has been refusing its sign-in since autumn 2026: this fork
-repairs it. **The sign-in works since 0.8.5** (iPhone 5s, iOS 12.5.8, January 2027);
-signing and installing apps is still being tested.
+repairs it. **Tested** on an iPhone 5s (iOS 12.5.8, January 2027): signing in, signing
+and installing an app. Automatic re-signing and the packages for iOS 15 and later
+are not tested yet.
 
 > [!WARNING]
 > **Use a secondary Apple ID, never your main one.** Apple locked a tester's
