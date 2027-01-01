@@ -114,7 +114,7 @@ static const NSUInteger kSignInsPerDay = 3;
     } else {
         self.titleLabel.textColor = UIColor.blackColor;
     }
-    self.subtitleLabel.text = @"Sign in with a secondary Apple ID";
+    self.subtitleLabel.text = @"Sign in, preferably with a secondary Apple ID";
 }
 
 /// The sign-ins of the last 24 hours.
@@ -135,8 +135,8 @@ static const NSUInteger kSignInsPerDay = 3;
         [self changeUIToIncorrectStatus:@"3 sign-ins in the last 24 hours. Wait until tomorrow: more attempts could make Apple lock this account."];
         return;
     }
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Is this a secondary Apple ID?"
-        message:[NSString stringWithFormat:@"%@\n\nReProvision signs in as a Mac, with an identity made by a public server. Apple can lock the account and ask for a new password. Don't use the account of your iCloud, purchases or devices.", account]
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Sign in with this Apple ID?"
+        message:[NSString stringWithFormat:@"%@\n\nReProvision signs in as a Mac, with an identity made by a public server. Your main account works, but a secondary one is preferable: Apple could lock the account and ask for a new password.", account]
         preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Sign In" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
