@@ -11,6 +11,7 @@ import bz2, gzip, hashlib, pathlib, shutil, subprocess, sys
 from email.utils import formatdate
 
 OURS = {"com.1992ade.reprovisionomnisette": "#reprovision-omnisette"}
+SOURCE = "https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/"
 PAGE = "https://github.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync"
 source, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 
@@ -63,7 +64,10 @@ shutil.copyfile(pathlib.Path(__file__).resolve().parents[2] / "docs/icons/trollb
 <title>1992Ade's source for iOS 12</title>
 <body style="font-family:-apple-system,sans-serif;max-width:36em;margin:2em auto;padding:0 1em">
 <h1>1992Ade's source for iOS 12</h1>
-<p>Add this page's address as a source in Sileo or Zebra.</p>
+<p>For rootful iOS 12. On the iPhone, tap your package manager to add the source:</p>
+<p><a href="sileo://source/{SOURCE}">Add to Sileo</a> &nbsp;·&nbsp; <a href="zbra://sources/add/{SOURCE}">Add to Zebra</a></p>
+<p>Or copy this address. Capital letters matter:</p>
+<p><code style="word-break:break-all">{SOURCE}</code></p>
 <p><a href="{PAGE}">What it contains, and how to use it</a></p>
 </body></html>
 """)

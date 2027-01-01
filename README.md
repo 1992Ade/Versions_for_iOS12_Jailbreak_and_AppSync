@@ -438,8 +438,11 @@ yet.
   https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/
   ```
 
-  It only holds our own package for iOS 12 (rootful), and it is updated with each
-  release. It isn't signed: the package manager may say so.
+  Copy it rather than typing it: **capital letters matter**. Or open
+  [the source's page](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)
+  on the iPhone and tap *Add to Sileo* or *Add to Zebra*.
+  It only holds our own package for iOS 12 (rootful), not for rootless or RootHide
+  jailbreaks, and it is updated with each release. It isn't signed: the package manager may say so.
 - **Or the files** of the [release](../../releases/latest), opened with Sileo or Zebra:
   - `ReProvision-Omnisette-iOS12.deb`: iOS 12 (rootful);
   - `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`: rootless jailbreaks on

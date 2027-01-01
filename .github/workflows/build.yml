@@ -444,7 +444,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/apt-repo/make-apt-repo.py dist /tmp/apt-repo
-          if git fetch -q --depth 1 origin apt && git show FETCH_HEAD:Packages | cmp -s - /tmp/apt-repo/Packages; then
+          if git fetch -q --depth 1 origin apt \
+            && git show FETCH_HEAD:Packages | cmp -s - /tmp/apt-repo/Packages \
+            && git show FETCH_HEAD:index.html | cmp -s - /tmp/apt-repo/index.html; then
             echo "Same packages: nothing to update."
             exit 0
           fi
