@@ -113,17 +113,15 @@ again after a reboot.
 ## 2. Add our repo
 
 One repo holds the packages this guide needs on iOS 12: **AppSync Unified**,
-**StoreAuthFix** and **ReProvision Omnisette**. On the iPhone, open this page in
-Safari and tap **Add to Sileo** or **Add to Zebra**:
-
-**[https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)**
-
-Or add this address in *Sources → +* (it isn't the page's own address, which Sileo
-can't use):
+**StoreAuthFix** and **ReProvision Omnisette**. In Sileo or Zebra, go to
+*Sources → +* and add this address:
 
 ```
 https://raw.githubusercontent.com/1992Ade/Versions_for_iOS12_Jailbreak_and_AppSync/apt/
 ```
+
+Or, on the iPhone, open **[this page with the *Add to Sileo* and *Add to Zebra*
+buttons](https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/)** in Safari: the buttons add the address above for you.
 
 It is for **rootful** iOS 12 jailbreaks (Amethyst, unc0ver), not for rootless or
 RootHide ones. It isn't signed: the package manager may say so. AppSync Unified and
