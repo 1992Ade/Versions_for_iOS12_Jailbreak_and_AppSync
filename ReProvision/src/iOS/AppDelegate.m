@@ -18,7 +18,7 @@
 
 #import <RMessageView.h>
 #import "SAMKeychain.h"
-#import "RPVAnisette.h"
+#import "../Shared/libProvision/Apple Services/RPVAnisette.h"
 
 #import <dlfcn.h>
 #include <notify.h>
