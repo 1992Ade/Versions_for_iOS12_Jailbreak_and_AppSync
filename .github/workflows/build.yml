@@ -6,8 +6,8 @@ name: Build the apps and gather the release
 on:
   push:
     branches: [main]
-    # ViPER has its own build; FireGecko (app/, browser/, engine/, patches/,
-    # tools/) its own workflows, and its IPA isn't gathered from here yet.
+    # ViPER and FireGecko (app/, browser/, engine/, patches/, tools/) have
+    # their own workflows, which start this one when they finish (below).
     paths-ignore:
       - "ViPER/**"
       - ".github/workflows/viper-ios12.yml"
@@ -23,11 +23,11 @@ on:
       - ".github/workflows/ff36.yml"
       - ".gitignore"
       - ".github/workflows/scripts/**"
-  # A new ViPER build gathers the release again once it is published.
+  # A new build of one of these gathers the release again.
   workflow_run:
-    workflows: ["ViPER Player (iOS 12)", "FireGecko (iOS 12)"]
+    workflows: ["ViPER Player (iOS 12)", "FireGecko (iOS 12)", "ReProvision Omnisette (iOS 12)"]
     types: [completed]
-    branches: [main]
+    branches: [main, reprovision]
   schedule:
     - cron: "17 4 * * *"   # daily: pick up new builds / third-party updates
   workflow_dispatch:
@@ -364,15 +364,6 @@ jobs:
             miss "StoreAuthFix: not found on https://computershik73.github.io/repo/"
           fi
 
-          # ReProvision Reborn (soh_satoh, AGPLv3) — Havoc repo
-          if name="$(fetch_deb https://havoc.app jp.soh.reprovision)"; then
-            ok "ReProvision Reborn: $name"
-          else
-            echo "havoc.app: HTTP $(curl -s -o /dev/null -w '%{http_code}' -m 30 https://havoc.app/Packages.bz2)"
-            miss "ReProvision Reborn: not found on https://havoc.app/"
-          fi
-
-
           # Amethyst (staturnzz, MIT)
           if gh release download --repo staturnzz/amethyst --pattern '*.ipa' --dir dist --clobber; then
             ok "Amethyst: $(cd dist && ls -1 | grep -i amethyst | tr '\n' ' ')"
@@ -386,7 +377,7 @@ jobs:
           for pattern in 'TrollBox-*.ipa' '*.pac' 'TrollBoxAdBlock-*-github.mobileconfig' \
                          'FireGecko-*.ipa' 'ViPER-Player-*.ipa' 'FreeGrindRetro-*.ipa' 'RetroBitchat-*.ipa' \
                          'Amethyst*.ipa' 'ai.akemi.appsyncunified_*.deb' 'ru.computershik.storeauthfix_*.deb' \
-                         'jp.soh.reprovision*.deb' 'ReProvision-Omnisette-iOS12.deb' 'ReProvision-Omnisette-roothide_*.deb'; do
+                         'ReProvision-Omnisette-iOS12.deb' 'ReProvision-Omnisette-roothide_*.deb'; do
             if ! compgen -G "dist/$pattern" > /dev/null; then
               if gh release download latest --repo "$GITHUB_REPOSITORY" --pattern "$pattern" --dir dist 2>/dev/null \
                    && compgen -G "dist/$pattern" > /dev/null; then
@@ -409,7 +400,7 @@ jobs:
             echo "Every file for the **iOS 12 (jailbreak + AppSync)** versions, in one place."
             echo "Tutorial (Amethyst → AppSync Unified → Filza) and each app's limitations: see the [README](https://github.com/$REPO#readme)."
             echo
-            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and, when their repos answer, **AppSync Unified** (\`https://cydia.akemi.ai/\`) and **ReProvision Reborn** (\`https://havoc.app\`) are included; install from those repos when you can, for updates."
+            echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
             echo
             echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
             echo

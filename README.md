@@ -43,10 +43,11 @@ together, in one place:
 | | App | What it is | Minimum iOS | iOS 12 version | Main repository |
 |:---:|---|---|:---:|---|---|
 | <img src="docs/icons/trollbox.png" width="64" alt="TrollBox"> | **TrollBox** | TrollStore utilities toolbox: LocSim, Ad Blocking, Reclaim, App Repack, Badge Color, ResSetter, Supervise… | **12.0** | ✅ Complete, tested — [download](../../releases/latest) · [details](#trollbox) | [1992Ade/TrollBox](https://github.com/1992Ade/TrollBox) |
-| <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | **12.2** | 🧪 Being tested — [download](../../releases/latest) · [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
+| <img src="docs/icons/firegecko.png" width="64" alt="FireGecko"> | **FireGecko** | Gecko web browser with the Firefox interface and Home Screen web apps | **12.2** | ✅ Works, tested — [download](../../releases/latest) · [details](#firegecko) | [1992Ade/firegecko](https://github.com/1992Ade/firegecko) |
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | **12.0** | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 | <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
+| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | 🧪 Test build: sign-in not confirmed yet — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -79,19 +80,15 @@ installed stays, but you can't re-jailbreak after a reboot).
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
-- **On the iPhone: ReProvision Reborn.**
+- **From the iPhone: not reliable yet.** Apple has been refusing the sign-in of
+  on-device signers again and again since autumn 2026.
   [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn)
-  (soh_satoh, AGPLv3) re-signs apps on the device. It is on the **Havoc**
-  repo, already listed in Sileo: search *ReProvision Reborn*
-  ([package page](https://havoc.app/package/rpr), id `jp.soh.reprovision`,
-  version 0.8.4~release, iOS 9.0–14.8.1, rootful). The `.deb` is also in
-  [this repository's release](../../releases/latest) when Havoc answers
-  GitHub's servers. ⚠️ As of December 2026 its **Apple ID sign-in fails**
-  (Apple's sign-in service has been refusing several on-device signers
-  since autumn 2026), so for now re-sign Amethyst from a computer.
-  The original [ReProvision](https://github.com/Matchstic/ReProvision)
+  (soh_satoh, on the [Havoc](https://havoc.app/package/rpr) repo) can't sign in
+  for now. Our fork, **[ReProvision Omnisette](#reprovision-omnisette)**, works on
+  that, but it is a test build. Until it is confirmed, re-sign Amethyst from a
+  computer. The original [ReProvision](https://github.com/Matchstic/ReProvision)
   (Matt Clarke, archived in 2021) isn't offered: its last package (0.5.2)
-  made other things crash in our tests, and the two conflict.
+  made other things crash in our tests, and it conflicts with the others.
 - **From the computer:** Plume Impactor can refresh apps it installed,
   automatically on macOS and Windows. On Linux it only tries while the
   iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
@@ -176,7 +173,7 @@ when we can copy it; otherwise, add their repo in your package manager:
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Reborn** (soh_satoh) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out (handy for the Amethyst app). ⚠️ As of December 2026 its Apple ID sign-in fails, so it can't re-sign for now: re-sign Amethyst from a computer (see [Keeping the Amethyst app signed](#keeping-the-amethyst-app-signed)). | [Havoc](https://havoc.app/package/rpr) · copy in the release when Havoc answers |
+| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. 🧪 Test build: **secondary Apple ID only**, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
 | **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
@@ -256,9 +253,10 @@ Main repository (TrollStore version, iOS 15+, full documentation):
 Source of the version here: this repository's main branch
 ([how it is organised](docs/FIREGECKO-IOS12-SOURCE.md), [status](docs/FIREGECKO-IOS12-STATUS.md)).
 
-🧪 **Being tested.** FireGecko for iOS 12 is Firefox for iOS 36's interface
+✅ **Works, tested** on an iPhone 5s (iOS 12.5.8, jailbroken with Amethyst), and
+on iOS 15. FireGecko for iOS 12 is Firefox for iOS 36's interface
 (the last one for iOS 12), cleaned up and restyled like FireGecko, with the
-Gecko engine: `FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa` in the
+same Gecko engine as the TrollStore version (Firefox 162): `FireGecko-<version>-iOS12-Jailbreak-AppSync.ipa` in the
 [latest release](../../releases/latest). It needs **iOS 12.2 or later**
 (iOS's own Swift runtime, which keeps the app lighter). On these old
 phones, Home Screen web apps are the main point of the browser.
@@ -286,8 +284,39 @@ Unified. If iOS refuses to install it, FireGecko adds a shortcut instead, and
 iOS asks for a confirmation each time you open it. The same steps are in the
 app: *Settings → Show Tour*.
 
-Its limitations compared with the TrollStore version will be listed here
-once the first build runs on iOS 12.
+To remove a web app, delete its icon from the Home Screen like any app.
+
+### What's new in 1.7.4
+
+- **Heavy pages** (BlaBlaCar…) no longer flash, then stay white. iOS 12 only gave
+  a page 121 MB on an iPhone 5s and stopped it beyond that. FireGecko raises this
+  limit according to the device's memory: about 360 MB with 1 GB of memory.
+- **A page iOS stopped** is opened again with its address and history. Reload did
+  nothing before.
+- **Changing page:** the previous page stays on screen until the new one is drawn,
+  instead of a black or white flash.
+- **Web apps** open without a confirmation (iOS 12 and 13), and going back to the
+  browser is quick.
+- **Leaving FireGecko** no longer makes iOS close it each time.
+- **Keyboard:** the field you type in stays above it. Enter and Backspace no longer
+  count twice at times with a hardware keyboard.
+- **What sites see:** your device's languages, and the right identity from the first
+  request of a link.
+- **Engine:** Firefox 162.0.2, with Reynard's latest corrections.
+
+### Differences with the TrollStore version
+
+- **Interface:** Firefox 36's (2021). The later features of Firefox for iOS aren't
+  there.
+- **Web app icons:** small apps on iOS 12 and 13. On iOS 14 and later, this version
+  uses a Home Screen shortcut.
+- **Memory:** with 1 GB (iPhone 5s, 6), keep few tabs open. When memory runs short,
+  iOS can close other apps, or stop a page, which FireGecko opens again.
+- **Links from other apps** open in Safari: iOS has no default browser setting
+  before iOS 14.
+
+**A problem?** *Settings → Support → Diagnostic Journal* keeps the last events.
+Read it before posting it: it holds the addresses you visited.
 
 ## ViPER Player
 
@@ -336,9 +365,13 @@ Repository (source, full documentation, builds):
 - **One version only**: unlike the other apps, it has no separate
   TrollStore version. Its interface is native UIKit; Open Grind and Free
   Grind need a newer WebKit than iOS 12's.
-- **Signing in on iOS 12**: email and Google work. Facebook and Apple don't:
-  sign in on a more recent iPhone, then scan its **QR code**
+- **Signing in on iOS 12**: email and Google work. Facebook is uncertain and
+  Apple isn't possible: sign in on a more recent iPhone, then scan its **QR code**
   ([how](https://github.com/1992Ade/freegrindretro#signing-in-what-works-december-2026)).
+- **New in 1.4**: messages wait for the network and leave by themselves, distant
+  profiles can be reached again, the app says when a new version is out (and
+  downloads the `.ipa` for Filza on iOS 12), and videos no longer stay black
+  ([all changes](https://github.com/1992Ade/freegrindretro/blob/main/CHANGELOG.md)).
 - Unofficial, not affiliated with Grindr.
 
 ## RetroBitchat
@@ -364,6 +397,33 @@ Repository (source, full documentation, builds):
   Settings).
 - Unofficial, not affiliated with the bitchat project.
 
+## ReProvision Omnisette
+
+Source: branch [`reprovision`](../../tree/reprovision/ReProvision) of this
+repository. A fork of
+[ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh,
+AGPLv3), which re-signs apps on the device with a free Apple ID.
+
+🧪 **Test build.** The sign-in is the part being repaired. It has **not been
+confirmed** with a real account yet.
+
+> [!WARNING]
+> **Use a secondary Apple ID, never your main one.** Apple locked a tester's
+> account. Don't insist after a refusal: the app allows 3 sign-ins a day.
+
+- **File**: `ReProvision-Omnisette-iOS12.deb` (rootful, for iOS 12), installed with
+  Sileo or Zebra. `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` is for
+  RootHide on iOS 15 and later, not for iOS 12.
+- **What changes**: it signs in with a machine identity made by a public anisette
+  server (iloader's and SideStore's lists), as the current computer tools do, and it
+  asks for the verification code inside the app.
+- **Version 0.8.5**: it gives Apple its own name, after Apple started answering
+  **-20970** ("Your account information was entered incorrectly") to right accounts
+  in late December 2026. **Sign In** is also at the top of the screen, where the
+  keyboard of an iPhone 5s doesn't cover it.
+- **If it fails**, send the code shown and
+  `/var/mobile/Documents/ReProvision/anisette.txt` (no password in it).
+
 ---
 
 ## Files in the release
@@ -382,7 +442,7 @@ third-party files are fetched, so that everything is in one place:
 | `RetroBitchat-<version>.ipa` | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat/releases/latest) (built there, copied unchanged) | Unlicense (public domain); Monocypher CC0 / BSD-2, libsecp256k1 MIT |
 | `Amethyst.ipa` | [staturnzz/amethyst](https://github.com/staturnzz/amethyst/releases) | MIT |
 | `ai.akemi.appsyncunified_<version>_iphoneos-arm.deb` (rootful; from Karen's repo, or its newest GitHub release when the repo doesn't answer) | [Karen's repo](https://cydia.akemi.ai/) · [GitHub releases](https://github.com/akemin-dayo/AppSync/releases) (`iphoneos-arm64` for rootless jailbreaks) | GPLv3 |
-| `jp.soh.reprovision_<version>_iphoneos-arm.deb` (when Havoc answers GitHub's servers) | [Havoc](https://havoc.app/package/rpr) · [source](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3, copied unchanged |
+| `ReProvision-Omnisette-iOS12.deb`, `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb` | branch [`reprovision`](../../tree/reprovision/ReProvision) (built here), from [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) | AGPLv3 |
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only: **Filza**,
@@ -394,9 +454,10 @@ Install from their repos when you can: they bring updates. Linked only: **Filza*
 [unc0ver](https://unc0ver.dev/) (pwn20wnd, sbingner) ·
 [Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
-
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh) ·
+[Reynard Browser](https://github.com/minh-ton/reynard-browser) (Minh Ton) ·
+[isideload / iloader](https://github.com/nab138/iloader) (nab138) ·
 [Choicy](https://github.com/opa334/Choicy) (opa334) ·
 Filza (TIGI Software).
 Each app's own credits are in its main repository.
