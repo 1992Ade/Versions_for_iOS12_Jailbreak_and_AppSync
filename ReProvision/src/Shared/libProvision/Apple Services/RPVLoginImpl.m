@@ -627,6 +627,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
 
             if ([initialResponseStatus objectForKey:@"ec"] &&
                 [[initialResponseStatus objectForKey:@"ec"] intValue] != 0) {
+                [RPVAnisette log:[NSString stringWithFormat:@"Apple refused the sign-in before the password: %@", initialResponseStatus[@"ec"]]];
                 if ([[initialResponseStatus objectForKey:@"ec"] intValue] == -29004) [[RPVAnisette shared] forgetRefusedIdentity];
                 // Error during request
                 NSError *responseError = [self createError:[initialResponseStatus objectForKey:@"em"]
@@ -999,7 +1000,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Apple-Client-App-Name": @"Xcode",
+        @"X-Apple-Client-App-Name": RPVAnisette.machineHeaders[@"X-Apple-Client-App-Name"],
         @"X-Xcode-Version": RPVAnisette.xcodeVersion,
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];
@@ -1071,7 +1072,7 @@ static NSData *createAppTokensChecksum(NSData *sk, NSString *adsid, NSArray<NSSt
         @"Accept": @"text/x-xml-plist",
         @"Accept-Language": @"en-us",
         @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
-        @"X-Apple-Client-App-Name": @"Xcode",
+        @"X-Apple-Client-App-Name": RPVAnisette.machineHeaders[@"X-Apple-Client-App-Name"],
         @"X-Xcode-Version": RPVAnisette.xcodeVersion,
         @"X-Apple-Identity-Token": encodedIdentityToken,
     } mutableCopy];

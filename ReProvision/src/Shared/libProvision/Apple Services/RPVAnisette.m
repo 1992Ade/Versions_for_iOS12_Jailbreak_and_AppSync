@@ -13,7 +13,7 @@
 #import <SocketRocket/SRWebSocket.h>
 
 static NSString *const kKeychainService = @"com.1992ade.reprovisionomnisette";
-static NSString *const kKeychainAccount = @"anisetteState2"; // 2: provisioned with a serial number.
+static NSString *const kKeychainAccount = @"anisetteState3"; // An identity belongs to the serial number it was made with.
 static const NSTimeInterval kLifetime = 50;   // The one-time password changes every minute.
 static const NSTimeInterval kTimeout = 20;
 
@@ -129,12 +129,15 @@ static void AnisetteLog(NSString *format, ...) {
 + (NSString *)userAgent { return @"akd/1.0 CFNetwork/3896.200.61 Darwin/27.2.0"; }
 + (NSString *)xcodeVersion { return @"27.0 (27A5218g)"; }
 
-// iloader's (isideload 1.0.1). Not a real Mac's serial number: the fourth
-// character of a real one is a letter.
+// Since 25 December 2026 Apple answers -20970 ("Your account information was
+// entered incorrectly"), before looking at the account, to a sign-in that
+// doesn't name its app, and since 31 December to iloader's former values (Xcode,
+// C02000000000). As isideload does now, this names the real app. Not a real
+// Mac's serial number: the fourth character of a real one is a letter.
 + (NSDictionary<NSString *, NSString *> *)machineHeaders {
-    return @{ @"X-Apple-I-SRL-NO": @"C02000000000",
-              @"X-Apple-Client-App-Name": @"Xcode",
-              @"X-Apple-I-Client-Bundle-Id": @"com.apple.dt.Xcode" };
+    return @{ @"X-Apple-I-SRL-NO": @"C02000010000",
+              @"X-Apple-Client-App-Name": @"ReProvision",
+              @"X-Apple-I-Client-Bundle-Id": @"com.1992ade.reprovisionomnisette" };
 }
 
 /// iloader's list (December 2026): Mac servers, whose identities Apple accepts.

@@ -86,7 +86,8 @@ static const NSUInteger kSignInsPerDay = 3;
 
 - (void)addSignInForm {
     [self hideLegacyLoginViewsIn:self.view];
-    self.navigationItem.rightBarButtonItem = nil;
+    self.navigationItem.title = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    [self showTopButton];
 
     self.titleLabel.textAlignment = NSTextAlignmentCenter;
     self.subtitleLabel.numberOfLines = 0;
@@ -137,6 +138,11 @@ static const NSUInteger kSignInsPerDay = 3;
     UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(hideKeyboard)];
     tap.cancelsTouchesInView = NO;
     [self.view addGestureRecognizer:tap];
+}
+
+/// Sign In at the top as well, where no keyboard covers it.
+- (void)showTopButton {
+    self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithTitle:@"Sign In" style:UIBarButtonItemStyleDone target:self action:@selector(didTapSignIn:)];
 }
 
 - (void)hideKeyboard {
@@ -241,7 +247,7 @@ static const NSUInteger kSignInsPerDay = 3;
 - (void)setWaiting:(BOOL)waiting {
     self.signInButton.enabled = !waiting;
     if (!waiting) {
-        [self.navigationItem setRightBarButtonItem:nil];
+        [self showTopButton];
         return;
     }
     UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];

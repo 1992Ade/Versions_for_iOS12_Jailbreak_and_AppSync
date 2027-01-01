@@ -230,8 +230,11 @@ NSString *const REProtocolVersion = @"QH65B2";
         if (error) {
             NSMutableDictionary *resultDictionary = [NSMutableDictionary dictionary];
 
-            if (error.code == -22406) {
-                [resultDictionary setObject:@"Your Apple ID or password is incorrect. App-specific passwords are not supported." forKey:@"userString"];
+            if (error.code == -20970) {
+                [resultDictionary setObject:@"Apple refused before checking the password (-20970). If the email address has no typo, your details are not the cause. Don't try again and again: Apple can lock the account." forKey:@"userString"];
+                [resultDictionary setObject:@"incorrectCredentials" forKey:@"reason"];
+            } else if (error.code == -22406) {
+                [resultDictionary setObject:@"Apple refused the password (-22406). Use the account's own password, not an app-specific one. If it is right, Apple may be limiting sign-ins: wait before trying again." forKey:@"userString"];
                 [resultDictionary setObject:@"incorrectCredentials" forKey:@"reason"];
             } else if (error.code == 5000) {  // Internal error
                 [resultDictionary setObject:error.localizedDescription forKey:@"userString"];
