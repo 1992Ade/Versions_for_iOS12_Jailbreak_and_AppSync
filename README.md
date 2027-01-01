@@ -47,7 +47,7 @@ together, in one place:
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | **12.0** | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 | <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
-| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | ✅ Works, tested — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
+| <img src="docs/icons/reprovision.png" width="64" alt="ReProvision Omnisette"> | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | ✅ Works, tested — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -55,26 +55,38 @@ together, in one place:
 **semi-untethered** jailbreak for every device on **iOS 12.0 – 13.7**: after
 each reboot, open the Amethyst app and jailbreak again.
 
-1. On your computer (macOS, Windows or Linux), install
-   **[Plume Impactor](https://github.com/khcrysalis/PlumeImpactor/releases)**.
+1. On your computer, install one of these:
+   - **[AltServer](https://altstore.io)** (AltStore's computer app), on Windows or
+     macOS: **1.8.8 or later**, older ones can no longer sign in;
+   - **[iloader](https://iloader.app)** (from the SideStore community), on Windows,
+     macOS or Linux: take the latest version.
 2. Download `Amethyst.ipa` (from
    [its releases](https://github.com/staturnzz/amethyst/releases), or from
    [this repository's release](../../releases/latest)).
-3. Plug the iPhone in, open Plume Impactor, sign in with your Apple ID and
-   install `Amethyst.ipa`.
+3. Plug the iPhone in and install `Amethyst.ipa` with your Apple ID:
+   - **AltServer:** hold **Shift** (Windows) or **Option** (macOS), click its icon
+     near the clock, then *Sideload .ipa…*;
+   - **iloader:** sign in, then *Import IPA*.
 4. On the iPhone: *Settings → General → Device Management* → trust your
    Apple ID.
 5. Open **Amethyst** → *Jailbreak*. After the respring, the package manager
    (Sileo / Zebra) is on the Home Screen.
 
+> [!NOTE]
+> Only these **computer** apps are needed. The **AltStore** and **SideStore** apps
+> themselves don't install on iOS 12: they now need iOS 17.4 and iOS 15. We haven't
+> tested these two computer apps with an iOS 12 device yet: tell us in an
+> [issue](../../issues) if one fails.
+>
+> This guide used to recommend **Plume Impactor**: its repository is archived and
+> its sign-in no longer works.
+
 ### Keeping the Amethyst app signed
 
 Amethyst is semi-untethered, so you need its app after **every reboot**. With
-a free Apple ID, Plume Impactor's README notes you are limited to **7 days**
-and to a limited number of apps you can register. The certificate Plume
-creates lasts 365 days, but that is the certificate, not the app's
-signature: the app itself stops opening after 7 days (the jailbreak already
-installed stays, but you can't re-jailbreak after a reboot).
+a free Apple ID, an app stops opening after **7 days**, and you can have 3 of
+them at a time. The jailbreak already running stays, but you can't jailbreak
+again after a reboot.
 
 - **Don't install Amethyst through AppSync/Filza.** After a reboot the device
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
@@ -93,10 +105,9 @@ installed stays, but you can't re-jailbreak after a reboot).
   now. The original [ReProvision](https://github.com/Matchstic/ReProvision)
   (Matt Clarke, archived in 2021) isn't offered: its last package (0.5.2)
   made other things crash in our tests, and it conflicts with the others.
-- **From the computer:** Plume Impactor can refresh apps it installed,
-  automatically on macOS and Windows. On Linux it only tries while the
-  iPhone is plugged in, because usbmuxd has no Wi-Fi there. Otherwise,
-  reinstall `Amethyst.ipa` with it before the 7 days.
+- **From the computer:** install `Amethyst.ipa` again with AltServer or iloader
+  before the 7 days, as in step 3. It doesn't renew itself: the AltStore app that
+  does this needs a more recent iOS.
 - A paid Apple developer account signs for one year.
 
 ## 2. Get the App Store back (StoreAuthFix)
@@ -403,6 +414,8 @@ Repository (source, full documentation, builds):
 
 ## ReProvision Omnisette
 
+<img src="docs/icons/reprovision.png" width="96" align="right" alt="ReProvision Omnisette">
+
 Source: branch [`reprovision`](../../tree/reprovision/ReProvision) of this
 repository. A fork of
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh,
@@ -468,13 +481,14 @@ third-party files are fetched, so that everything is in one place:
 | `ru.computershik.storeauthfix_<version>_iphoneos-arm.deb` | [computershik's repo](https://computershik73.github.io/repo/) | free tweak, copied unchanged with credit |
 
 Install from their repos when you can: they bring updates. Linked only: **Filza**,
-**Choicy** (no packaged build on GitHub), **Plume Impactor** (desktop app).
+**Choicy** (no packaged build on GitHub), **AltServer** and **iloader** (computer apps).
 
 ## Credits
 
 [Amethyst](https://github.com/staturnzz/amethyst) (staturnzz) ·
 [unc0ver](https://unc0ver.dev/) (pwn20wnd, sbingner) ·
-[Plume Impactor](https://github.com/khcrysalis/PlumeImpactor) (khcrysalis) ·
+[AltStore / AltServer](https://github.com/altstoreio/AltStore) (Riley Testut, Shane Gill) ·
+[SideStore](https://github.com/SideStore/SideStore) (SideStore team) ·
 [AppSync Unified](https://github.com/akemin-dayo/AppSync) (akemin-dayo) ·
 [StoreAuthFix](https://computershik73.github.io/repo/apps/ru.computershik.storeauthfix/) (computershik) ·
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh) ·

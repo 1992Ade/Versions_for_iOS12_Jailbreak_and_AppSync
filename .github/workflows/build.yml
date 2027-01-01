@@ -404,7 +404,7 @@ jobs:
             echo
             echo "Copies of **StoreAuthFix** (\`https://computershik73.github.io/repo/\`, App Store sign-in on iOS 12) and **AppSync Unified** (\`https://cydia.akemi.ai/\`) are included; install from those repos when you can, for updates."
             echo
-            echo "**Linked only:** Filza · Choicy · Plume Impactor (desktop)."
+            echo "**Linked only:** Filza · Choicy · AltServer · iloader (computer)."
             echo
             echo "### Contents of this build"
             cat /tmp/report.md
