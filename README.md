@@ -188,7 +188,7 @@ when we can copy it; otherwise, add their repo in your package manager:
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. Preferably with a secondary Apple ID, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
+| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. Preferably with a secondary Apple ID, see [its section](#reprovision-omnisette). | **Our repo: `https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/`** · copy in the [release](../../releases/latest) |
 | **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
@@ -431,14 +431,23 @@ yet.
 > locked a tester's account with an early version: a password change unlocked it, and
 > the same account has worked since. Don't insist after a refusal: the app allows 3 sign-ins a day.
 
-- **Files**, installed with Sileo or Zebra:
+- **Install it from our repo (iOS 12)**, to get the next versions as updates. In
+  Sileo or Zebra, add this source, then install **ReProvision Omnisette**:
+
+  ```
+  https://1992ade.github.io/Versions_for_iOS12_Jailbreak_and_AppSync/
+  ```
+
+  It only holds our own package for iOS 12 (rootful), and it is updated with each
+  release. It isn't signed: the package manager may say so.
+- **Or the files** of the [release](../../releases/latest), opened with Sileo or Zebra:
   - `ReProvision-Omnisette-iOS12.deb`: iOS 12 (rootful);
   - `ReProvision-Omnisette-rootless_iphoneos-arm64.deb`: rootless jailbreaks on
     iOS 15 and later (Dopamine, palera1n), **not tested**;
   - `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb`: RootHide on iOS 15 and
     later.
-- **Updating**: if Sileo shows *Install Identifier Mismatch*, open the `.deb` with
-  Zebra, or uninstall the old version first.
+- **Updating with a file**: if Sileo shows *Install Identifier Mismatch*, install from
+  our repo instead, open the `.deb` with Zebra, or uninstall the old version first.
 - **Limits of a free Apple ID**: 3 signed apps at a time, for 7 days.
 - **What changes**: it signs in with a machine identity made by a public anisette
   server (iloader's and SideStore's lists), as the current computer tools do, and it
