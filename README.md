@@ -47,7 +47,7 @@ together, in one place:
 | <img src="docs/icons/viper.png" width="64" alt="ViPER"> | **ViPER Player** | VLC player with ViPER4Android's audio effects built in | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#viper-player) | [1992Ade/viper-ios](https://github.com/1992Ade/viper-ios) |
 | <img src="docs/icons/freegrindretro.png" width="64" alt="Free Grind Retro"> | **Free Grind Retro** | Native, unofficial Grindr client made for iOS 12, with Open Grind's network core | **12.0** | ✅ Works, still improving — [download](../../releases/latest) · [details](#free-grind-retro) | [1992Ade/freegrindretro](https://github.com/1992Ade/freegrindretro) |
 | <img src="docs/icons/retrobitchat.png" width="64" alt="RetroBitchat"> | **RetroBitchat** | Bluetooth mesh messaging for when the Internet is cut, compatible with the official bitchat app | **12.2** | ✅ Complete, tested — [download](../../releases/latest) · [details](#retrobitchat) | [1992Ade/RetroBitchat](https://github.com/1992Ade/RetroBitchat) |
-| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | 🧪 Test build: sign-in works, signing being tested — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
+| | **ReProvision Omnisette** | Re-signs sideloaded apps on the device (fork of ReProvision Reborn) | **12.0** | ✅ Works, tested — [download](../../releases/latest) · [details](#reprovision-omnisette) | here, branch [`reprovision`](../../tree/reprovision/ReProvision) |
 
 ## 1. Jailbreak with Amethyst
 
@@ -80,13 +80,17 @@ installed stays, but you can't re-jailbreak after a reboot).
   isn't jailbroken yet, so AppSync isn't loaded and an AppSync-installed
   Amethyst can't open: you would be stuck until you sideload it again from a
   computer. Amethyst must keep an Apple signature.
-- **From the iPhone: not reliable yet.** Apple has been refusing the sign-in of
-  on-device signers again and again since autumn 2026.
-  [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn)
-  (soh_satoh, on the [Havoc](https://havoc.app/package/rpr) repo) can't sign in
-  for now. Our fork, **[ReProvision Omnisette](#reprovision-omnisette)**, works on
-  that, but it is a test build. Until it is confirmed, re-sign Amethyst from a
-  computer. The original [ReProvision](https://github.com/Matchstic/ReProvision)
+- **From the iPhone: [ReProvision Omnisette](#reprovision-omnisette)**, our fork of
+  ReProvision Reborn. It signs in with a **secondary** free Apple ID, then signs
+  and installs `Amethyst.ipa` on the device: open the file with ReProvision (from
+  Filza, for example) and tap **INSTALL**. Tested on an iPhone 5s with iOS 12.5.8
+  (January 2027). Amethyst weighs 116 MB: keep the screen on. Sign it again before
+  the 7 days; the app can do it by itself, which we haven't tested yet. Keep a way
+  to do it from a computer: Apple changes its sign-in often, and ReProvision can
+  stop working.
+  [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) itself
+  (soh_satoh, on the [Havoc](https://havoc.app/package/rpr) repo) can't sign in for
+  now. The original [ReProvision](https://github.com/Matchstic/ReProvision)
   (Matt Clarke, archived in 2021) isn't offered: its last package (0.5.2)
   made other things crash in our tests, and it conflicts with the others.
 - **From the computer:** Plume Impactor can refresh apps it installed,
@@ -173,7 +177,7 @@ when we can copy it; otherwise, add their repo in your package manager:
 |---|---|---|
 | **AppSync Unified** (akemin-dayo) | Lets iOS install `.ipa` files that aren't signed by Apple, with their own entitlements: without it, none of our apps install. | [Karen's repo](https://cydia.akemi.ai/) · copy in the [release](../../releases/latest) |
 | **StoreAuthFix** (computershik) | Brings the App Store sign-in back on iOS 8–13 (Apple retired the address they used), so you can download the last iOS 12 versions of your apps. | [computershik's repo](https://computershik73.github.io/repo/) · copy in the release |
-| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. 🧪 Test build: **secondary Apple ID only**, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
+| **ReProvision Omnisette** (our fork of soh_satoh's ReProvision Reborn) | Re-signs sideloaded apps on the device with a free Apple ID, before their 7-day signature runs out. **Secondary Apple ID only**, see [its section](#reprovision-omnisette). | In the [release](../../releases/latest) |
 | **WASendFix** (Aeneon) | Fixes **WhatsApp** directly on iOS 12 to 15.0.2, so it keeps working on these old versions. A cat-and-mouse game with WhatsApp: it can stop working at any time. | Not in the release: add the repo **`https://macthemes.me/`** in Sileo or Zebra, then install WASendFix · [Aeneon on GitHub](https://github.com/Aeneon) |
 
 All of them install with **Sileo or Zebra** (or Cydia): add the repo in the
@@ -404,8 +408,10 @@ repository. A fork of
 [ReProvision Reborn](https://github.com/sohsatoh/ReProvision-Reborn) (soh_satoh,
 AGPLv3), which re-signs apps on the device with a free Apple ID.
 
-🧪 **Test build.** The sign-in works since 0.8.5 (iPhone 5s, iOS 12.5.8, January
-2027). Signing and installing apps is still being tested.
+✅ **Works, tested** on an iPhone 5s (iOS 12.5.8, January 2027): signing in with the
+verification code, then signing and installing an app on the device. Automatic
+re-signing before the 7 days, and the packages for iOS 15 and later, are not tested
+yet.
 
 > [!WARNING]
 > **Use a secondary Apple ID, never your main one.** Apple locked a tester's
@@ -417,6 +423,9 @@ AGPLv3), which re-signs apps on the device with a free Apple ID.
     iOS 15 and later (Dopamine, palera1n), **not tested**;
   - `ReProvision-Omnisette-roothide_iphoneos-arm64e.deb`: RootHide on iOS 15 and
     later.
+- **Updating**: if Sileo shows *Install Identifier Mismatch*, open the `.deb` with
+  Zebra, or uninstall the old version first.
+- **Limits of a free Apple ID**: 3 signed apps at a time, for 7 days.
 - **What changes**: it signs in with a machine identity made by a public anisette
   server (iloader's and SideStore's lists), as the current computer tools do, and it
   asks for the verification code inside the app.
